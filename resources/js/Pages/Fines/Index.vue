@@ -52,7 +52,7 @@ function applyFilter() {
             <div class="rounded-xl border border-slate-200 bg-white p-4">
                 <p class="text-sm text-slate-500">Catatan</p>
                 <p class="mt-1 text-sm text-slate-600">
-                    Tarif dan batas denda diatur pada halaman Pengaturan.
+                    Tarif dan batas denda mengikuti Aturan pinjam (per peran dan kategori).
                 </p>
             </div>
         </section>

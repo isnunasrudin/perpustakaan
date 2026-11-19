@@ -11,6 +11,7 @@ use App\Http\Controllers\ClassroomController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FineController;
 use App\Http\Controllers\LoanController;
+use App\Http\Controllers\LoanRuleController;
 use App\Http\Controllers\MajorController;
 use App\Http\Controllers\MemberCardController;
 use App\Http\Controllers\MemberController;
@@ -106,6 +107,11 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
     });
 
     Route::middleware('role:admin')->group(function () {
+        Route::resource('aturan-pinjam', LoanRuleController::class)
+            ->parameters(['aturan-pinjam' => 'rule'])
+            ->names('rules')
+            ->except('show');
+
         Route::get('pengaturan', [SettingController::class, 'index'])->name('settings.index');
         Route::put('pengaturan', [SettingController::class, 'update'])->name('settings.update');
         Route::post('pengaturan/backup', [SettingController::class, 'backup'])->name('settings.backup');

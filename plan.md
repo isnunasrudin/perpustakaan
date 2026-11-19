@@ -83,8 +83,8 @@ master data penting memakai `SoftDeletes`, uang bertipe `unsignedInteger` (rupia
 
 ### 4.1 Master referensi
 - **`settings`** — `key` (unik), `value`, `type` (`int|string|bool|json`), `group`.
-  Menyimpan aturan yang bisa berubah tiap tahun: `loan.max_books_siswa`, `loan.max_books_guru`,
-  `loan.days_siswa`, `loan.days_guru`, `fine.per_day`, `fine.max_multiplier`, `loan.max_extensions`.
+  Hanya untuk identitas aplikasi (nama, sekolah, tahun ajaran, kepala sekolah/pustakawan)
+  dan penomoran inventaris. Aturan sirkulasi **tidak lagi** di sini — lihat `loan_rules`.
 - **`majors`** (jurusan) — `code`, `name`, `is_active`.
 - **`classes`** (kelas) — `name` ("X TKJ 1"), `grade_level` (10/11/12), `major_id`, `is_active`.
   *Model dinamai `Classroom` karena `Class` kata kunci PHP.*
@@ -92,6 +92,13 @@ master data penting memakai `SoftDeletes`, uang bertipe `unsignedInteger` (rupia
   Seed awal: 000 Karya Umum, 100 Filsafat & Psikologi, 200 Agama, 300 Ilmu Sosial, 400 Bahasa,
   500 Sains & Matematika, 600 Teknologi & Terapan, 700 Seni & Olahraga, 800 Sastra, 900 Sejarah & Geografi,
   Fiksi, Referensi, Paket Kejuruan.
+- **`loan_rules`** — aturan sirkulasi **many-to-many peran × kategori**:
+  `role` (`siswa|guru`), `category_id` (nullable = bawaan semua kategori), `max_books`, `loan_days`,
+  `max_extensions`, `fine_per_day`, `fine_max_percent`, `is_active`.
+  Satu kombinasi peran+kategori hanya boleh punya satu aturan (divalidasi di controller).
+  Resolusi: **aturan kategori** → **aturan bawaan peran** (category_id null) → fallback kode
+  (`LoanRule::FALLBACKS`). Aturan dipakai untuk kuota per kategori, lama pinjam, perpanjangan,
+  dan tarif/batas denda.
 
 ### 4.2 Anggota
 - **`users`** — satu tabel untuk akun & data anggota (skala ±1.500 baris, tidak perlu dipisah):
@@ -138,18 +145,33 @@ loans 1─n fine          loans 1─n loan_extensions
 
 ---
 
-## 5. Aturan Bisnis (default, perlu konfirmasi pustakawan)
+## 5. Aturan Bisnis (diatur per peran × kategori)
+
+Aturan **tidak lagi hardcode per peran**. Setiap kombinasi **peran × kategori** punya satu baris
+`loan_rules`; baris `category_id = null` adalah bawaan peran dan dipakai bila kategori tidak punya
+aturan khusus. Semua dapat diubah di menu **Aturan pinjam** (`/aturan-pinjam`, admin).
+
+| Parameter | Arti |
+|---|---|
+| `max_books` | Batas jumlah pinjaman **aktif pada kategori tersebut** (bukan total semua kategori) |
+| `loan_days` | Lama pinjam (jatuh tempo = tanggal pinjam + `loan_days`) |
+| `max_extensions` | Batas perpanjangan; `0` = tidak boleh diperpanjang |
+| `fine_per_day` | Tarif denda keterlambatan per hari |
+| `fine_max_percent` | Batas maksimal denda terhadap harga eksemplar |
+
+Nilai bawaan hasil seeder (bisa diubah kapan saja):
 
 | Aturan | Siswa | Guru/Karyawan |
 |---|---|---|
-| Maks. buku dipinjam | 3 eksemplar | 6 eksemplar |
+| Maks. buku per kategori | 3 eksemplar | 6 eksemplar |
 | Lama pinjam | 7 hari | 14 hari |
-| Perpanjangan | 1× (7 hari), hanya jika belum jatuh tempo | 2× (14 hari) |
-| Denda keterlambatan | Rp500 / hari / eksemplar | Rp1.000 / hari / eksemplar |
-| Batas maksimal denda | 100% harga buku (dari `book_copies.price`) | idem |
+| Perpanjangan | 1× | 2× |
+| Denda keterlambatan | Rp500 / hari | Rp1.000 / hari |
+| Batas maksimal denda | 100% harga buku | 100% harga buku |
 
 Aturan tambahan:
-1. Tidak boleh meminjam bila masih ada pinjaman **terlambat** atau **denda belum lunas**.
+1. Tidak boleh meminjam bila masih ada pinjaman **terlambat** atau **denda belum lunas**
+   (berlaku lintas kategori).
 2. Satu eksemplar hanya boleh punya **satu `loan` aktif** — dijaga `DB::transaction` +
    pengecekan ulang status `book_copies` di dalam transaksi (`lockForUpdate`).
 3. Buku hilang → status eksemplar `hilang`, denda = harga buku, tidak bisa dikembalikan biasa.
@@ -190,6 +212,7 @@ Aturan tambahan:
   GET  /denda                → daftar denda, aksi bayar/bebaskan
   GET  /laporan              → pilih periode + jenis laporan, preview
   GET  /laporan/{jenis}/pdf|excel
+  GET  /aturan-pinjam        (role: admin) → daftar aturan peran × kategori
   GET  /pengaturan           (role: admin)
   POST /pengaturan/backup     → jalankan backup manual
   GET  /log-aktivitas         (role: admin)
@@ -228,9 +251,10 @@ app/
     Middleware/     EnsureRole.php
     Requests/       (FormRequest per form utama)
   Models/           User, Major, Classroom, Category, Book, BookCopy, Loan, LoanExtension,
-                    Fine, Setting, ActivityLog
+                    LoanRule, Fine, Setting, ActivityLog
   Policies/         BookPolicy, BookCopyPolicy, MemberPolicy, LoanPolicy, FinePolicy
-  Services/         CirculationService.php, FineCalculator.php, InventoryCodeGenerator.php,
+  Services/         CirculationService.php (aturan per kategori), FineCalculator.php,
+                    InventoryCodeGenerator.php, ReportService.php, ReportPdf.php,
                     LoanCodeGenerator.php, ReportService.php, CsvImporter.php
   Support/          helpers.php (formatRupiah, formatTanggal)
   Exports/          (fase 2, bila perlu xlsx)
@@ -250,6 +274,7 @@ resources/
     Books/{Index,Form,Show}, Copies/{Index,Form}
     Members/{Index,Form}, Circulation/Index
     Loans/{Index,Show}, Fines/Index, Settings/Index
+    Rules/{Index,Form}, Logs/Index, Print/{Cards,Labels}, Catalog/{Index,Show}, My/History
   views/app.blade.php  → satu-satunya file Blade: root template Inertia (@inertia, @vite, @routes)
 routes/
   web.php, auth.php
@@ -496,7 +521,9 @@ Dijalankan setiap akhir milestone, dicatat di `docs/qa-<milestone>.md`:
 **Sirkulasi (paling kritis)**
 - [ ] Pinjam saat stok tersedia → eksemplar jadi `dipinjam`
 - [ ] Pinjam buku yang sama 2× → transaksi kedua ditolak
-- [ ] Pinjam melebihi batas → ditolak dengan pesan jelas
+- [ ] Pinjam melebihi batas **kategori** → ditolak, kategori lain tetap boleh
+- [ ] Aturan kategori menimpa aturan bawaan (lama pinjam & tarif denda ikut berubah)
+- [ ] Kombinasi peran+kategori ganda ditolak di halaman Aturan pinjam
 - [ ] Pinjam saat ada denda belum lunas → ditolak
 - [ ] Kembali tepat waktu → tanpa denda; terlambat 3 hari → denda = 3 × tarif
 - [ ] Perpanjangan saat belum jatuh tempo berhasil; saat terlambat ditolak

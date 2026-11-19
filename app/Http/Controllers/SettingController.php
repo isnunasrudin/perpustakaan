@@ -24,14 +24,6 @@ class SettingController extends Controller
             'label' => 'Identitas aplikasi',
             'description' => 'Dipakai pada judul halaman, sidebar, dan kop laporan.',
         ],
-        'sirkulasi' => [
-            'label' => 'Aturan peminjaman',
-            'description' => 'Batas jumlah buku, lama pinjam, dan perpanjangan.',
-        ],
-        'denda' => [
-            'label' => 'Tarif denda',
-            'description' => 'Denda keterlambatan per hari dan batas maksimalnya.',
-        ],
         'inventaris' => [
             'label' => 'Penomoran inventaris',
             'description' => 'Pola kode eksemplar yang dibuat otomatis.',
@@ -64,36 +56,6 @@ class SettingController extends Controller
             ['key' => 'app.librarian', 'group' => 'aplikasi', 'label' => 'Kepala perpustakaan',
                 'hint' => 'Untuk tanda tangan pada laporan.', 'type' => 'string', 'input' => 'text',
                 'rules' => ['nullable', 'string', 'max:100']],
-
-            ['key' => 'loan.max_books_siswa', 'group' => 'sirkulasi', 'label' => 'Maks. buku siswa',
-                'hint' => 'Jumlah eksemplar yang boleh dipinjam sekaligus.', 'type' => 'int', 'input' => 'number',
-                'rules' => ['required', 'integer', 'min:1', 'max:20']],
-
-            ['key' => 'loan.max_books_guru', 'group' => 'sirkulasi', 'label' => 'Maks. buku guru',
-                'hint' => null, 'type' => 'int', 'input' => 'number', 'rules' => ['required', 'integer', 'min:1', 'max:20']],
-
-            ['key' => 'loan.days_siswa', 'group' => 'sirkulasi', 'label' => 'Lama pinjam siswa (hari)',
-                'hint' => null, 'type' => 'int', 'input' => 'number', 'rules' => ['required', 'integer', 'min:1', 'max:90']],
-
-            ['key' => 'loan.days_guru', 'group' => 'sirkulasi', 'label' => 'Lama pinjam guru (hari)',
-                'hint' => null, 'type' => 'int', 'input' => 'number', 'rules' => ['required', 'integer', 'min:1', 'max:90']],
-
-            ['key' => 'loan.max_extensions_siswa', 'group' => 'sirkulasi', 'label' => 'Maks. perpanjangan siswa',
-                'hint' => 'Isi 0 bila perpanjangan tidak diizinkan.', 'type' => 'int', 'input' => 'number',
-                'rules' => ['required', 'integer', 'min:0', 'max:5']],
-
-            ['key' => 'loan.max_extensions_guru', 'group' => 'sirkulasi', 'label' => 'Maks. perpanjangan guru',
-                'hint' => null, 'type' => 'int', 'input' => 'number', 'rules' => ['required', 'integer', 'min:0', 'max:5']],
-
-            ['key' => 'fine.per_day_siswa', 'group' => 'denda', 'label' => 'Denda per hari — siswa (Rp)',
-                'hint' => null, 'type' => 'int', 'input' => 'number', 'rules' => ['required', 'integer', 'min:0', 'max:100000']],
-
-            ['key' => 'fine.per_day_guru', 'group' => 'denda', 'label' => 'Denda per hari — guru (Rp)',
-                'hint' => null, 'type' => 'int', 'input' => 'number', 'rules' => ['required', 'integer', 'min:0', 'max:100000']],
-
-            ['key' => 'fine.max_percent_of_price', 'group' => 'denda', 'label' => 'Batas denda (% harga buku)',
-                'hint' => 'Contoh: 100 berarti denda tidak melebihi harga buku.', 'type' => 'int', 'input' => 'number',
-                'rules' => ['required', 'integer', 'min:0', 'max:500']],
 
             ['key' => 'inventory.code_format', 'group' => 'inventaris', 'label' => 'Format kode inventaris',
                 'hint' => 'Placeholder: {kategori}, {tahun}, {urut}. Wajib memuat {urut}.',

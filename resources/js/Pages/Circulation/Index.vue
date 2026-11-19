@@ -371,6 +371,32 @@ function markLost() {
                             </div>
                         </div>
 
+                        <div v-if="view.quotas?.rules?.length" class="border-b border-slate-200 px-5 py-4">
+                            <p class="text-sm font-medium text-slate-700">Kuota &amp; denda per kategori</p>
+                            <div class="mt-2 overflow-x-auto">
+                                <table class="w-full text-left text-xs">
+                                    <thead class="text-slate-500">
+                                        <tr>
+                                            <th class="py-1 pr-3 font-medium">Kategori</th>
+                                            <th class="py-1 pr-3 text-center font-medium">Dipinjam</th>
+                                            <th class="py-1 pr-3 text-center font-medium">Maks</th>
+                                            <th class="py-1 pr-3 text-center font-medium">Lama</th>
+                                            <th class="py-1 text-right font-medium">Denda/hari</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-slate-100">
+                                        <tr v-for="(item, index) in view.quotas.rules" :key="index">
+                                            <td class="py-1.5 pr-3 text-slate-700">{{ item.label }}</td>
+                                            <td class="py-1.5 pr-3 text-center" :class="item.used >= item.max ? 'font-semibold text-rose-600' : 'text-slate-600'">{{ item.used }}</td>
+                                            <td class="py-1.5 pr-3 text-center text-slate-600">{{ item.max }}</td>
+                                            <td class="py-1.5 pr-3 text-center text-slate-600">{{ item.days }}h</td>
+                                            <td class="py-1.5 text-right text-slate-600">{{ rupiah(item.fine) }}</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
                         <div v-if="view.overdueCount > 0" class="border-b border-slate-200 px-5 py-3">
                             <div class="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-900">
                                 {{ view.overdueCount }} pinjaman sudah terlambat. Peminjaman baru diblokir sampai diselesaikan.
@@ -410,7 +436,9 @@ function markLost() {
                                         </td>
                                         <td class="px-5 py-3">
                                             <div class="flex flex-wrap items-center justify-end gap-2">
-                                                <Button variant="ghost" size="sm" @click="extend(loan)">Perpanjang</Button>
+                                                <Button v-if="loan.extensions_count < (loan.max_extensions ?? 99)"
+                                                        variant="ghost" size="sm" @click="extend(loan)">Perpanjang</Button>
+                                                <span v-else class="text-xs text-slate-400">Batas perpanjangan</span>
                                                 <Button size="sm" @click="selectCopy(loan.copy.inventory_code)">Proses kembali</Button>
                                             </div>
                                         </td>

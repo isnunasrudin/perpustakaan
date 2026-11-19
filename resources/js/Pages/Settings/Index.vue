@@ -34,9 +34,6 @@ const fieldsByGroup = computed(() =>
     ),
 );
 
-const fineSiswa = Number(props.values['fine.per_day_siswa'] ?? 0);
-const fineGuru = Number(props.values['fine.per_day_guru'] ?? 0);
-const maxPercent = Number(props.values['fine.max_percent_of_price'] ?? 100);
 
 function submit() {
     form.put(route('settings.update'), { preserveScroll: true });
@@ -61,17 +58,6 @@ function submit() {
                            :min="field.type === 'int' ? 0 : undefined" />
                 </div>
 
-                <div v-if="group === 'denda'" class="mt-4 rounded-lg bg-slate-50 p-3 text-sm text-slate-600">
-                    <p class="font-medium text-slate-700">Contoh perhitungan (terlambat 3 hari)</p>
-                    <p class="mt-1">
-                        Siswa: 3 &times; {{ rupiah(fineSiswa) }} = <span class="font-semibold">{{ rupiah(fineSiswa * 3) }}</span>
-                        &middot; Guru: 3 &times; {{ rupiah(fineGuru) }} = <span class="font-semibold">{{ rupiah(fineGuru * 3) }}</span>
-                    </p>
-                    <p class="mt-1 text-xs text-slate-500">
-                        Denda dibatasi maksimal {{ maxPercent }}% dari harga buku yang tercatat pada eksemplar.
-                    </p>
-                </div>
-
                 <div v-if="group === 'inventaris'" class="mt-4 rounded-lg bg-slate-50 p-3 text-sm text-slate-600">
                     <p class="font-medium text-slate-700">Contoh kode yang akan dibuat</p>
                     <p class="mt-1 font-mono text-base font-semibold text-brand-800">{{ sampleCode }}</p>
@@ -88,6 +74,16 @@ function submit() {
                 <Button type="submit" :disabled="form.processing">Simpan pengaturan</Button>
             </div>
         </form>
+
+        <Card title="Aturan pinjam & denda" description="Kuota, lama pinjam, perpanjangan, dan denda kini diatur per peran dan kategori." class="mt-6">
+            <p class="text-sm text-slate-600">
+                Halaman ini hanya mengatur identitas aplikasi dan penomoran inventaris.
+                Untuk aturan sirkulasi, buka menu <span class="font-medium">Aturan pinjam</span>.
+            </p>
+            <div class="mt-3">
+                <Button variant="secondary" size="sm" :href="route('rules.index')">Buka aturan pinjam</Button>
+            </div>
+        </Card>
 
         <Card title="Cadangan database" description="Cadangan otomatis setiap hari pukul 23.00 selama scheduler berjalan." class="mt-6">
             <div class="flex flex-wrap items-center justify-between gap-3">

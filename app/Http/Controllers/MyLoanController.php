@@ -23,9 +23,18 @@ class MyLoanController extends Controller
 
         $active = $user->loans()
             ->active()
-            ->with('copy.book:id,title')
+            ->with('copy.book:id,title,category_id')
             ->orderBy('due_at')
             ->get();
+
+        $active->each(function (Loan $loan) use ($user): void {
+            $loan->setAttribute(
+                'max_extensions',
+                $this->circulation->ruleFor($user, $loan->copy?->book?->category_id)->max_extensions,
+            );
+        });
+
+        $rule = $this->circulation->defaultRule($user);
 
         $history = $user->loans()
             ->whereIn('status', ['dikembalikan', 'hilang'])
@@ -46,9 +55,9 @@ class MyLoanController extends Controller
             'fines' => $fines,
             'quotas' => [
                 'active' => $active->count(),
-                'max' => $this->circulation->maxBooks($user),
-                'days' => $this->circulation->loanDays($user),
-                'extensions' => $this->circulation->maxExtensions($user),
+                'max' => max(1, $rule->max_books),
+                'days' => max(1, $rule->loan_days),
+                'extensions' => max(0, $rule->max_extensions),
             ],
             'unpaidFine' => $this->circulation->outstandingFineTotal($user),
             'overdueCount' => $active->filter(fn (Loan $loan): bool => $loan->isOverdue())->count(),

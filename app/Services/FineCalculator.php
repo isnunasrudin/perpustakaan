@@ -4,19 +4,17 @@ namespace App\Services;
 
 use App\Enums\Role;
 use App\Models\Loan;
-use App\Models\User;
+use App\Models\LoanRule;
 use Carbon\CarbonInterface;
 
 class FineCalculator
 {
     /**
-     * Tarif denda harian sesuai peran anggota.
+     * Tarif denda harian sesuai aturan peran × kategori dari pinjaman.
      */
-    public function rateFor(User $member): int
+    public function rateFor(Loan $loan): int
     {
-        $key = $this->roleKey($member) === 'guru' ? 'fine.per_day_guru' : 'fine.per_day_siswa';
-
-        return (int) setting($key, 0);
+        return max(0, $this->ruleFor($loan)->fine_per_day);
     }
 
     /**
@@ -45,13 +43,7 @@ class FineCalculator
             return 0;
         }
 
-        $member = $loan->user;
-
-        if ($member === null) {
-            return 0;
-        }
-
-        return $this->capFor($loan, $days * $this->rateFor($member));
+        return $this->capFor($loan, $days * $this->rateFor($loan));
     }
 
     /**
@@ -65,7 +57,7 @@ class FineCalculator
             return $amount;
         }
 
-        $percent = (int) setting('fine.max_percent_of_price', 100);
+        $percent = max(0, $this->ruleFor($loan)->fine_max_percent);
 
         if ($percent <= 0) {
             return $amount;
@@ -83,13 +75,18 @@ class FineCalculator
     {
         return [
             'days' => $this->lateDays($loan, $until),
-            'rate' => $loan->user ? $this->rateFor($loan->user) : 0,
+            'rate' => $this->rateFor($loan),
             'amount' => $this->lateAmount($loan, $until),
         ];
     }
 
-    private function roleKey(User $member): string
+    private function ruleFor(Loan $loan): LoanRule
     {
-        return $member->role === Role::Guru ? 'guru' : 'siswa';
+        $loan->loadMissing(['user', 'copy.book']);
+
+        return LoanRule::for(
+            $loan->user?->role ?? Role::Siswa,
+            $loan->copy?->book?->category_id,
+        );
     }
 }

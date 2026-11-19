@@ -203,11 +203,21 @@ class CirculationController extends Controller
                 ->orderBy('due_at')
                 ->get();
 
+            $rule = $this->circulation->defaultRule($member);
+
+            $activeLoans->each(function (Loan $loan) use ($member): void {
+                $loan->setAttribute(
+                    'max_extensions',
+                    $this->circulation->ruleFor($member, $loan->copy?->book?->category_id)->max_extensions,
+                );
+            });
+
             $quotas = [
                 'active' => $activeLoans->count(),
-                'max' => $this->circulation->maxBooks($member),
-                'days' => $this->circulation->loanDays($member),
-                'extensions' => $this->circulation->maxExtensions($member),
+                'max' => max(1, $rule->max_books),
+                'days' => max(1, $rule->loan_days),
+                'extensions' => max(0, $rule->max_extensions),
+                'rules' => $this->circulation->ruleSummary($member),
             ];
 
             $unpaidFine = $this->circulation->outstandingFineTotal($member);

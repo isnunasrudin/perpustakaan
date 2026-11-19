@@ -77,7 +77,7 @@ function extend(loan) {
                                     </Badge>
                                 </td>
                                 <td class="px-5 py-3 text-right">
-                                    <Button v-if="! loan.is_overdue && loan.extensions_count < quotas.extensions"
+                                    <Button v-if="! loan.is_overdue && loan.extensions_count < (loan.max_extensions ?? quotas.extensions)"
                                             variant="secondary" size="sm" @click="extend(loan)">
                                         Perpanjang
                                     </Button>

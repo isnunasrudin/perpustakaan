@@ -17,6 +17,8 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         $this->call(SettingsSeeder::class);
+        $this->call(CategorySeeder::class);
+        $this->call(LoanRuleSeeder::class);
 
         User::query()->firstOrCreate(
             ['username' => 'admin'],
