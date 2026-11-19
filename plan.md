@@ -31,6 +31,7 @@ petugas piket, dan (opsional) siswa/guru, dengan target:
 | Form | **`useForm`** Inertia | Submit, progress, dan error validasi otomatis; upload memakai `forceFormData` |
 | Build | **Vite 8 + `@vitejs/plugin-vue`** | Kompilasi SFC; alias `@` → `resources/js` |
 | Styling | Tailwind CSS 4 (`@theme` palet `brand-*`) | Token warna terpusat |
+| Tipografi | **Inter** (400/500/600/700) via Bunny fonts + `laravel-vite-plugin/fonts` | Keterbacaan lebih baik di tabel & form; di-`preload` otomatis |
 | Grafik | **Chart.js** (via npm) | Dashboard statistik |
 | Build | Vite 8 (sudah ada) | Sudah terkonfigurasi |
 | Auth | **Manual minimal** (login/logout, tanpa registrasi publik) | Lebih sedikit bagian yang tidak terpakai; siswa/staf dibuat oleh admin. Alternatif: Breeze (berat + membawa test) |
