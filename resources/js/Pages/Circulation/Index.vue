@@ -1,6 +1,6 @@
 <script setup>
 import { route } from 'ziggy-js';
-import { computed, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { router, useForm } from '@inertiajs/vue3';
 import Badge from '@/Components/ui/Badge.vue';
 import Button from '@/Components/ui/Button.vue';
@@ -48,24 +48,57 @@ const result = ref(null);
 const timer = ref(null);
 const controller = ref(null);
 
+// Konteks aktif: hanya panel yang sedang dipakai yang ditampilkan.
+const mode = ref(props.codeQuery !== '' ? 'copy' : (props.memberQuery !== '' ? 'member' : ''));
+let syncing = false;
+
 const view = computed(() => result.value ?? propsState());
 
 watch(
     () => [props.memberQuery, props.codeQuery, props.member?.id, props.copy?.id],
     () => {
+        syncing = true;
         result.value = null;
         memberQ.value = props.memberQuery;
         codeQ.value = props.codeQuery;
+        mode.value = props.codeQuery !== ''
+            ? 'copy'
+            : (props.memberQuery !== '' ? 'member' : '');
         loading.value = false;
+
+        nextTick(() => {
+            syncing = false;
+        });
     },
 );
 
-const borrowForm = useForm({ inventory_code: '', member: '', notes: '' });
-const copyBorrowForm = useForm({ inventory_code: '', member: '', notes: '' });
+const borrowForm = useForm({ inventory_code: '', member: '', notes: '', context: 'member' });
+const copyBorrowForm = useForm({ inventory_code: '', member: '', notes: '', context: 'copy' });
 const returnForm = useForm({ pay_fine: false, waive_reason: '', notes: '' });
 
-watch(memberQ, schedule);
-watch(codeQ, schedule);
+watch(memberQ, () => {
+    if (syncing) {
+        return;
+    }
+
+    mode.value = memberQ.value.trim() !== ''
+        ? 'member'
+        : (codeQ.value.trim() !== '' ? 'copy' : '');
+
+    schedule();
+});
+
+watch(codeQ, () => {
+    if (syncing) {
+        return;
+    }
+
+    mode.value = codeQ.value.trim() !== ''
+        ? 'copy'
+        : (memberQ.value.trim() !== '' ? 'member' : '');
+
+    schedule();
+});
 
 function schedule() {
     clearTimeout(timer.value);
@@ -119,6 +152,20 @@ function pickCandidateMember(username) {
 
 function pickCandidateCopy(code) {
     codeQ.value = code;
+}
+
+function showMember() {
+    mode.value = 'member';
+}
+
+function showCopy() {
+    mode.value = 'copy';
+}
+
+function finishServing() {
+    memberQ.value = '';
+    codeQ.value = '';
+    mode.value = '';
 }
 
 function clearMember() {
@@ -213,7 +260,27 @@ function markLost() {
                 </div>
 
                 <div :class="loading ? 'opacity-60' : ''" class="space-y-5 transition-opacity">
-                    <Card v-if="view.memberQuery !== '' && ! view.member && view.memberCandidates.length === 0" :padded="false">
+                    <div v-if="mode !== ''"
+                         class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm shadow-sm">
+                        <p class="text-slate-600">
+                            Melayani
+                            <span class="font-medium text-slate-900">{{ mode === 'member' ? 'anggota' : 'eksemplar' }}</span>
+                            <span v-if="mode === 'member' && view.member"> — {{ view.member.name }}</span>
+                            <span v-if="mode === 'copy' && view.copy"> — {{ view.copy.inventory_code }}</span>
+                        </p>
+
+                        <div class="flex items-center gap-2">
+                            <Button v-if="mode === 'member' && codeQ" variant="ghost" size="sm" @click="showCopy">
+                                Lihat eksemplar
+                            </Button>
+                            <Button v-if="mode === 'copy' && memberQ" variant="ghost" size="sm" @click="showMember">
+                                Lihat anggota
+                            </Button>
+                            <Button variant="ghost" size="sm" @click="finishServing">Selesai</Button>
+                        </div>
+                    </div>
+
+                    <Card v-if="mode === 'member' && view.memberQuery !== '' && ! view.member && view.memberCandidates.length === 0" :padded="false">
                         <div class="p-5">
                             <div class="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
                                 Anggota dengan kata kunci <span class="font-semibold">{{ view.memberQuery }}</span> tidak ditemukan.
@@ -221,7 +288,7 @@ function markLost() {
                         </div>
                     </Card>
 
-                    <Card v-if="view.codeQuery !== '' && ! view.copy && view.copyCandidates.length === 0" :padded="false">
+                    <Card v-if="mode === 'copy' && view.codeQuery !== '' && ! view.copy && view.copyCandidates.length === 0" :padded="false">
                         <div class="p-5">
                             <div class="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
                                 Eksemplar dengan kode <span class="font-semibold">{{ view.codeQuery }}</span> tidak ditemukan.
@@ -229,7 +296,7 @@ function markLost() {
                         </div>
                     </Card>
 
-                    <Card v-if="view.memberCandidates.length" title="Beberapa anggota cocok" description="Pilih salah satu untuk melanjutkan.">
+                    <Card v-if="mode === 'member' && view.memberCandidates.length" title="Beberapa anggota cocok" description="Pilih salah satu untuk melanjutkan.">
                         <div class="grid gap-2 sm:grid-cols-2">
                             <button v-for="candidate in view.memberCandidates" :key="candidate.id" type="button"
                                     class="flex items-center justify-between gap-3 rounded-lg border border-slate-200 px-4 py-3 text-left transition hover:border-brand-300 hover:bg-brand-50/40"
@@ -245,7 +312,7 @@ function markLost() {
                         </div>
                     </Card>
 
-                    <Card v-if="view.copyCandidates.length" title="Beberapa eksemplar cocok" description="Pilih eksemplar yang dimaksud.">
+                    <Card v-if="mode === 'copy' && view.copyCandidates.length" title="Beberapa eksemplar cocok" description="Pilih eksemplar yang dimaksud.">
                         <div class="grid gap-2 sm:grid-cols-2">
                             <button v-for="candidate in view.copyCandidates" :key="candidate.id" type="button"
                                     class="flex items-center justify-between gap-3 rounded-lg border border-slate-200 px-4 py-3 text-left transition hover:border-brand-300 hover:bg-brand-50/40"
@@ -260,7 +327,7 @@ function markLost() {
                     </Card>
 
                     <!-- Panel anggota -->
-                    <Card v-if="view.member" :padded="false"
+                    <Card v-if="mode === 'member' && view.member" :padded="false"
                           :title="`Anggota: ${view.member.name}`"
                           :description="[view.member.username, view.member.role_label, view.member.classroom?.name].filter(Boolean).join(' · ')">
                         <div class="grid gap-4 border-b border-slate-200 px-5 py-4 sm:grid-cols-4">
@@ -351,7 +418,7 @@ function markLost() {
                     </Card>
 
                     <!-- Panel eksemplar -->
-                    <Card v-if="view.copy" :padded="false"
+                    <Card v-if="mode === 'copy' && view.copy" :padded="false"
                           :title="`Eksemplar: ${view.copy.inventory_code}`"
                           :description="[view.copy.book?.title, view.copy.book?.category?.code, view.copy.shelf_location ? `rak ${view.copy.shelf_location}` : null].filter(Boolean).join(' · ')">
                         <div class="flex flex-wrap items-center gap-3 border-b border-slate-200 px-5 py-4">
@@ -438,7 +505,7 @@ function markLost() {
                         </div>
                     </Card>
 
-                    <Card v-if="! view.member && ! view.copy && view.memberCandidates.length === 0 && view.copyCandidates.length === 0">
+                    <Card v-if="mode === ''">
                         <Empty title="Siap melayani"
                                description="Scan barcode buku untuk meminjamkan atau mengembalikan, atau ketik nama/NIS anggota. Hasil muncul otomatis." />
                     </Card>

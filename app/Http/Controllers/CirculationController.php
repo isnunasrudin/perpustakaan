@@ -42,6 +42,7 @@ class CirculationController extends Controller
             'inventory_code' => ['required', 'string', 'max:50'],
             'member' => ['required', 'string', 'max:100'],
             'notes' => ['nullable', 'string', 'max:255'],
+            'context' => ['nullable', 'in:member,copy'],
         ], [
             'inventory_code.required' => 'Kode eksemplar wajib diisi.',
             'member.required' => 'Anggota wajib dipilih.',
@@ -68,8 +69,12 @@ class CirculationController extends Controller
             return back()->withInput()->withErrors(['circulation' => $exception->getMessage()]);
         }
 
+        $redirect = ($data['context'] ?? 'member') === 'copy'
+            ? ['code' => $loan->copy->inventory_code]
+            : ['member' => $member->username];
+
         return redirect()
-            ->route('circulation.index', ['member' => $member->username])
+            ->route('circulation.index', $redirect)
             ->with('status', 'Peminjaman '.$loan->code.' tercatat. Jatuh tempo '.formatTanggal($loan->due_at).'.');
     }
 
@@ -105,7 +110,7 @@ class CirculationController extends Controller
         }
 
         return redirect()
-            ->route('circulation.index', ['member' => $result['loan']->user->username])
+            ->route('circulation.index', ['code' => $result['loan']->copy->inventory_code])
             ->with('status', $message);
     }
 

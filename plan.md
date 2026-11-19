@@ -309,6 +309,10 @@ class Tailwind yang di-copy antar halaman. Nama komponen harus sama dengan path 
 - [x] `FineCalculator`: denda berjalan & saat pengembalian, dibatasi % harga buku
 - [x] `loans`, `loan_extensions`, `fines`; enum `LoanStatus`, `FineType`
 - [x] Meja sirkulasi: cari anggota (nama/username/NIS) & scan kode eksemplar
+- [x] Fokus satu konteks: memakai anggota menyembunyikan panel eksemplar (dan sebaliknya),
+      dengan tombol beralih “Lihat anggota / Lihat eksemplar” dan “Selesai” untuk mereset
+- [x] Redirect setelah aksi mengikuti konteks: pinjam dari panel anggota → `?member=`,
+      pinjam/kembali dari panel eksemplar → `?code=`
 - [x] Pencarian langsung (live lookup): tanpa tombol cari — debounce 350 ms, Enter dari barcode
       scanner langsung memproses, hasil dirender sebagai fragmen AJAX, URL tetap sinkron (`?member=`)
 - [x] Kolom eksemplar otomatis fokus saat halaman dibuka; kandidat ganda ditampilkan untuk dipilih
@@ -516,6 +520,10 @@ Titik nilai tertinggi: **M2 (sirkulasi)** — di sinilah sistem dipakai harian, 
 - [x] `FineCalculator`: denda berjalan & saat pengembalian, dibatasi % harga buku
 - [x] `loans`, `loan_extensions`, `fines`; enum `LoanStatus`, `FineType`
 - [x] Meja sirkulasi: cari anggota (nama/username/NIS) & scan kode eksemplar
+- [x] Fokus satu konteks: memakai anggota menyembunyikan panel eksemplar (dan sebaliknya),
+      dengan tombol beralih “Lihat anggota / Lihat eksemplar” dan “Selesai” untuk mereset
+- [x] Redirect setelah aksi mengikuti konteks: pinjam dari panel anggota → `?member=`,
+      pinjam/kembali dari panel eksemplar → `?code=`
 - [x] Pencarian langsung (live lookup): tanpa tombol cari — debounce 350 ms, Enter dari barcode
       scanner langsung memproses, hasil dirender sebagai fragmen AJAX, URL tetap sinkron (`?member=`)
 - [x] Kolom eksemplar otomatis fokus saat halaman dibuka; kandidat ganda ditampilkan untuk dipilih
