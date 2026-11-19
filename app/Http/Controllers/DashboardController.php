@@ -45,7 +45,15 @@ class DashboardController extends Controller
             ->orderBy('categories.code')
             ->get();
 
+        $overdueLoans = Loan::query()
+            ->overdue()
+            ->with(['user:id,name', 'copy:id,inventory_code', 'copy.book:id,title'])
+            ->orderBy('due_at')
+            ->limit(5)
+            ->get();
+
         return Inertia::render('Dashboard', [
+            'overdueLoans' => $overdueLoans,
             'charts' => [
                 'daily' => [
                     'labels' => $days->map(fn ($day) => $day->translatedFormat('d M'))->all(),

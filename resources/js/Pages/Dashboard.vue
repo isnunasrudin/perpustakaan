@@ -11,6 +11,7 @@ import { angka, tanggalWaktu } from '@/lib/format';
 defineProps({
     stats: { type: Array, default: () => [] },
     charts: { type: Object, default: () => ({}) },
+    overdueLoans: { type: Array, default: () => [] },
 });
 
 const page = usePage();
@@ -42,6 +43,22 @@ const badges = {
                 <p class="mt-2 max-w-2xl text-sm text-brand-200">
                     Anda masuk sebagai {{ user.role_label }}. Statistik di bawah dihitung langsung dari data perpustakaan.
                 </p>
+            </section>
+
+            <section v-if="overdueLoans.length" class="rounded-xl border border-rose-200 bg-rose-50 p-5">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <p class="text-sm font-medium text-rose-800">
+                        {{ overdueLoans.length }}{{ overdueLoans.length === 5 ? '+' : '' }} pinjaman terlambat perlu ditindaklanjuti.
+                    </p>
+                    <Button :href="route('loans.index', { status: 'terlambat' })" size="sm">Lihat daftar</Button>
+                </div>
+
+                <ul class="mt-3 space-y-1 text-sm text-rose-900">
+                    <li v-for="loan in overdueLoans" :key="loan.id" class="truncate">
+                        {{ loan.user?.name }} — {{ loan.copy?.book?.title }}
+                        <span class="font-mono text-xs text-rose-700">({{ loan.copy?.inventory_code }})</span>
+                    </li>
+                </ul>
             </section>
 
             <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

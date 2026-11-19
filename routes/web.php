@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\BookController;
 use App\Http\Controllers\BookCopyController;
 use App\Http\Controllers\BookLabelController;
@@ -97,6 +98,7 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
 
         Route::get('laporan', [ReportController::class, 'index'])->name('reports.index');
         Route::get('laporan/csv', [ReportController::class, 'export'])->name('reports.export');
+        Route::get('laporan/pdf', [ReportController::class, 'pdf'])->name('reports.pdf');
 
         Route::get('denda', [FineController::class, 'index'])->name('fines.index');
         Route::post('denda/{fine}/bayar', [FineController::class, 'pay'])->name('fines.pay');
@@ -106,6 +108,8 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
     Route::middleware('role:admin')->group(function () {
         Route::get('pengaturan', [SettingController::class, 'index'])->name('settings.index');
         Route::put('pengaturan', [SettingController::class, 'update'])->name('settings.update');
+        Route::post('pengaturan/backup', [SettingController::class, 'backup'])->name('settings.backup');
+        Route::get('log-aktivitas', [ActivityLogController::class, 'index'])->name('logs.index');
     });
 });
 

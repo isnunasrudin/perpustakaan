@@ -14,6 +14,7 @@ const props = defineProps({
     fields: { type: Array, required: true },
     values: { type: Object, default: () => ({}) },
     sampleCode: { type: String, default: '' },
+    backups: { type: Array, default: () => [] },
 });
 
 const inputName = (key) => key.replaceAll('.', '__');
@@ -87,5 +88,26 @@ function submit() {
                 <Button type="submit" :disabled="form.processing">Simpan pengaturan</Button>
             </div>
         </form>
+
+        <Card title="Cadangan database" description="Cadangan otomatis setiap hari pukul 23.00 selama scheduler berjalan." class="mt-6">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <p class="text-sm text-slate-600">
+                    Tersimpan di <code class="rounded bg-slate-100 px-1 py-0.5 text-xs">storage/app/backups</code>.
+                    Maksimal 14 berkas terakhir.
+                </p>
+
+                <form method="POST" :action="route('settings.backup')" @submit.prevent="$inertia.post(route('settings.backup'), {}, { preserveScroll: true })">
+                    <Button type="submit" variant="secondary" size="sm">Backup sekarang</Button>
+                </form>
+            </div>
+
+            <ul v-if="backups.length" class="mt-4 divide-y divide-slate-100 border-t border-slate-100">
+                <li v-for="backup in backups" :key="backup.name" class="flex items-center justify-between gap-3 py-2 text-sm">
+                    <span class="truncate font-mono text-xs text-slate-700">{{ backup.name }}</span>
+                    <span class="shrink-0 text-xs text-slate-500">{{ backup.size }} · {{ backup.time }}</span>
+                </li>
+            </ul>
+            <p v-else class="mt-4 text-sm text-slate-500">Belum ada berkas cadangan.</p>
+        </Card>
     </AppLayout>
 </template>

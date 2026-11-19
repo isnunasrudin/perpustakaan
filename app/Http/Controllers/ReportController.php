@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\ReportPdf;
 use App\Services\ReportService;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\Request;
@@ -53,6 +55,20 @@ class ReportController extends Controller
                 'sampai' => $to->toDateString(),
             ],
         ]);
+    }
+
+    public function pdf(Request $request): \Symfony\Component\HttpFoundation\Response
+    {
+        [$jenis, $from, $to] = $this->criteria($request);
+
+        $report = $this->reports->build($jenis, $from, $to, null);
+        $html = app(ReportPdf::class)->html($report, $from->toDateString(), $to->toDateString());
+
+        $filename = sprintf('laporan-%s-%s-%s.pdf', $jenis, $from->toDateString(), $to->toDateString());
+
+        return Pdf::loadHTML($html)
+            ->setPaper('a4', 'landscape')
+            ->download($filename);
     }
 
     public function export(Request $request): StreamedResponse

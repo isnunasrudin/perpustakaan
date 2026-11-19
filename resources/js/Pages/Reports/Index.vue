@@ -65,6 +65,7 @@ const params = computed(() => {
 });
 
 const exportUrl = computed(() => route('reports.export', params.value));
+const pdfUrl = computed(() => route('reports.pdf', params.value));
 
 function apply() {
     router.get(route('reports.index'), params.value, { preserveState: true, replace: true });
@@ -93,6 +94,7 @@ function useThisMonth() {
                 <div class="flex flex-wrap items-center gap-2">
                     <Button type="submit">Terapkan</Button>
                     <Button variant="secondary" :href="exportUrl">Unduh CSV</Button>
+                    <Button variant="secondary" :href="pdfUrl">Unduh PDF</Button>
                 </div>
             </form>
 

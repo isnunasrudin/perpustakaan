@@ -113,12 +113,12 @@ class Loan extends Model
 
     public function getStatusLabelAttribute(): string
     {
-        return $this->status->label();
+        return $this->status?->label() ?? '—';
     }
 
     public function getStatusVariantAttribute(): string
     {
-        return $this->status->badgeVariant();
+        return $this->status?->badgeVariant() ?? 'neutral';
     }
 
     public function fineOutstanding(): int

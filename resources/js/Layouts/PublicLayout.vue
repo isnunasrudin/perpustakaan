@@ -22,6 +22,11 @@ const homeUrl = computed(() => {
 <template>
     <Head :title="title" />
 
+    <a href="#main"
+       class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-brand-700 focus:px-4 focus:py-2 focus:text-sm focus:text-white">
+        Lewati ke konten
+    </a>
+
     <div class="min-h-screen bg-slate-50">
         <header class="border-b border-slate-200 bg-white">
             <div class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
@@ -46,7 +51,7 @@ const homeUrl = computed(() => {
             </div>
         </header>
 
-        <main class="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
+        <main id="main" class="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
             <slot />
         </main>
 

@@ -55,7 +55,7 @@ class User extends Authenticatable
 
     public function getRoleLabelAttribute(): string
     {
-        return $this->role->label();
+        return $this->role?->label() ?? '—';
     }
 
     public function getInitialsAttribute(): string
@@ -65,7 +65,7 @@ class User extends Authenticatable
 
     public function getIsStaffAttribute(): bool
     {
-        return $this->isStaff();
+        return (bool) $this->role?->isStaff();
     }
 
     public function loans(): HasMany

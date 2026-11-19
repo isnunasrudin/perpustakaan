@@ -7,6 +7,8 @@ use App\Models\Category;
 use App\Models\Setting;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\File;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -128,7 +130,45 @@ class SettingController extends Controller
             'fields' => self::fields(),
             'values' => $values,
             'sampleCode' => $sampleCode,
+            'backups' => $this->backups(),
         ]);
+    }
+
+    /**
+     * Jalankan pencadangan database secara manual.
+     */
+    public function backup(): RedirectResponse
+    {
+        Artisan::call('sip:backup');
+
+        $output = trim(Artisan::output());
+
+        return back()->with('status', $output !== '' ? $output : 'Backup dijalankan.');
+    }
+
+    /**
+     * Daftar berkas cadangan terakhir.
+     *
+     * @return array<int, array{name: string, size: string, time: string}>
+     */
+    private function backups(): array
+    {
+        $directory = storage_path('app/backups');
+
+        if (! File::isDirectory($directory)) {
+            return [];
+        }
+
+        return collect(File::files($directory))
+            ->sortByDesc(fn ($file) => $file->getMTime())
+            ->take(10)
+            ->map(fn ($file): array => [
+                'name' => $file->getFilename(),
+                'size' => number_format($file->getSize() / 1024, 0, ',', '.').' KB',
+                'time' => formatTanggal(date('c', $file->getMTime()), 'datetime'),
+            ])
+            ->values()
+            ->all();
     }
 
     public function update(Request $request): RedirectResponse

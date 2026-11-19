@@ -73,17 +73,17 @@ class BookCopy extends Model
 
     public function getStatusLabelAttribute(): string
     {
-        return $this->status->label();
+        return $this->status?->label() ?? '—';
     }
 
     public function getStatusVariantAttribute(): string
     {
-        return $this->status->badgeVariant();
+        return $this->status?->badgeVariant() ?? 'neutral';
     }
 
     public function getSourceLabelAttribute(): string
     {
-        return $this->source->label();
+        return $this->source?->label() ?? '—';
     }
 
     public function isAvailable(): bool

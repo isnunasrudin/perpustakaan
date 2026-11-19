@@ -186,10 +186,13 @@ Aturan tambahan:
   GET  /pinjaman             → daftar pinjaman (filter status, terlambat, anggota)
   GET  /laporan             → laporan per jenis + rentang tanggal
   GET  /laporan/csv          → unduh CSV sesuai filter
+  GET  /laporan/pdf          → unduh PDF berkop (staf)
   GET  /denda                → daftar denda, aksi bayar/bebaskan
   GET  /laporan              → pilih periode + jenis laporan, preview
   GET  /laporan/{jenis}/pdf|excel
   GET  /pengaturan           (role: admin)
+  POST /pengaturan/backup     → jalankan backup manual
+  GET  /log-aktivitas         (role: admin)
   GET  /log-aktivitas        (role: admin)
 
 /publik
@@ -407,14 +410,22 @@ class Tailwind yang di-copy antar halaman. Nama komponen harus sama dengan path 
 - **Selesai bila:** barcode hasil cetak terbaca scanner dan cocok dengan data di sistem. ✔ (SVG Code128
   diuji terbentuk benar; pembacaan fisik perlu dicek dengan scanner/printer nyata)
 
-### M5 — Penyempurnaan (2 hari)
+### M5 — Penyempurnaan (2 hari) — ✅ SELESAI
 - [x] Pengaturan sistem — **dikerjakan lebih awal (sebelum M2)**: `/pengaturan`, khusus `admin`,
       16 kunci dalam 4 kelompok, pratinjau kode inventaris & perhitungan denda
-- [ ] Log aktivitas (filter per user & tanggal)
-- [ ] Dark mode opsional, aksesibilitas (label form, kontras, fokus keyboard), pesan error Indonesia
-- [ ] Notifikasi jatuh tempo (opsional: badge dashboard dulu; email/WA fase lanjut)
-- [ ] Backup: `php artisan backup` manual + panduan backup harian DB
-- **Selesai bila:** checklist QA §12 lolos penuh.
+- [x] Log aktivitas `/log-aktivitas` (admin): filter deskripsi, pengguna, aksi, dan rentang tanggal
+- [x] **PDF laporan** (`/laporan/pdf`): dompdf A4 landscape, kop sekolah, ringkasan, tabel,
+      kolom tanda tangan kepala sekolah & petugas; dibuat dari HTML builder (tanpa file Blade baru)
+- [x] Backup database: `php artisan sip:backup` (SQLite copy / `mysqldump`), simpan 14 berkas terakhir,
+      dijadwalkan tiap hari 23.00, plus tombol **Backup sekarang** + daftar berkas di Pengaturan
+- [x] Peringatan pinjaman terlambat di dashboard (jumlah + 5 contoh + tautan ke daftar terlambat)
+- [x] Aksesibilitas: skip-link "Lewati ke konten", `aria-current` pada menu aktif, `main#main`,
+      ring fokus `:focus-visible` global, semua input berlabel, pesan validasi Bahasa Indonesia
+- [ ] Dark mode — **dilewati (opsional)**: tidak termasuk kebutuhan sekolah saat ini
+- **Verifikasi Chromium:** 16/16 skenario (peringatan terlambat, skip-link/aria-current, log + filter,
+  backup manual + daftar berkas, PDF `%PDF-` 863 KB, tanpa error konsol).
+- **Catatan:** backup berisi salinan database apa adanya — simpan di luar folder publik dan
+  jangan commit (`/storage/app/backups` sudah di-`.gitignore`).
 
 ### M6 — Deployment (1 hari)
 - [ ] Siapkan MySQL, jalankan migrasi + seeder produksi

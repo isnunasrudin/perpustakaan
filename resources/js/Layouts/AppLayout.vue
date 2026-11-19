@@ -29,6 +29,11 @@ function logout() {
 <template>
     <Head :title="title" />
 
+    <a href="#main"
+       class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-brand-700 focus:px-4 focus:py-2 focus:text-sm focus:text-white">
+        Lewati ke konten
+    </a>
+
     <div class="lg:flex">
         <!-- Overlay sidebar (layar kecil) -->
         <div class="contents">
@@ -55,6 +60,7 @@ function logout() {
 
                 <nav class="flex-1 space-y-1 overflow-y-auto px-3 pb-6" aria-label="Navigasi utama">
                     <Link v-for="item in nav" :key="item.url" :href="item.url"
+                          :aria-current="item.active ? 'page' : undefined"
                           :class="[
                               'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition',
                               item.active ? 'bg-white/10 text-white shadow-sm' : 'text-brand-200 hover:bg-white/5 hover:text-white',
@@ -119,7 +125,7 @@ function logout() {
                 </div>
             </header>
 
-            <main class="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
+            <main id="main" class="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
                 <Alert v-if="flash.status" variant="success" class="no-print mb-5">{{ flash.status }}</Alert>
 
                 <Alert v-if="importErrors.length" variant="warning" class="no-print mb-5">
