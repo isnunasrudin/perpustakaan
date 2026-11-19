@@ -8,6 +8,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\MajorController;
 use App\Http\Controllers\MemberController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\SettingController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -58,6 +59,11 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
         Route::post('anggota/impor', [MemberController::class, 'import'])->name('members.import');
         Route::patch('anggota/{member}/aktif', [MemberController::class, 'toggleActive'])->name('members.toggle-active');
         Route::post('anggota/{member}/reset-sandi', [MemberController::class, 'resetPassword'])->name('members.reset-password');
+    });
+
+    Route::middleware('role:admin')->group(function () {
+        Route::get('pengaturan', [SettingController::class, 'index'])->name('settings.index');
+        Route::put('pengaturan', [SettingController::class, 'update'])->name('settings.update');
     });
 });
 

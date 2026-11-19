@@ -17,9 +17,10 @@
         ['route' => 'loans.index', 'label' => 'Pinjaman', 'icon' => 'list'],
         ['route' => 'fines.index', 'label' => 'Denda', 'icon' => 'cash'],
         ['route' => 'reports.index', 'label' => 'Laporan', 'icon' => 'chart'],
-        ['route' => 'settings.index', 'label' => 'Pengaturan', 'icon' => 'cog'],
+        ['route' => 'settings.index', 'label' => 'Pengaturan', 'icon' => 'cog', 'roles' => ['admin']],
     ])
         ->filter(fn (array $item): bool => Route::has($item['route']))
+        ->filter(fn (array $item): bool => empty($item['roles']) || in_array($user?->role->value, $item['roles'], true))
         ->values();
 @endphp
 

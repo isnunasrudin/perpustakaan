@@ -318,7 +318,8 @@ Token warna & tipografi didefinisikan di `resources/css/app.css` blok `@theme`.
 - **Selesai bila:** barcode hasil cetak terbaca scanner dan cocok dengan data di sistem.
 
 ### M5 — Penyempurnaan (2 hari)
-- [ ] Pengaturan sistem (form untuk semua key `settings`)
+- [x] Pengaturan sistem — **dikerjakan lebih awal (sebelum M2)**: `/pengaturan`, khusus `admin`,
+      16 kunci dalam 4 kelompok, pratinjau kode inventaris & perhitungan denda
 - [ ] Log aktivitas (filter per user & tanggal)
 - [ ] Dark mode opsional, aksesibilitas (label form, kontras, fokus keyboard), pesan error Indonesia
 - [ ] Notifikasi jatuh tempo (opsional: badge dashboard dulu; email/WA fase lanjut)
