@@ -1,6 +1,13 @@
 <?php
 
+use App\Http\Controllers\BookController;
+use App\Http\Controllers\BookCopyController;
+use App\Http\Controllers\CategoryController;
+use App\Http\Controllers\ClassroomController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\MajorController;
+use App\Http\Controllers\MemberController;
+use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -9,8 +16,49 @@ Route::get('/', function () {
         : redirect()->route('login');
 })->name('home');
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'password.changed'])->group(function () {
     Route::get('dashboard', DashboardController::class)->name('dashboard');
+
+    Route::get('profil', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::put('profil', [ProfileController::class, 'update'])->name('profile.update');
+
+    Route::middleware('role:admin,pustakawan')->group(function () {
+        Route::resource('jurusan', MajorController::class)
+            ->parameters(['jurusan' => 'major'])
+            ->names('majors')
+            ->except('show');
+
+        Route::resource('kelas', ClassroomController::class)
+            ->parameters(['kelas' => 'classroom'])
+            ->names('classrooms')
+            ->except('show');
+
+        Route::resource('kategori', CategoryController::class)
+            ->parameters(['kategori' => 'category'])
+            ->names('categories')
+            ->except('show');
+
+        Route::resource('buku', BookController::class)
+            ->parameters(['buku' => 'book'])
+            ->names('books');
+
+        Route::prefix('buku/{book}/eksemplar')->name('copies.')->group(function () {
+            Route::get('/', [BookCopyController::class, 'index'])->name('index');
+            Route::post('/', [BookCopyController::class, 'store'])->name('store');
+            Route::get('{copy}/edit', [BookCopyController::class, 'edit'])->name('edit');
+            Route::put('{copy}', [BookCopyController::class, 'update'])->name('update');
+            Route::delete('{copy}', [BookCopyController::class, 'destroy'])->name('destroy');
+        });
+
+        Route::resource('anggota', MemberController::class)
+            ->parameters(['anggota' => 'member'])
+            ->names('members')
+            ->except('show');
+
+        Route::post('anggota/impor', [MemberController::class, 'import'])->name('members.import');
+        Route::patch('anggota/{member}/aktif', [MemberController::class, 'toggleActive'])->name('members.toggle-active');
+        Route::post('anggota/{member}/reset-sandi', [MemberController::class, 'resetPassword'])->name('members.reset-password');
+    });
 });
 
 require __DIR__.'/auth.php';

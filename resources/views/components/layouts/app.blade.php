@@ -10,6 +10,8 @@
         ['route' => 'dashboard', 'label' => 'Dashboard', 'icon' => 'home'],
         ['route' => 'books.index', 'label' => 'Buku', 'icon' => 'book'],
         ['route' => 'categories.index', 'label' => 'Kategori', 'icon' => 'tag'],
+        ['route' => 'majors.index', 'label' => 'Jurusan', 'icon' => 'building'],
+        ['route' => 'classrooms.index', 'label' => 'Kelas', 'icon' => 'grid'],
         ['route' => 'members.index', 'label' => 'Anggota', 'icon' => 'users'],
         ['route' => 'circulation.index', 'label' => 'Sirkulasi', 'icon' => 'swap'],
         ['route' => 'loans.index', 'label' => 'Pinjaman', 'icon' => 'list'],
@@ -113,6 +115,10 @@
                                 <p class="truncate text-xs text-slate-500">{{ $user->username }}</p>
                                 <div class="mt-2"><x-ui.badge variant="info">{{ $user->role->label() }}</x-ui.badge></div>
                             </div>
+                            <a href="{{ route('profile.edit') }}"
+                               class="flex items-center gap-2 border-t border-slate-100 px-4 py-2.5 text-sm text-slate-700 hover:bg-slate-50">
+                                Profil &amp; kata sandi
+                            </a>
                             <form method="POST" action="{{ route('logout') }}">
                                 @csrf
                                 <button type="submit"

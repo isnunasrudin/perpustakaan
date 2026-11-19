@@ -1,0 +1,54 @@
+<?php
+
+namespace App\Models\Concerns;
+
+use App\Models\ActivityLog;
+
+/**
+ * Mencatat pembuatan, perubahan, dan penghapusan model ke tabel activity_logs.
+ */
+trait LogsActivity
+{
+    public static function bootLogsActivity(): void
+    {
+        static::created(fn (self $model) => ActivityLog::record('created', $model, $model->activityDescription('created')));
+        static::updated(fn (self $model) => ActivityLog::record('updated', $model, $model->activityDescription('updated')));
+        static::deleted(fn (self $model) => ActivityLog::record('deleted', $model, $model->activityDescription('deleted')));
+    }
+
+    /**
+     * Label pendek untuk mengenali objek di log aktivitas.
+     */
+    public function activityLabel(): string
+    {
+        return (string) ($this->name ?? $this->title ?? $this->inventory_code ?? '#'.$this->getKey());
+    }
+
+    /**
+     * Nama objek dalam Bahasa Indonesia untuk pesan log.
+     */
+    protected function activitySubject(): string
+    {
+        return match (class_basename($this)) {
+            'Major' => 'jurusan',
+            'Classroom' => 'kelas',
+            'Category' => 'kategori',
+            'Book' => 'buku',
+            'BookCopy' => 'eksemplar',
+            'User' => 'anggota',
+            default => strtolower(class_basename($this)),
+        };
+    }
+
+    protected function activityDescription(string $action): string
+    {
+        $verb = match ($action) {
+            'created' => 'Menambah',
+            'updated' => 'Mengubah',
+            'deleted' => 'Menghapus',
+            default => ucfirst($action),
+        };
+
+        return $verb.' '.$this->activitySubject().' "'.$this->activityLabel().'"';
+    }
+}

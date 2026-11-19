@@ -268,17 +268,30 @@ Token warna & tipografi didefinisikan di `resources/css/app.css` blok `@theme`.
 >   **Akun awal `admin`/`password` wajib diganti manual sebelum dipakai.**
 > - Dua test contoh bawaan Laravel dihapus (sesuai keputusan tanpa automated test).
 
-### M1 — Master Data (2–3 hari)
-- [ ] Migrasi + model + seeder: `majors`, `classes`, `categories`
-- [ ] CRUD jurusan, kelas, kategori (dengan indikator DDC)
-- [ ] CRUD buku + upload cover + CRUD eksemplar (auto-generate `inventory_code`)
-- [ ] CRUD anggota: buat akun siswa/guru, import CSV, reset password, aktif/nonaktif
-- [ ] Halaman profil + ganti kata sandi (aktifkan `must_change_password`)
-- [ ] Pasang middleware `role:admin,pustakawan` pada rute staf + area siswa/guru
-- [ ] Pencarian & filter di semua tabel, pagination, empty state, konfirmasi hapus
-- [ ] `activity_logs` mencatat create/update/delete
-- [ ] Ubah `users.email` menjadi nullable (login memakai `username`)
-- **Selesai bila:** 50 buku + 100 anggota contoh bisa dikelola tanpa error; kode eksemplar unik.
+### M1 — Master Data (2–3 hari) — ✅ SELESAI
+- [x] Migrasi + model: `majors`, `classes`, `categories`, `books`, `book_copies`, `activity_logs`
+- [x] CRUD jurusan, kelas, kategori (kode DDC)
+- [x] CRUD buku + upload sampul + CRUD eksemplar (auto-generate `inventory_code`)
+- [x] CRUD anggota: buat akun, import CSV, reset sandi, aktif/nonaktif, hapus (soft delete)
+- [x] Halaman profil + ganti kata sandi (`must_change_password` aktif)
+- [x] Middleware `role:admin,pustakawan` pada seluruh rute staf (siswa → 403)
+- [x] Pencarian & filter, pagination, empty state, konfirmasi hapus
+- [x] `activity_logs` mencatat create/update/delete (termasuk aksi anggota & reset sandi)
+- [x] `users.email` menjadi nullable (`username` sebagai kunci login)
+- [x] Enum `CopyStatus`, `BookSource`; trait `LogsActivity`; `InventoryCodeGenerator`
+- [x] Dashboard memakai angka nyata (judul, eksemplar aktif, anggota)
+- **Verifikasi:** CRUD via HTTP 200/302; kode eksemplar otomatis `600-2026-0001` dan berlanjut
+  `0002`; kode duplikat ditolak dengan pesan Indonesia; import CSV 2 masuk / 1 dilewati;
+  siswa dipaksa ganti sandi (redirect `/profil`) dan ditolak 403 di rute staf.
+
+> **Catatan implementasi M1**
+> - Data jurusan/kelas **tidak** di-seed dengan data nyata (belum ada daftar dari sekolah);
+>   semuanya diinput lewat UI. Factory tersedia untuk data contoh manual.
+> - Import CSV memakai pembaca sederhana (header `nama, username, nis_nip, role, kelas, jurusan, telepon, email`),
+>   maksimal 2.000 baris, baris gagal dilaporkan tanpa membatalkan baris lain.
+> - Area siswa/guru (riwayat pinjam) belum ada — menyusul di M4; sementara akun siswa hanya
+>   bisa membuka Dashboard dan Profil.
+> - Log aktivitas sudah tercatat tetapi halaman `/log-aktivitas` baru dibuat di M5.
 
 ### M2 — Sirkulasi (3–4 hari) ← inti sistem
 - [ ] `CirculationService`: pinjam, kembali, perpanjang (semua dalam `DB::transaction`)

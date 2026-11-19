@@ -1,0 +1,328 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Enums\Role;
+use App\Models\ActivityLog;
+use App\Models\Classroom;
+use App\Models\Major;
+use App\Models\User;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+
+class MemberController extends Controller
+{
+    public function index(Request $request): View
+    {
+        $search = trim((string) $request->query('q', ''));
+        $role = (string) $request->query('role', '');
+        $classId = $request->integer('class_id') ?: null;
+
+        $members = User::query()
+            ->with(['classroom', 'major'])
+            ->when($search !== '', function ($query) use ($search): void {
+                $query->where(function ($query) use ($search): void {
+                    $query->where('name', 'like', "%{$search}%")
+                        ->orWhere('username', 'like', "%{$search}%")
+                        ->orWhere('nis_nip', 'like', "%{$search}%");
+                });
+            })
+            ->when(in_array($role, Role::values(), true), fn ($query) => $query->where('role', $role))
+            ->when($classId, fn ($query) => $query->where('class_id', $classId))
+            ->orderBy('name')
+            ->paginate(15)
+            ->withQueryString();
+
+        return view('members.index', [
+            'members' => $members,
+            'classrooms' => Classroom::query()->orderBy('name')->get(),
+            'roles' => Role::cases(),
+            'search' => $search,
+            'role' => $role,
+            'classId' => $classId,
+        ]);
+    }
+
+    public function create(): View
+    {
+        return view('members.create', [
+            'member' => new User(['role' => Role::Siswa, 'is_active' => true]),
+            'roles' => $this->assignableRoles(),
+            'classrooms' => Classroom::query()->with('major')->orderBy('name')->get(),
+            'majors' => Major::query()->orderBy('code')->get(),
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $data = $this->validated($request);
+        $generated = blank($data['password'] ?? null);
+
+        $data['password'] = $generated
+            ? ($data['nis_nip'] ?: $data['username'])
+            : $data['password'];
+        $data['must_change_password'] = $generated;
+        $data['is_active'] = $request->boolean('is_active', true);
+
+        $member = User::query()->create($data);
+
+        ActivityLog::record('created', $member, 'Menambah anggota "'.$member->name.'"');
+
+        return redirect()->route('members.index')
+            ->with('status', 'Anggota "'.$member->name.'" berhasil ditambahkan.'
+                .($generated ? ' Kata sandi awal: '.$data['password'].' (wajib diganti saat login pertama).' : ''));
+    }
+
+    public function edit(User $member): View
+    {
+        return view('members.edit', [
+            'member' => $member,
+            'roles' => $this->assignableRoles(),
+            'classrooms' => Classroom::query()->with('major')->orderBy('name')->get(),
+            'majors' => Major::query()->orderBy('code')->get(),
+        ]);
+    }
+
+    public function update(Request $request, User $member): RedirectResponse
+    {
+        $data = $this->validated($request, $member);
+        $data['is_active'] = $request->boolean('is_active', true);
+
+        if (blank($data['password'] ?? null)) {
+            unset($data['password']);
+        } else {
+            $data['must_change_password'] = false;
+        }
+
+        $member->update($data);
+
+        ActivityLog::record('updated', $member, 'Mengubah data anggota "'.$member->name.'"');
+
+        return redirect()->route('members.index')
+            ->with('status', 'Data anggota "'.$member->name.'" berhasil diperbarui.');
+    }
+
+    public function destroy(User $member): RedirectResponse
+    {
+        if ($member->is(auth()->user())) {
+            return back()->withErrors(['member' => 'Anda tidak dapat menghapus akun sendiri.']);
+        }
+
+        ActivityLog::record('deleted', $member, 'Menghapus anggota "'.$member->name.'"');
+        $member->delete();
+
+        return redirect()->route('members.index')
+            ->with('status', 'Anggota "'.$member->name.'" berhasil dihapus.');
+    }
+
+    public function toggleActive(User $member): RedirectResponse
+    {
+        if ($member->is(auth()->user())) {
+            return back()->withErrors(['member' => 'Anda tidak dapat menonaktifkan akun sendiri.']);
+        }
+
+        $member->update(['is_active' => ! $member->is_active]);
+
+        ActivityLog::record('updated', $member, ($member->is_active ? 'Mengaktifkan' : 'Menonaktifkan').' akun "'.$member->name.'"');
+
+        return back()->with('status', 'Akun "'.$member->name.'" kini '
+            .($member->is_active ? 'aktif' : 'nonaktif').'.');
+    }
+
+    public function resetPassword(User $member): RedirectResponse
+    {
+        $password = $member->nis_nip ?: $member->username;
+
+        $member->update([
+            'password' => $password,
+            'must_change_password' => true,
+        ]);
+
+        ActivityLog::record('updated', $member, 'Mereset kata sandi "'.$member->name.'"');
+
+        return back()->with('status', 'Kata sandi "'.$member->name.'" direset menjadi: '.$password
+            .' (wajib diganti saat login berikutnya).');
+    }
+
+    public function import(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'file' => ['required', 'file', 'mimes:csv,txt', 'max:5120'],
+        ]);
+
+        $rows = $this->readCsv($request->file('file')->getRealPath());
+
+        if ($rows === []) {
+            return back()->withErrors(['file' => 'Berkas tidak berisi data yang dapat dibaca.']);
+        }
+
+        $created = 0;
+        $skipped = 0;
+        $errors = [];
+
+        foreach ($rows as $index => $row) {
+            $line = $index + 2;
+            $username = trim((string) ($row['username'] ?? ''));
+            $name = trim((string) ($row['name'] ?? ''));
+
+            if ($username === '' || $name === '') {
+                $skipped++;
+                $errors[] = "Baris {$line}: kolom nama dan username wajib diisi.";
+
+                continue;
+            }
+
+            $exists = User::withTrashed()
+                ->where('username', $username)
+                ->when(filled($row['nis_nip'] ?? null), fn ($query) => $query->orWhere('nis_nip', $row['nis_nip']))
+                ->exists();
+
+            if ($exists) {
+                $skipped++;
+                $errors[] = "Baris {$line}: username/NIS {$username} sudah terdaftar.";
+
+                continue;
+            }
+
+            $role = Role::tryFrom(strtolower(trim((string) ($row['role'] ?? 'siswa')))) ?? Role::Siswa;
+            $classroom = filled($row['class'] ?? null)
+                ? Classroom::query()->where('name', 'like', trim((string) $row['class']))->first()
+                : null;
+            $major = filled($row['major'] ?? null)
+                ? Major::query()->where('code', strtoupper(trim((string) $row['major'])))
+                    ->orWhere('name', 'like', trim((string) $row['major']))->first()
+                : null;
+
+            DB::transaction(function () use ($row, $name, $username, $role, $classroom, $major): void {
+                User::query()->create([
+                    'name' => $name,
+                    'username' => $username,
+                    'nis_nip' => filled($row['nis_nip'] ?? null) ? trim((string) $row['nis_nip']) : null,
+                    'email' => filled($row['email'] ?? null) ? trim((string) $row['email']) : null,
+                    'phone' => filled($row['phone'] ?? null) ? trim((string) $row['phone']) : null,
+                    'role' => $role,
+                    'class_id' => $role === Role::Siswa ? $classroom?->id : null,
+                    'major_id' => $role === Role::Siswa ? $classroom?->major_id : $major?->id,
+                    'password' => filled($row['nis_nip'] ?? null) ? trim((string) $row['nis_nip']) : $username,
+                    'is_active' => true,
+                    'must_change_password' => true,
+                ]);
+            });
+
+            $created++;
+        }
+
+        $message = "Import selesai: {$created} anggota ditambahkan, {$skipped} baris dilewati.";
+        $flash = array_slice($errors, 0, 5);
+
+        return redirect()->route('members.index')
+            ->with('status', $message)
+            ->with('import_errors', $flash);
+    }
+
+    /**
+     * Peran yang boleh dibuat oleh pengguna saat ini.
+     *
+     * @return array<int, Role>
+     */
+    private function assignableRoles(): array
+    {
+        return auth()->user()?->isAdmin()
+            ? Role::cases()
+            : [Role::Siswa, Role::Guru, Role::Pustakawan];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function validated(Request $request, ?User $member = null): array
+    {
+        $roleValues = array_map(fn (Role $role): string => $role->value, $this->assignableRoles());
+
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:100'],
+            'username' => ['required', 'string', 'alpha_dash', 'max:50', Rule::unique('users', 'username')->ignore($member)],
+            'nis_nip' => ['nullable', 'string', 'max:30', Rule::unique('users', 'nis_nip')->ignore($member)],
+            'email' => ['nullable', 'email', 'max:255', Rule::unique('users', 'email')->ignore($member)],
+            'phone' => ['nullable', 'string', 'max:20'],
+            'role' => ['required', Rule::in($roleValues)],
+            'class_id' => ['nullable', 'integer', 'exists:classes,id', 'required_if:role,'.Role::Siswa->value],
+            'major_id' => ['nullable', 'integer', 'exists:majors,id'],
+            'password' => ['nullable', 'string', 'min:8'],
+        ]);
+
+        if (($data['role'] ?? null) !== Role::Siswa->value) {
+            $data['class_id'] = null;
+        }
+
+        return $data;
+    }
+
+    /**
+     * Baca berkas CSV menjadi array asosiatif dengan nama kolom yang dikenal.
+     *
+     * @return array<int, array<string, string|null>>
+     */
+    private function readCsv(string $path): array
+    {
+        $handle = fopen($path, 'rb');
+
+        if ($handle === false) {
+            return [];
+        }
+
+        $aliases = [
+            'nama' => 'name', 'name' => 'name',
+            'username' => 'username', 'user' => 'username',
+            'nis' => 'nis_nip', 'nis_nip' => 'nis_nip', 'nisn' => 'nis_nip', 'nip' => 'nis_nip',
+            'role' => 'role', 'peran' => 'role',
+            'kelas' => 'class', 'class' => 'class',
+            'jurusan' => 'major', 'major' => 'major',
+            'telepon' => 'phone', 'phone' => 'phone', 'hp' => 'phone',
+            'email' => 'email',
+        ];
+
+        $header = fgetcsv($handle);
+        $rows = [];
+
+        if ($header === false) {
+            fclose($handle);
+
+            return [];
+        }
+
+        $columns = array_map(
+            fn ($column): ?string => $aliases[strtolower(trim((string) $column))] ?? null,
+            $header,
+        );
+
+        while (($line = fgetcsv($handle)) !== false) {
+            if (count($rows) >= 2000) {
+                break;
+            }
+
+            if ($line === [null] || $line === []) {
+                continue;
+            }
+
+            $row = [];
+
+            foreach ($columns as $position => $column) {
+                if ($column === null) {
+                    continue;
+                }
+
+                $row[$column] = isset($line[$position]) ? trim((string) $line[$position]) : null;
+            }
+
+            $rows[] = $row;
+        }
+
+        fclose($handle);
+
+        return $rows;
+    }
+}

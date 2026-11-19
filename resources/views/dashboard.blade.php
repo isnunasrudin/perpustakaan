@@ -1,13 +1,6 @@
 @php
     $user = auth()->user();
 
-    $stats = [
-        ['label' => 'Judul buku', 'value' => '—', 'icon' => 'book', 'hint' => 'Modul M1'],
-        ['label' => 'Eksemplar', 'value' => '—', 'icon' => 'list', 'hint' => 'Modul M1'],
-        ['label' => 'Anggota', 'value' => '—', 'icon' => 'users', 'hint' => 'Modul M1'],
-        ['label' => 'Sedang dipinjam', 'value' => '—', 'icon' => 'swap', 'hint' => 'Modul M2'],
-    ];
-
     $milestones = [
         ['code' => 'M0', 'name' => 'Fondasi aplikasi', 'status' => 'selesai'],
         ['code' => 'M1', 'name' => 'Master data buku & anggota', 'status' => 'berikutnya'],
@@ -42,16 +35,27 @@
         {{-- Statistik --}}
         <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             @foreach ($stats as $stat)
-                <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                @if ($stat['href'])
+                    <a href="{{ $stat['href'] }}"
+                       class="group rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-brand-300 hover:shadow">
+                @else
+                    <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                @endif
                     <div class="flex items-center justify-between">
                         <p class="text-sm font-medium text-slate-500">{{ $stat['label'] }}</p>
                         <span class="flex size-9 items-center justify-center rounded-lg bg-brand-50 text-brand-700">
                             <x-ui.icon :name="$stat['icon']" class="size-5" />
                         </span>
                     </div>
-                    <p class="mt-3 text-3xl font-semibold tracking-tight text-slate-900">{{ $stat['value'] }}</p>
-                    <p class="mt-1 text-xs text-slate-400">Aktif pada {{ $stat['hint'] }}</p>
-                </div>
+                    <p class="mt-3 text-3xl font-semibold tracking-tight text-slate-900">
+                        {{ $stat['value'] === null ? '—' : number_format($stat['value'], 0, ',', '.') }}
+                    </p>
+                    <p class="mt-1 text-xs text-slate-400">{{ $stat['hint'] }}</p>
+                @if ($stat['href'])
+                    </a>
+                @else
+                    </div>
+                @endif
             @endforeach
         </section>
 
