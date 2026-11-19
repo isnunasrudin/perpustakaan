@@ -321,7 +321,11 @@ class Tailwind yang di-copy antar halaman. Nama komponen harus sama dengan path 
       konteks ter-resolve (bukan tiap ketikan), dan refresh/deep-link tetap bekerja
 - [x] Kompatibilitas: URL lama `/sirkulasi?member=…` / `?code=…` di-redirect ke bentuk rapi
 - [x] Filter daftar hanya mengirim parameter yang terisi (`cleanParams`), mis. `/buku` bukan
-      `/buku?q=&category_id=&availability=`, dan `/buku?q=Coding` bila pencarian diisi
+      `/buku?q=&category_id=&availability=`, dan `/buku?q=Coding` bila pencarian diisi;
+      nilai default (`status=aktif` / `status=belum`) juga tidak ikut ditulis
+- [x] Middleware `NormalizeEmptyQuery` membuang parameter kosong dari **semua** URL GET
+      (mis. `/anggota?q=&role=&page=` → `/anggota`), termasuk tautan lama/bukaan manual
+- [x] Tautan dari Detail Pinjaman langsung ke `/sirkulasi/eksemplar/{kode}` (tanpa redirect)
 - [x] Redirect setelah aksi mengikuti konteks: pinjam dari panel anggota → `?member=`,
       pinjam/kembali dari panel eksemplar → `?code=`
 - [x] Pencarian langsung (live lookup): tanpa tombol cari — debounce 350 ms, Enter dari barcode
@@ -539,7 +543,11 @@ Titik nilai tertinggi: **M2 (sirkulasi)** — di sinilah sistem dipakai harian, 
       konteks ter-resolve (bukan tiap ketikan), dan refresh/deep-link tetap bekerja
 - [x] Kompatibilitas: URL lama `/sirkulasi?member=…` / `?code=…` di-redirect ke bentuk rapi
 - [x] Filter daftar hanya mengirim parameter yang terisi (`cleanParams`), mis. `/buku` bukan
-      `/buku?q=&category_id=&availability=`, dan `/buku?q=Coding` bila pencarian diisi
+      `/buku?q=&category_id=&availability=`, dan `/buku?q=Coding` bila pencarian diisi;
+      nilai default (`status=aktif` / `status=belum`) juga tidak ikut ditulis
+- [x] Middleware `NormalizeEmptyQuery` membuang parameter kosong dari **semua** URL GET
+      (mis. `/anggota?q=&role=&page=` → `/anggota`), termasuk tautan lama/bukaan manual
+- [x] Tautan dari Detail Pinjaman langsung ke `/sirkulasi/eksemplar/{kode}` (tanpa redirect)
 - [x] Redirect setelah aksi mengikuti konteks: pinjam dari panel anggota → `?member=`,
       pinjam/kembali dari panel eksemplar → `?code=`
 - [x] Pencarian langsung (live lookup): tanpa tombol cari — debounce 350 ms, Enter dari barcode

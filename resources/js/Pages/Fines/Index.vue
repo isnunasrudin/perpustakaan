@@ -29,7 +29,7 @@ const filters = reactive({
 });
 
 function applyFilter() {
-    router.get(route('fines.index'), cleanParams(filters), { preserveState: true, replace: true });
+    router.get(route('fines.index'), cleanParams({ q: filters.q, type: filters.type, status: filters.status === 'belum' ? '' : filters.status }), { preserveState: true, replace: true });
 }
 </script>
 

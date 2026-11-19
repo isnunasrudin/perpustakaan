@@ -41,7 +41,7 @@ const cards = [
 ];
 
 function applyFilter() {
-    router.get(route('loans.index'), cleanParams(filters), { preserveState: true, replace: true });
+    router.get(route('loans.index'), cleanParams({ q: filters.q, status: filters.status === 'aktif' ? '' : filters.status }), { preserveState: true, replace: true });
 }
 </script>
 

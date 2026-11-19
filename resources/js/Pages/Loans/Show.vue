@@ -31,7 +31,7 @@ function markLost() {
             <template #actions>
                 <Button :href="route('loans.index')" variant="secondary">Daftar pinjaman</Button>
                 <Button v-if="loan.status === 'dipinjam'"
-                        :href="route('circulation.index', { member: loan.user?.username, code: loan.copy?.inventory_code })">
+                        :href="route('circulation.copy', { code: loan.copy?.inventory_code })">
                     Proses di meja sirkulasi
                 </Button>
             </template>
@@ -143,7 +143,7 @@ function markLost() {
                 <Card v-if="loan.status === 'dipinjam'" title="Tindakan">
                     <div class="space-y-3">
                         <Button variant="secondary" class="w-full" @click="extend">Perpanjang pinjaman</Button>
-                        <Button :href="route('circulation.index', { member: loan.user?.username, code: loan.copy?.inventory_code })" class="w-full">
+                        <Button :href="route('circulation.copy', { code: loan.copy?.inventory_code })" class="w-full">
                             Proses pengembalian
                         </Button>
                         <Button variant="ghost" class="w-full text-rose-600 hover:bg-rose-50 hover:text-rose-700" @click="markLost">
