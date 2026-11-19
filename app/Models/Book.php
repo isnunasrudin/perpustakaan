@@ -44,10 +44,19 @@ class Book extends Model
         'grafik',
     ];
 
+    /**
+     * Dimatikan sementara oleh importer agar nomor panggil lama dipertahankan.
+     */
+    public static bool $generateCallNumber = true;
+
     protected static function booted(): void
     {
         // Nomor panggil selalu dibuat otomatis dari DDC/kategori + pengarang + judul.
         static::saving(function (Book $book): void {
+            if (! static::$generateCallNumber) {
+                return;
+            }
+
             $categoryCode = $book->category_id
                 ? Category::query()->whereKey($book->category_id)->value('code')
                 : null;

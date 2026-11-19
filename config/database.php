@@ -44,6 +44,21 @@ return [
             'transaction_mode' => 'DEFERRED',
         ],
 
+        'slims' => [
+            'driver' => 'mysql',
+            'host' => env('SLIMS_DB_HOST', '127.0.0.1'),
+            'port' => env('SLIMS_DB_PORT', '3306'),
+            'database' => env('SLIMS_DB_DATABASE', 'perpustakaan'),
+            'username' => env('SLIMS_DB_USERNAME', 'root'),
+            'password' => env('SLIMS_DB_PASSWORD', ''),
+            'charset' => 'utf8mb4',
+            'collation' => 'utf8mb4_unicode_ci',
+            'prefix' => '',
+            'prefix_indexes' => true,
+            'strict' => false,
+            'engine' => null,
+        ],
+
         'mysql' => [
             'driver' => 'mysql',
             'url' => env('DB_URL'),

@@ -475,6 +475,23 @@ class Tailwind yang di-copy antar halaman. Nama komponen harus sama dengan path 
 - **Verifikasi PostgreSQL:** dibuat DB uji, `migrate --seed`, `sip:backup` menghasilkan dump 39 KB
   (20 tabel termasuk `loan_rules`), lalu di-restore ke DB baru → 20 tabel, 2 aturan, user `admin` utuh.
 
+### Impor data dari SLiMS 9 (dilakukan sebelum M6) — ✅ SELESAI
+- Command `php artisan sip:import-slims` (koneksi `slims` via `SLIMS_DB_*`, idempotent lewat kolom
+  `slims_biblio_id` / `slims_item_id` / `slims_member_id` / `slims_loan_id`, mendukung `--dry-run`,
+  `--only=`, `--loans=active|history|all`, `--limit=`, `--fast-hash`)
+- Pemetaan: `biblio` → `books` (judul, pengarang, penerbit, kota terbit, tahun, ISBN, DDC,
+  no. panggil dari `classification`), kolasi teks dipecah otomatis, GMD dari `mst_gmd`
+  (DVD/CD → sumber elektronik, lainnya teks), kategori dari `mst_coll_type` dominan per judul
+- `item` → `book_copies` (kode inventaris = `item_code`, rak = `mst_location`, status
+  R → rusak, MIS → hilang), `member` → `users` (kelas & jurusan dibentuk dari `mst_member_type`,
+  kata sandi direset ke NIS + wajib ganti), `loan` → `loans` (kode `SLIMS-{loan_id}`)
+- Hasil impor: **4.882 judul, 107.697 eksemplar, 1.562 anggota, 25.934 pinjaman**
+  (3.131 aktif, 22.803 dikembalikan), 16 kategori, 17 jurusan, 19 kelas
+- **Catatan penting:** 297.097 pinjaman lama tidak dapat diimpor karena `member_id`-nya sudah
+  dihapus dari SLiMS (alumni) — relasi ke anggota wajib ada. `loan_history` (141.985 baris)
+  seluruhnya sudah ada di `loan`, jadi tidak diimpor terpisah. Denda historis tidak diimpor.
+- Backup database aplikasi dibuat sebelum impor (`storage/app/backups`).
+
 ### M6 — Deployment (1 hari)
 - [ ] Siapkan MySQL, jalankan migrasi + seeder produksi
 - [ ] `php artisan optimize` (config/route/view cache), `storage:link`, permission direktori
