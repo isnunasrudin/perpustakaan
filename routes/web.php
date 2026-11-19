@@ -64,6 +64,7 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
         Route::post('anggota/{member}/reset-sandi', [MemberController::class, 'resetPassword'])->name('members.reset-password');
 
         Route::get('sirkulasi', [CirculationController::class, 'index'])->name('circulation.index');
+        Route::get('sirkulasi/cari', [CirculationController::class, 'lookup'])->name('circulation.lookup');
         Route::post('sirkulasi/pinjam', [CirculationController::class, 'store'])->name('circulation.store');
         Route::post('sirkulasi/{loan}/kembali', [CirculationController::class, 'returnBook'])->name('circulation.return');
         Route::post('sirkulasi/{loan}/perpanjang', [CirculationController::class, 'extend'])->name('circulation.extend');

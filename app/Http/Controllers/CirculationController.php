@@ -11,6 +11,8 @@ use App\Services\CirculationService;
 use App\Services\FineCalculator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response as HttpResponse;
+use Illuminate\Support\Collection;
 use Illuminate\View\View;
 
 class CirculationController extends Controller
@@ -22,65 +24,15 @@ class CirculationController extends Controller
 
     public function index(Request $request): View
     {
-        $memberQuery = trim((string) $request->query('member', ''));
-        $codeQuery = trim((string) $request->query('code', ''));
+        return view('circulation.index', $this->lookupData($request));
+    }
 
-        $member = $memberQuery !== '' ? $this->findMember($memberQuery) : null;
-        $copy = $codeQuery !== '' ? $this->findCopy($codeQuery) : null;
-
-        $activeLoans = collect();
-        $quotas = null;
-        $unpaidFine = 0;
-        $overdueCount = 0;
-
-        if ($member) {
-            $member->load(['classroom', 'major']);
-
-            $activeLoans = $member->loans()
-                ->active()
-                ->with('copy.book')
-                ->orderBy('due_at')
-                ->get();
-
-            $quotas = [
-                'active' => $activeLoans->count(),
-                'max' => $this->circulation->maxBooks($member),
-                'days' => $this->circulation->loanDays($member),
-                'extensions' => $this->circulation->maxExtensions($member),
-            ];
-
-            $unpaidFine = $this->circulation->outstandingFineTotal($member);
-            $overdueCount = $activeLoans->filter(fn (Loan $loan): bool => $loan->isOverdue())->count();
-        }
-
-        $activeLoan = null;
-        $finePreview = null;
-
-        if ($copy) {
-            $copy->load('book.category');
-
-            $activeLoan = $copy->loans()
-                ->active()
-                ->with(['user.classroom', 'borrowedBy'])
-                ->first();
-
-            if ($activeLoan) {
-                $finePreview = $this->fines->summary($activeLoan);
-            }
-        }
-
-        return view('circulation.index', [
-            'memberQuery' => $memberQuery,
-            'codeQuery' => $codeQuery,
-            'member' => $member,
-            'copy' => $copy,
-            'activeLoans' => $activeLoans,
-            'quotas' => $quotas,
-            'unpaidFine' => $unpaidFine,
-            'overdueCount' => $overdueCount,
-            'activeLoan' => $activeLoan,
-            'finePreview' => $finePreview,
-        ]);
+    /**
+     * Fragment HTML hasil pencarian langsung (dipanggil lewat AJAX).
+     */
+    public function lookup(Request $request): HttpResponse
+    {
+        return response()->view('circulation._panels', $this->lookupData($request));
     }
 
     public function store(Request $request): RedirectResponse
@@ -94,8 +46,8 @@ class CirculationController extends Controller
             'member.required' => 'Anggota wajib dipilih.',
         ]);
 
-        $copy = $this->findCopy($data['inventory_code']);
-        $member = $this->findMember($data['member']);
+        [$copy] = $this->resolveCopy($data['inventory_code']);
+        [$member] = $this->resolveMember($data['member']);
 
         if ($copy === null) {
             return back()->withInput()->withErrors([
@@ -186,19 +138,132 @@ class CirculationController extends Controller
             ->with('status', 'Eksemplar ditandai hilang. Denda '.formatRupiah($result['fine']->amount).' tercatat atas nama '.$result['loan']->user->name.'.');
     }
 
-    protected function findMember(string $query): ?User
+    /**
+     * Siapkan seluruh data yang dipakai halaman sirkulasi maupun fragmen AJAX.
+     *
+     * @return array<string, mixed>
+     */
+    private function lookupData(Request $request): array
     {
-        return User::query()
-            ->where(fn ($builder) => $builder->where('username', $query)->orWhere('nis_nip', $query))
-            ->first()
-            ?? User::query()->where('name', 'like', '%'.$query.'%')->orderBy('name')->first();
+        $memberQuery = trim((string) $request->query('member', ''));
+        $codeQuery = trim((string) $request->query('code', ''));
+
+        [$member, $memberCandidates] = $memberQuery === ''
+            ? [null, collect()]
+            : $this->resolveMember($memberQuery);
+
+        [$copy, $copyCandidates] = $codeQuery === ''
+            ? [null, collect()]
+            : $this->resolveCopy($codeQuery);
+
+        $activeLoans = collect();
+        $quotas = null;
+        $unpaidFine = 0;
+        $overdueCount = 0;
+
+        if ($member) {
+            $member->load(['classroom', 'major']);
+
+            $activeLoans = $member->loans()
+                ->active()
+                ->with('copy.book')
+                ->orderBy('due_at')
+                ->get();
+
+            $quotas = [
+                'active' => $activeLoans->count(),
+                'max' => $this->circulation->maxBooks($member),
+                'days' => $this->circulation->loanDays($member),
+                'extensions' => $this->circulation->maxExtensions($member),
+            ];
+
+            $unpaidFine = $this->circulation->outstandingFineTotal($member);
+            $overdueCount = $activeLoans->filter(fn (Loan $loan): bool => $loan->isOverdue())->count();
+        }
+
+        $activeLoan = null;
+        $finePreview = null;
+
+        if ($copy) {
+            $copy->load('book.category');
+
+            $activeLoan = $copy->loans()
+                ->active()
+                ->with(['user.classroom', 'borrowedBy'])
+                ->first();
+
+            if ($activeLoan) {
+                $finePreview = $this->fines->summary($activeLoan);
+            }
+        }
+
+        return [
+            'memberQuery' => $memberQuery,
+            'codeQuery' => $codeQuery,
+            'member' => $member,
+            'memberCandidates' => $memberCandidates,
+            'copy' => $copy,
+            'copyCandidates' => $copyCandidates,
+            'activeLoans' => $activeLoans,
+            'quotas' => $quotas,
+            'unpaidFine' => $unpaidFine,
+            'overdueCount' => $overdueCount,
+            'activeLoan' => $activeLoan,
+            'finePreview' => $finePreview,
+        ];
     }
 
-    protected function findCopy(string $query): ?BookCopy
+    /**
+     * @return array{0: User|null, 1: Collection<int, User>}
+     */
+    private function resolveMember(string $query): array
+    {
+        $exact = User::query()
+            ->where(fn ($builder) => $builder->where('username', $query)->orWhere('nis_nip', $query))
+            ->first();
+
+        if ($exact) {
+            return [$exact, collect()];
+        }
+
+        $matches = User::query()
+            ->with('classroom')
+            ->where('name', 'like', '%'.$query.'%')
+            ->orderBy('name')
+            ->limit(6)
+            ->get();
+
+        if ($matches->count() === 1) {
+            return [$matches->first(), collect()];
+        }
+
+        return [null, $matches];
+    }
+
+    /**
+     * @return array{0: BookCopy|null, 1: Collection<int, BookCopy>}
+     */
+    private function resolveCopy(string $query): array
     {
         $code = strtoupper(trim($query));
 
-        return BookCopy::query()->where('inventory_code', $code)->first()
-            ?? BookCopy::query()->where('inventory_code', 'like', '%'.$code.'%')->orderBy('inventory_code')->first();
+        $exact = BookCopy::query()->where('inventory_code', $code)->first();
+
+        if ($exact) {
+            return [$exact, collect()];
+        }
+
+        $matches = BookCopy::query()
+            ->with('book')
+            ->where('inventory_code', 'like', '%'.$code.'%')
+            ->orderBy('inventory_code')
+            ->limit(6)
+            ->get();
+
+        if ($matches->count() === 1) {
+            return [$matches->first(), collect()];
+        }
+
+        return [null, $matches];
     }
 }

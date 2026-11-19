@@ -299,6 +299,9 @@ Token warna & tipografi didefinisikan di `resources/css/app.css` blok `@theme`.
 - [x] `FineCalculator`: denda berjalan & saat pengembalian, dibatasi % harga buku
 - [x] `loans`, `loan_extensions`, `fines`; enum `LoanStatus`, `FineType`
 - [x] Meja sirkulasi: cari anggota (nama/username/NIS) & scan kode eksemplar
+- [x] Pencarian langsung (live lookup): tanpa tombol cari — debounce 350 ms, Enter dari barcode
+      scanner langsung memproses, hasil dirender sebagai fragmen AJAX, URL tetap sinkron (`?member=`)
+- [x] Kolom eksemplar otomatis fokus saat halaman dibuka; kandidat ganda ditampilkan untuk dipilih
 - [x] Panel anggota: kuota, denda belum lunas, pinjaman aktif, perpanjangan, peminjaman baru
 - [x] Panel eksemplar: status, peminjaman, pengembalian dengan opsi bayar/bebaskan denda, tandai hilang
 - [x] Halaman pinjaman (filter status + ringkasan) & detail (riwayat perpanjangan, denda)
