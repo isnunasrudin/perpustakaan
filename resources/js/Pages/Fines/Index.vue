@@ -13,6 +13,7 @@ import Pagination from '@/Components/ui/Pagination.vue';
 import Select from '@/Components/ui/Select.vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import { rupiah, tanggal } from '@/lib/format';
+import { cleanParams } from '@/lib/url';
 
 const props = defineProps({
     fines: { type: Object, required: true },
@@ -28,7 +29,7 @@ const filters = reactive({
 });
 
 function applyFilter() {
-    router.get(route('fines.index'), { ...filters }, { preserveState: true, replace: true });
+    router.get(route('fines.index'), cleanParams(filters), { preserveState: true, replace: true });
 }
 </script>
 

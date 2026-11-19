@@ -175,10 +175,14 @@ Aturan tambahan:
   resource /jurusan
   resource /kelas
   resource /anggota          → filter per peran/kelas, import CSV, reset password, cetak kartu
-  GET  /sirkulasi            → meja sirkulasi: scan kode → tampil data anggota + buku
+  GET  /sirkulasi                      → meja sirkulasi (belum ada konteks)
+  GET  /sirkulasi/anggota/{username}   → konteks anggota (deep-link, URL rapi)
+  GET  /sirkulasi/eksemplar/{kode}     → konteks eksemplar
+  GET  /sirkulasi/cari                 → JSON lookup (dipakai fetch)
   POST /sirkulasi/pinjam
-  POST /sirkulasi/kembali
+  POST /sirkulasi/{loan}/kembali
   POST /sirkulasi/{loan}/perpanjang
+  POST /sirkulasi/{loan}/hilang
   GET  /pinjaman             → daftar pinjaman (filter status, terlambat, anggota)
   GET  /denda                → daftar denda, aksi bayar/bebaskan
   GET  /laporan              → pilih periode + jenis laporan, preview
@@ -312,9 +316,12 @@ class Tailwind yang di-copy antar halaman. Nama komponen harus sama dengan path 
 - [x] Konteks tunggal: memakai anggota membuat kolom & panel eksemplar **benar-benar tersembunyi**
       (memakai `v-show` agar fokus mengetik tidak hilang); tombol “Cari eksemplar / Cari anggota”
       dan “Tutup” untuk beralih/mereset
-- [x] Invarian URL: hanya `?member=` **atau** `?code=`, tidak pernah keduanya — dijaga di klien
-      (`history.replaceState` hanya setelah fetch) dan di server (redirect normalisasi pada `index`,
-      prioritas kode pada `lookup`)
+- [x] URL rapi berbasis entitas: `/sirkulasi`, `/sirkulasi/anggota/{username}`,
+      `/sirkulasi/eksemplar/{kode}` — tanpa query string di address bar. URL hanya berubah setelah
+      konteks ter-resolve (bukan tiap ketikan), dan refresh/deep-link tetap bekerja
+- [x] Kompatibilitas: URL lama `/sirkulasi?member=…` / `?code=…` di-redirect ke bentuk rapi
+- [x] Filter daftar hanya mengirim parameter yang terisi (`cleanParams`), mis. `/buku` bukan
+      `/buku?q=&category_id=&availability=`, dan `/buku?q=Coding` bila pencarian diisi
 - [x] Redirect setelah aksi mengikuti konteks: pinjam dari panel anggota → `?member=`,
       pinjam/kembali dari panel eksemplar → `?code=`
 - [x] Pencarian langsung (live lookup): tanpa tombol cari — debounce 350 ms, Enter dari barcode
@@ -527,9 +534,12 @@ Titik nilai tertinggi: **M2 (sirkulasi)** — di sinilah sistem dipakai harian, 
 - [x] Konteks tunggal: memakai anggota membuat kolom & panel eksemplar **benar-benar tersembunyi**
       (memakai `v-show` agar fokus mengetik tidak hilang); tombol “Cari eksemplar / Cari anggota”
       dan “Tutup” untuk beralih/mereset
-- [x] Invarian URL: hanya `?member=` **atau** `?code=`, tidak pernah keduanya — dijaga di klien
-      (`history.replaceState` hanya setelah fetch) dan di server (redirect normalisasi pada `index`,
-      prioritas kode pada `lookup`)
+- [x] URL rapi berbasis entitas: `/sirkulasi`, `/sirkulasi/anggota/{username}`,
+      `/sirkulasi/eksemplar/{kode}` — tanpa query string di address bar. URL hanya berubah setelah
+      konteks ter-resolve (bukan tiap ketikan), dan refresh/deep-link tetap bekerja
+- [x] Kompatibilitas: URL lama `/sirkulasi?member=…` / `?code=…` di-redirect ke bentuk rapi
+- [x] Filter daftar hanya mengirim parameter yang terisi (`cleanParams`), mis. `/buku` bukan
+      `/buku?q=&category_id=&availability=`, dan `/buku?q=Coding` bila pencarian diisi
 - [x] Redirect setelah aksi mengikuti konteks: pinjam dari panel anggota → `?member=`,
       pinjam/kembali dari panel eksemplar → `?code=`
 - [x] Pencarian langsung (live lookup): tanpa tombol cari — debounce 350 ms, Enter dari barcode

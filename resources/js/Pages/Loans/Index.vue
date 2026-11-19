@@ -12,6 +12,7 @@ import Pagination from '@/Components/ui/Pagination.vue';
 import Select from '@/Components/ui/Select.vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import { tanggal } from '@/lib/format';
+import { cleanParams } from '@/lib/url';
 
 const props = defineProps({
     loans: { type: Object, required: true },
@@ -40,7 +41,7 @@ const cards = [
 ];
 
 function applyFilter() {
-    router.get(route('loans.index'), { ...filters }, { preserveState: true, replace: true });
+    router.get(route('loans.index'), cleanParams(filters), { preserveState: true, replace: true });
 }
 </script>
 

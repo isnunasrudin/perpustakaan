@@ -9,6 +9,7 @@ import Input from '@/Components/ui/Input.vue';
 import PageHeader from '@/Components/ui/PageHeader.vue';
 import Pagination from '@/Components/ui/Pagination.vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
+import { cleanParams } from '@/lib/url';
 
 const props = defineProps({
     categories: { type: Object, required: true },
@@ -18,7 +19,7 @@ const props = defineProps({
 const filters = reactive({ q: props.filters.q ?? '' });
 
 function applyFilter() {
-    router.get(route('categories.index'), { q: filters.q }, { preserveState: true, replace: true });
+    router.get(route('categories.index'), cleanParams({ q: filters.q }), { preserveState: true, replace: true });
 }
 
 function destroy(category) {

@@ -25,12 +25,32 @@ class CirculationController extends Controller
 
     public function index(Request $request): Response|RedirectResponse
     {
-        // Jaga invarian: URL hanya boleh memuat satu konteks.
-        if ($request->filled('member') && $request->filled('code')) {
-            return redirect()->route('circulation.index', ['code' => $request->query('code')]);
+        // URL lama berbasis query diarahkan ke URL rapi (/sirkulasi/anggota/...).
+        if ($request->filled('code')) {
+            return redirect()->route('circulation.copy', ['code' => $request->query('code')]);
         }
 
-        return Inertia::render('Circulation/Index', $this->lookupData($request));
+        if ($request->filled('member')) {
+            return redirect()->route('circulation.member', ['member' => $request->query('member')]);
+        }
+
+        return Inertia::render('Circulation/Index', $this->lookupData());
+    }
+
+    /**
+     * Halaman sirkulasi dengan konteks anggota (URL rapi, bisa dibagikan).
+     */
+    public function member(string $member): Response
+    {
+        return Inertia::render('Circulation/Index', $this->lookupData(memberQuery: $member));
+    }
+
+    /**
+     * Halaman sirkulasi dengan konteks eksemplar.
+     */
+    public function copy(string $code): Response
+    {
+        return Inertia::render('Circulation/Index', $this->lookupData(codeQuery: $code));
     }
 
     /**
@@ -38,7 +58,14 @@ class CirculationController extends Controller
      */
     public function lookup(Request $request): JsonResponse
     {
-        return response()->json($this->lookupData($request));
+        $member = trim((string) $request->query('member', ''));
+        $code = trim((string) $request->query('code', ''));
+
+        if ($member !== '' && $code !== '') {
+            $member = '';
+        }
+
+        return response()->json($this->lookupData($member, $code));
     }
 
     public function store(Request $request): RedirectResponse
@@ -75,11 +102,10 @@ class CirculationController extends Controller
         }
 
         $redirect = ($data['context'] ?? 'member') === 'copy'
-            ? ['code' => $loan->copy->inventory_code]
-            : ['member' => $member->username];
+            ? route('circulation.copy', ['code' => $loan->copy->inventory_code])
+            : route('circulation.member', ['member' => $member->username]);
 
-        return redirect()
-            ->route('circulation.index', $redirect)
+        return redirect($redirect)
             ->with('status', 'Peminjaman '.$loan->code.' tercatat. Jatuh tempo '.formatTanggal($loan->due_at).'.');
     }
 
@@ -114,8 +140,7 @@ class CirculationController extends Controller
             );
         }
 
-        return redirect()
-            ->route('circulation.index', ['code' => $result['loan']->copy->inventory_code])
+        return redirect(route('circulation.copy', ['code' => $result['loan']->copy->inventory_code]))
             ->with('status', $message);
     }
 
@@ -127,8 +152,7 @@ class CirculationController extends Controller
             return back()->withErrors(['circulation' => $exception->getMessage()]);
         }
 
-        return redirect()
-            ->route('circulation.index', ['member' => $updated->user->username])
+        return redirect(route('circulation.member', ['member' => $updated->user->username]))
             ->with('status', 'Perpanjangan '.$updated->code.' berhasil. Jatuh tempo baru '.formatTanggal($updated->due_at).'.');
     }
 
@@ -154,15 +178,8 @@ class CirculationController extends Controller
      *
      * @return array<string, mixed>
      */
-    private function lookupData(Request $request): array
+    private function lookupData(string $memberQuery = '', string $codeQuery = ''): array
     {
-        $memberQuery = trim((string) $request->query('member', ''));
-        $codeQuery = trim((string) $request->query('code', ''));
-
-        // Pertahanan tambahan: bila keduanya terkirim, kode eksemplar diutamakan.
-        if ($memberQuery !== '' && $codeQuery !== '') {
-            $memberQuery = '';
-        }
 
         [$member, $memberCandidates] = $memberQuery === ''
             ? [null, collect()]

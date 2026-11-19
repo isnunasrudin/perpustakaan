@@ -13,6 +13,7 @@ import PageHeader from '@/Components/ui/PageHeader.vue';
 import Pagination from '@/Components/ui/Pagination.vue';
 import Select from '@/Components/ui/Select.vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
+import { cleanParams } from '@/lib/url';
 
 const props = defineProps({
     members: { type: Object, required: true },
@@ -38,7 +39,7 @@ const roleBadges = {
 };
 
 function applyFilter() {
-    router.get(route('members.index'), { ...filters }, { preserveState: true, replace: true });
+    router.get(route('members.index'), cleanParams(filters), { preserveState: true, replace: true });
 }
 
 function pickFile(event) {

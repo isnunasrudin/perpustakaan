@@ -10,6 +10,7 @@ import Input from '@/Components/ui/Input.vue';
 import PageHeader from '@/Components/ui/PageHeader.vue';
 import Pagination from '@/Components/ui/Pagination.vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
+import { cleanParams } from '@/lib/url';
 
 const props = defineProps({
     majors: { type: Object, required: true },
@@ -19,7 +20,7 @@ const props = defineProps({
 const search = reactive({ q: props.filters.q ?? '' });
 
 function applyFilter() {
-    router.get(route('majors.index'), { q: search.q }, { preserveState: true, replace: true });
+    router.get(route('majors.index'), cleanParams({ q: search.q }), { preserveState: true, replace: true });
 }
 
 function destroy(major) {

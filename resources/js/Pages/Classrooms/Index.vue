@@ -11,6 +11,7 @@ import PageHeader from '@/Components/ui/PageHeader.vue';
 import Pagination from '@/Components/ui/Pagination.vue';
 import Select from '@/Components/ui/Select.vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
+import { cleanParams } from '@/lib/url';
 
 const props = defineProps({
     classrooms: { type: Object, required: true },
@@ -24,7 +25,7 @@ const filters = reactive({
 });
 
 function applyFilter() {
-    router.get(route('classrooms.index'), { ...filters }, { preserveState: true, replace: true });
+    router.get(route('classrooms.index'), cleanParams(filters), { preserveState: true, replace: true });
 }
 
 function destroy(classroom) {

@@ -12,6 +12,7 @@ import PageHeader from '@/Components/ui/PageHeader.vue';
 import Pagination from '@/Components/ui/Pagination.vue';
 import Select from '@/Components/ui/Select.vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
+import { cleanParams } from '@/lib/url';
 
 const props = defineProps({
     books: { type: Object, required: true },
@@ -26,7 +27,7 @@ const filters = reactive({
 });
 
 function applyFilter() {
-    router.get(route('books.index'), { ...filters }, { preserveState: true, replace: true });
+    router.get(route('books.index'), cleanParams(filters), { preserveState: true, replace: true });
 }
 </script>
 

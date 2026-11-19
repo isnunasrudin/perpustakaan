@@ -130,18 +130,22 @@ function finishServing() {
 }
 
 /**
- * URL hanya boleh memuat satu parameter: ?member=... ATAU ?code=....
+ * URL rapi: menunjuk entitas yang sedang dilayani, bukan potongan kata kunci.
+ *
+ *   /sirkulasi                      → belum ada konteks / masih memilih kandidat
+ *   /sirkulasi/anggota/{username}   → konteks anggota
+ *   /sirkulasi/eksemplar/{kode}     → konteks eksemplar
  */
 function replaceUrl() {
-    const url = new URL(route('circulation.index'), window.location.origin);
+    let url = route('circulation.index');
 
-    if (mode.value === 'member' && memberQ.value.trim() !== '') {
-        url.searchParams.set('member', memberQ.value.trim());
-    } else if (mode.value === 'copy' && codeQ.value.trim() !== '') {
-        url.searchParams.set('code', codeQ.value.trim());
+    if (mode.value === 'member' && view.value.member) {
+        url = route('circulation.member', { member: view.value.member.username });
+    } else if (mode.value === 'copy' && view.value.copy) {
+        url = route('circulation.copy', { code: view.value.copy.inventory_code });
     }
 
-    window.history.replaceState({}, '', url.pathname + url.search);
+    window.history.replaceState({}, '', url);
 }
 
 function schedule() {
