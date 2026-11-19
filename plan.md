@@ -442,8 +442,10 @@ class Tailwind yang di-copy antar halaman. Nama komponen harus sama dengan path 
 - [x] Log aktivitas `/log-aktivitas` (admin): filter deskripsi, pengguna, aksi, dan rentang tanggal
 - [x] **PDF laporan** (`/laporan/pdf`): dompdf A4 landscape, kop sekolah, ringkasan, tabel,
       kolom tanda tangan kepala sekolah & petugas; dibuat dari HTML builder (tanpa file Blade baru)
-- [x] Backup database: `php artisan sip:backup` (SQLite copy / `mysqldump`), simpan 14 berkas terakhir,
-      dijadwalkan tiap hari 23.00, plus tombol **Backup sekarang** + daftar berkas di Pengaturan
+- [x] Backup database: `php artisan sip:backup` — **SQLite** (copy berkas), **MySQL/MariaDB** (`mysqldump`),
+      **PostgreSQL** (`pg_dump`, plain SQL, `--no-owner --no-privileges`, `PGPASSWORD`/`PGSSLMODE` dari config);
+      simpan 14 berkas terakhir, dijadwalkan tiap hari 23.00, plus tombol **Backup sekarang** +
+      daftar berkas di Pengaturan
 - [x] Peringatan pinjaman terlambat di dashboard (jumlah + 5 contoh + tautan ke daftar terlambat)
 - [x] Aksesibilitas: skip-link "Lewati ke konten", `aria-current` pada menu aktif, `main#main`,
       ring fokus `:focus-visible` global, semua input berlabel, pesan validasi Bahasa Indonesia
@@ -452,6 +454,10 @@ class Tailwind yang di-copy antar halaman. Nama komponen harus sama dengan path 
   backup manual + daftar berkas, PDF `%PDF-` 863 KB, tanpa error konsol).
 - **Catatan:** backup berisi salinan database apa adanya — simpan di luar folder publik dan
   jangan commit (`/storage/app/backups` sudah di-`.gitignore`).
+- **Restore:** PostgreSQL `psql -U user -d db < file.sql` · MySQL `mysql -u user -p db < file.sql` ·
+  SQLite: hentikan aplikasi lalu salin berkas `.sqlite` kembali ke `database/`.
+- **Verifikasi PostgreSQL:** dibuat DB uji, `migrate --seed`, `sip:backup` menghasilkan dump 39 KB
+  (20 tabel termasuk `loan_rules`), lalu di-restore ke DB baru → 20 tabel, 2 aturan, user `admin` utuh.
 
 ### M6 — Deployment (1 hari)
 - [ ] Siapkan MySQL, jalankan migrasi + seeder produksi

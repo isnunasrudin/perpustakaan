@@ -24,6 +24,7 @@ class BackupDatabase extends Command
         $result = match ($connection) {
             'sqlite' => $this->backupSqlite($directory, $name),
             'mysql', 'mariadb' => $this->backupMySql($directory, $name),
+            'pgsql', 'postgres', 'postgresql' => $this->backupPostgres($directory, $name),
             default => 'Koneksi database "'.$connection.'" belum didukung untuk backup.',
         };
 
@@ -77,6 +78,40 @@ class BackupDatabase extends Command
 
         if (! $process->isSuccessful()) {
             return 'mysqldump gagal: '.trim($process->getErrorOutput());
+        }
+
+        File::put($target, $process->getOutput());
+
+        return null;
+    }
+
+    private function backupPostgres(string $directory, string $name): ?string
+    {
+        $config = config('database.connections.'.config('database.default'));
+        $target = $directory.DIRECTORY_SEPARATOR.$name.'.sql';
+
+        $command = [
+            'pg_dump',
+            '--host='.($config['host'] ?? '127.0.0.1'),
+            '--port='.($config['port'] ?? '5432'),
+            '--username='.($config['username'] ?? 'postgres'),
+            '--no-password',
+            '--no-owner',
+            '--no-privileges',
+            '--format=plain',
+            (string) ($config['database'] ?? ''),
+        ];
+
+        $process = new Process($command, null, [
+            'PGPASSWORD' => (string) ($config['password'] ?? ''),
+            'PGSSLMODE' => (string) ($config['sslmode'] ?? 'prefer'),
+        ]);
+
+        $process->setTimeout(300);
+        $process->run();
+
+        if (! $process->isSuccessful()) {
+            return 'pg_dump gagal: '.trim($process->getErrorOutput());
         }
 
         File::put($target, $process->getOutput());
