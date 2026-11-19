@@ -49,6 +49,7 @@ class BookController extends Controller
             'book' => null,
             'categories' => Category::query()->orderBy('code')->get(['id', 'code', 'name']),
             'gmds' => Gmd::options(),
+            'illustrations' => Book::ILLUSTRATIONS,
         ]);
     }
 
@@ -84,6 +85,7 @@ class BookController extends Controller
             'book' => $book,
             'categories' => Category::query()->orderBy('code')->get(['id', 'code', 'name']),
             'gmds' => Gmd::options(),
+            'illustrations' => Book::ILLUSTRATIONS,
         ]);
     }
 
@@ -129,7 +131,10 @@ class BookController extends Controller
             'author' => ['nullable', 'string', 'max:255'],
             'publisher' => ['nullable', 'string', 'max:255'],
             'publish_place' => ['nullable', 'string', 'max:100'],
-            'collation' => ['nullable', 'string', 'max:150'],
+            'preliminary_pages' => ['nullable', 'string', 'max:20'],
+            'illustration' => ['nullable', 'in:'.implode(',', Book::ILLUSTRATIONS)],
+            'size_cm' => ['nullable', 'integer', 'min:1', 'max:100'],
+            'accompanying' => ['nullable', 'string', 'max:100'],
             'published_year' => ['nullable', 'integer', 'min:1900', 'max:'.((int) date('Y') + 1)],
             'isbn' => ['nullable', 'string', 'max:30'],
             'category_id' => ['required', 'integer', 'exists:categories,id'],

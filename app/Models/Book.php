@@ -16,8 +16,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 #[Fillable([
     'title', 'author', 'publisher', 'publish_place', 'published_year', 'isbn', 'category_id', 'gmd',
-    'ddc_code', 'call_number', 'language', 'pages', 'collation', 'synopsis', 'cover_path',
-    'edition', 'series', 'created_by',
+    'ddc_code', 'call_number', 'language', 'pages', 'preliminary_pages', 'illustration', 'size_cm',
+    'accompanying', 'synopsis', 'cover_path', 'edition', 'series', 'created_by',
 ])]
 class Book extends Model
 {
@@ -27,7 +27,22 @@ class Book extends Model
     /**
      * @var array<int, string>
      */
-    protected $appends = ['cover_url', 'gmd_label'];
+    protected $appends = ['cover_url', 'gmd_label', 'collation'];
+
+    /**
+     * Pilihan ilustrasi untuk kolasi (nilai = tampilan).
+     *
+     * @var array<int, string>
+     */
+    public const ILLUSTRATIONS = [
+        'ilus.',
+        'ilus. sebagian berwarna',
+        'ilus. berwarna',
+        'peta',
+        'foto',
+        'tabel',
+        'grafik',
+    ];
 
     protected static function booted(): void
     {
@@ -53,6 +68,7 @@ class Book extends Model
         return [
             'published_year' => 'integer',
             'pages' => 'integer',
+            'size_cm' => 'integer',
             'gmd' => Gmd::class,
         ];
     }
@@ -97,6 +113,34 @@ class Book extends Model
     public function getGmdLabelAttribute(): string
     {
         return $this->gmd?->label() ?? Gmd::Teks->label();
+    }
+
+    /**
+     * Kolasi terstandar: "xii, 320 hlm. : ilus. ; 24 cm + 1 CD-ROM".
+     * Dirangkai dari kolom terpisah agar tidak duplikat dengan jumlah halaman.
+     */
+    public function getCollationAttribute(): ?string
+    {
+        $parts = array_filter([
+            $this->preliminary_pages,
+            $this->pages ? $this->pages.' hlm.' : null,
+        ]);
+
+        $collation = implode(', ', $parts);
+
+        if (filled($this->illustration)) {
+            $collation = $collation !== '' ? $collation.' : '.$this->illustration : (string) $this->illustration;
+        }
+
+        if ($this->size_cm) {
+            $collation = $collation !== '' ? $collation.' ; '.$this->size_cm.' cm' : $this->size_cm.' cm';
+        }
+
+        if (filled($this->accompanying)) {
+            $collation = $collation !== '' ? $collation.' + '.$this->accompanying : (string) $this->accompanying;
+        }
+
+        return $collation !== '' ? $collation : null;
     }
 
     public function coverUrl(): ?string

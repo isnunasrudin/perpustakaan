@@ -15,6 +15,7 @@ const props = defineProps({
     book: { type: Object, default: null },
     categories: { type: Array, default: () => [] },
     gmds: { type: Array, default: () => [] },
+    illustrations: { type: Array, default: () => [] },
 });
 
 const editing = Boolean(props.book);
@@ -32,7 +33,10 @@ const form = useForm({
     ddc_code: props.book?.ddc_code ?? '',
     language: props.book?.language ?? 'Indonesia',
     pages: props.book?.pages ?? '',
-    collation: props.book?.collation ?? '',
+    preliminary_pages: props.book?.preliminary_pages ?? '',
+    illustration: props.book?.illustration ?? '',
+    size_cm: props.book?.size_cm ?? '',
+    accompanying: props.book?.accompanying ?? '',
     edition: props.book?.edition ?? '',
     series: props.book?.series ?? '',
     synopsis: props.book?.synopsis ?? '',
@@ -46,6 +50,25 @@ const categoryCode = computed(() => {
 });
 
 // Pratinjau langsung, mengikuti aturan yang sama dengan server.
+const collationPreview = computed(() => {
+    const parts = [form.preliminary_pages, form.pages ? `${form.pages} hlm.` : ''].filter(Boolean);
+    let text = parts.join(', ');
+
+    if (form.illustration) {
+        text = text ? `${text} : ${form.illustration}` : form.illustration;
+    }
+
+    if (form.size_cm) {
+        text = text ? `${text} ; ${form.size_cm} cm` : `${form.size_cm} cm`;
+    }
+
+    if (form.accompanying) {
+        text = text ? `${text} + ${form.accompanying}` : form.accompanying;
+    }
+
+    return text;
+});
+
 const callNumberPreview = computed(() =>
     callNumber(form.ddc_code || categoryCode.value, form.author, form.title),
 );
@@ -126,11 +149,33 @@ function submit() {
                         <Input v-model="form.edition" name="edition" label="Edisi" :error="form.errors.edition" maxlength="50" />
                     </div>
 
+                    <div class="grid gap-4 sm:grid-cols-3">
+                        <Input v-model="form.preliminary_pages" name="preliminary_pages" label="Halaman pendahuluan"
+                               :error="form.errors.preliminary_pages" maxlength="20" placeholder="cth. xii"
+                               hint="Angka romawi di bagian depan." />
+                        <Input v-model="form.pages" name="pages" type="number" label="Jumlah halaman"
+                               :error="form.errors.pages" min="1" />
+                        <Input v-model="form.size_cm" name="size_cm" type="number" label="Ukuran (cm)"
+                               :error="form.errors.size_cm" min="1" max="100" placeholder="cth. 24" />
+                    </div>
+
                     <div class="grid gap-4 sm:grid-cols-2">
-                        <Input v-model="form.pages" name="pages" type="number" label="Jumlah halaman" :error="form.errors.pages" min="1" />
-                        <Input v-model="form.collation" name="collation" label="Kolasi"
-                               :error="form.errors.collation" maxlength="150"
-                               placeholder="cth. xii, 250 hlm. : ilus. ; 21 cm" />
+                        <Select v-model="form.illustration" name="illustration" label="Ilustrasi" :error="form.errors.illustration">
+                            <option value="">Tanpa ilustrasi</option>
+                            <option v-for="item in illustrations" :key="item" :value="item">{{ item }}</option>
+                        </Select>
+                        <Input v-model="form.accompanying" name="accompanying" label="Materi pendamping"
+                               :error="form.errors.accompanying" maxlength="100" placeholder="cth. 1 CD-ROM" />
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <label class="block text-sm font-medium text-slate-700">Kolasi (otomatis)</label>
+                        <div class="flex h-[38px] items-center rounded-lg border border-slate-200 bg-slate-50 px-3 font-mono text-sm text-slate-700">
+                            {{ collationPreview || '—' }}
+                        </div>
+                        <p class="text-xs text-slate-500">
+                            Dirangkai otomatis: halaman pendahuluan, jumlah halaman, ilustrasi, ukuran, materi pendamping.
+                        </p>
                     </div>
 
                     <Input v-model="form.series" name="series" label="Seri" :error="form.errors.series" maxlength="100" />

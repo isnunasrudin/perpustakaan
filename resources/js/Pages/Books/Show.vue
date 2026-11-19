@@ -76,9 +76,9 @@ function destroy() {
                             <dt class="text-slate-500">Bahasa</dt>
                             <dd class="font-medium text-slate-800">{{ book.language || '—' }}</dd>
                         </div>
-                        <div>
-                            <dt class="text-slate-500">Halaman / Kolasi</dt>
-                            <dd class="font-medium text-slate-800">{{ book.collation || (book.pages ? book.pages + ' hlm.' : '—') }}</dd>
+                        <div class="sm:col-span-2">
+                            <dt class="text-slate-500">Kolasi</dt>
+                            <dd class="font-medium text-slate-800">{{ book.collation || '—' }}</dd>
                         </div>
                         <div>
                             <dt class="text-slate-500">Edisi / Seri</dt>
