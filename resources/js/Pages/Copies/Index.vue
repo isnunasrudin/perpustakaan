@@ -26,6 +26,7 @@ function destroy(copy) {
         <PageHeader :title="`Eksemplar — ${book.title}`"
                     :description="`Kategori ${book.category?.code ?? '—'}. Setiap baris mewakili satu buku fisik.`">
             <template #actions>
+                <Button :href="route('print.labels', book.id)" variant="secondary">Cetak label</Button>
                 <Button :href="route('books.show', book.id)" variant="secondary">Detail buku</Button>
                 <Button :href="route('books.index')" variant="ghost">Daftar buku</Button>
             </template>

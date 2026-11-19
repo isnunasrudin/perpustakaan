@@ -72,6 +72,7 @@ function destroy(member) {
         <PageHeader title="Anggota"
                     description="Akun siswa, guru, dan petugas. Kata sandi awal memakai NIS/NIP dan wajib diganti saat login pertama.">
             <template #actions>
+                <Button :href="route('print.cards')" variant="secondary">Cetak kartu</Button>
                 <Button :href="route('members.create')">Tambah anggota</Button>
             </template>
         </PageHeader>

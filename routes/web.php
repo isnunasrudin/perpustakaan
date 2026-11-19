@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\BookController;
 use App\Http\Controllers\BookCopyController;
+use App\Http\Controllers\BookLabelController;
+use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\CirculationController;
 use App\Http\Controllers\ClassroomController;
@@ -9,20 +11,34 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FineController;
 use App\Http\Controllers\LoanController;
 use App\Http\Controllers\MajorController;
+use App\Http\Controllers\MemberCardController;
 use App\Http\Controllers\MemberController;
+use App\Http\Controllers\MyLoanController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SettingController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
-    return auth()->check()
-        ? redirect()->route('dashboard')
-        : redirect()->route('login');
+    $user = auth()->user();
+
+    if ($user === null) {
+        return redirect()->route('catalog.index');
+    }
+
+    return redirect($user->isStaff() ? route('dashboard') : route('my.loans'));
 })->name('home');
 
+Route::get('katalog', [CatalogController::class, 'index'])->name('catalog.index');
+Route::get('katalog/{book}', [CatalogController::class, 'show'])->name('catalog.show');
+
 Route::middleware(['auth', 'password.changed'])->group(function () {
-    Route::get('dashboard', DashboardController::class)->name('dashboard');
+    Route::get('dashboard', DashboardController::class)
+        ->middleware('role:admin,pustakawan')
+        ->name('dashboard');
+
+    Route::get('riwayat', [MyLoanController::class, 'index'])->name('my.loans');
+    Route::post('riwayat/{loan}/perpanjang', [MyLoanController::class, 'extend'])->name('my.loans.extend');
 
     Route::get('profil', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::put('profil', [ProfileController::class, 'update'])->name('profile.update');
@@ -75,6 +91,9 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
 
         Route::get('pinjaman', [LoanController::class, 'index'])->name('loans.index');
         Route::get('pinjaman/{loan}', [LoanController::class, 'show'])->name('loans.show');
+
+        Route::get('cetak/kartu', [MemberCardController::class, 'index'])->name('print.cards');
+        Route::get('cetak/label/{book}', [BookLabelController::class, 'show'])->name('print.labels');
 
         Route::get('laporan', [ReportController::class, 'index'])->name('reports.index');
         Route::get('laporan/csv', [ReportController::class, 'export'])->name('reports.export');

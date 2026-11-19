@@ -64,17 +64,21 @@ class HandleInertiaRequests extends Middleware
      */
     protected function nav(Request $request): array
     {
+        $staff = ['admin', 'pustakawan'];
+
         $items = [
-            ['route' => 'dashboard', 'label' => 'Dashboard', 'icon' => 'home'],
-            ['route' => 'books.index', 'label' => 'Buku', 'icon' => 'book'],
-            ['route' => 'categories.index', 'label' => 'Kategori', 'icon' => 'tag'],
-            ['route' => 'majors.index', 'label' => 'Jurusan', 'icon' => 'building'],
-            ['route' => 'classrooms.index', 'label' => 'Kelas', 'icon' => 'grid'],
-            ['route' => 'members.index', 'label' => 'Anggota', 'icon' => 'users'],
-            ['route' => 'circulation.index', 'label' => 'Sirkulasi', 'icon' => 'swap'],
-            ['route' => 'loans.index', 'label' => 'Pinjaman', 'icon' => 'list'],
-            ['route' => 'fines.index', 'label' => 'Denda', 'icon' => 'cash'],
-            ['route' => 'reports.index', 'label' => 'Laporan', 'icon' => 'chart'],
+            ['route' => 'dashboard', 'label' => 'Dashboard', 'icon' => 'home', 'roles' => $staff],
+            ['route' => 'catalog.index', 'label' => 'Katalog', 'icon' => 'book', 'roles' => null],
+            ['route' => 'books.index', 'label' => 'Buku', 'icon' => 'book', 'roles' => $staff],
+            ['route' => 'categories.index', 'label' => 'Kategori', 'icon' => 'tag', 'roles' => $staff],
+            ['route' => 'majors.index', 'label' => 'Jurusan', 'icon' => 'building', 'roles' => $staff],
+            ['route' => 'classrooms.index', 'label' => 'Kelas', 'icon' => 'grid', 'roles' => $staff],
+            ['route' => 'members.index', 'label' => 'Anggota', 'icon' => 'users', 'roles' => $staff],
+            ['route' => 'circulation.index', 'label' => 'Sirkulasi', 'icon' => 'swap', 'roles' => $staff],
+            ['route' => 'loans.index', 'label' => 'Pinjaman', 'icon' => 'list', 'roles' => $staff],
+            ['route' => 'fines.index', 'label' => 'Denda', 'icon' => 'cash', 'roles' => $staff],
+            ['route' => 'reports.index', 'label' => 'Laporan', 'icon' => 'chart', 'roles' => $staff],
+            ['route' => 'my.loans', 'label' => 'Riwayat saya', 'icon' => 'list', 'roles' => ['siswa', 'guru']],
             ['route' => 'settings.index', 'label' => 'Pengaturan', 'icon' => 'cog', 'roles' => ['admin']],
         ];
 
@@ -82,7 +86,7 @@ class HandleInertiaRequests extends Middleware
 
         return collect($items)
             ->filter(fn (array $item): bool => Route::has($item['route']))
-            ->filter(fn (array $item): bool => empty($item['roles']) || in_array($role, $item['roles'], true))
+            ->filter(fn (array $item): bool => $item['roles'] === null || in_array($role, $item['roles'], true))
             ->map(function (array $item) use ($request): array {
                 $prefix = str_contains($item['route'], '.') ? explode('.', $item['route'])[0].'.*' : $item['route'];
 

@@ -34,9 +34,12 @@ class LoginController extends Controller
 
         $request->session()->regenerate();
 
-        $request->user()->forceFill(['last_login_at' => now()])->save();
+        $user = $request->user();
+        $user->forceFill(['last_login_at' => now()])->save();
 
-        return redirect()->intended(route('dashboard'));
+        $default = $user->isStaff() ? route('dashboard') : route('my.loans');
+
+        return redirect()->intended($default);
     }
 
     public function destroy(Request $request): RedirectResponse

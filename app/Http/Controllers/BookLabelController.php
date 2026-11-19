@@ -1,0 +1,48 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Enums\CopyStatus;
+use App\Models\Book;
+use Inertia\Inertia;
+use Inertia\Response;
+use Picqer\Barcode\BarcodeGeneratorSVG;
+use Throwable;
+
+class BookLabelController extends Controller
+{
+    /**
+     * Halaman cetak label barcode untuk seluruh eksemplar satu judul.
+     */
+    public function show(Book $book): Response
+    {
+        $book->load([
+            'category',
+            'copies' => fn ($query) => $query->where('status', '!=', CopyStatus::Dihapus->value)->orderBy('inventory_code'),
+        ]);
+
+        $generator = new BarcodeGeneratorSVG;
+
+        $labels = $book->copies->map(fn ($copy): array => [
+            'id' => $copy->id,
+            'code' => $copy->inventory_code,
+            'shelf' => $copy->shelf_location,
+            'barcode' => $this->barcode($generator, $copy->inventory_code),
+        ])->all();
+
+        return Inertia::render('Print/Labels', [
+            'book' => $book->only(['id', 'title', 'author']),
+            'category' => $book->category?->only(['code', 'name']),
+            'labels' => $labels,
+        ]);
+    }
+
+    private function barcode(BarcodeGeneratorSVG $generator, string $code): ?string
+    {
+        try {
+            return $generator->getBarcode($code, BarcodeGeneratorSVG::TYPE_CODE_128, 2, 40);
+        } catch (Throwable) {
+            return null;
+        }
+    }
+}

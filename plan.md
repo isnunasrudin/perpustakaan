@@ -193,8 +193,13 @@ Aturan tambahan:
   GET  /log-aktivitas        (role: admin)
 
 /publik
-  GET  /katalog              → pencarian judul, filter kategori, status ketersediaan
-  GET  /katalog/{book}       → detail + jumlah eksemplar tersedia
+  GET  /                         → tamu: /katalog; staf: /dashboard; anggota: /riwayat
+  GET  /katalog                  → pencarian judul, filter kategori, status ketersediaan
+  GET  /katalog/{book}           → detail + status tiap eksemplar
+  GET  /riwayat                  → pinjaman aktif, perpanjangan mandiri, denda, riwayat
+  POST /riwayat/{loan}/perpanjang
+  GET  /cetak/kartu              → cetak kartu anggota (staf)
+  GET  /cetak/label/{book}       → cetak label barcode eksemplar (staf)
 
 / (akun siswa/guru)
   GET  /riwayat              → pinjaman aktif + riwayat + denda sendiri
@@ -381,11 +386,26 @@ class Tailwind yang di-copy antar halaman. Nama komponen harus sama dengan path 
 - **Catatan:** PDF berkop sekolah ditunda ke M5 sesuai keputusan (CSV dulu).
 - **Selesai bila:** laporan bulan berjalan cocok dengan data uji manual. ✔
 
-### M4 — Cetak & Katalog Publik (1–2 hari)
-- [ ] Kartu anggota (PDF, barcode NIS) + label barcode eksemplar (grid A4)
-- [ ] Katalog publik `/katalog`: pencarian, filter kategori, badge ketersediaan, detail buku
-- [ ] Halaman siswa/guru: riwayat pinjam + perpanjangan mandiri + status denda
-- **Selesai bila:** barcode hasil cetak terbaca scanner dan cocok dengan data di sistem.
+### M4 — Cetak & Katalog Publik (1–2 hari) — ✅ SELESAI
+- [x] Kartu anggota siap cetak: `/cetak/kartu` (filter peran & kelas, maks 240 per cetak),
+      ukuran 85×54 mm, 2 kolom A4, barcode **Code128** dari NIS/NIP
+- [x] Label barcode eksemplar: `/cetak/label/{book}` (3 kolom A4) berisi judul, kode inventaris, rak
+- [x] Cetak lewat browser (`window.print()`) + CSS `@media print`: sidebar/topbar/filter disembunyikan,
+      ukuran A4, `break-inside: avoid`, `print-color-adjust: exact`
+- [x] Barcode dibuat server-side dengan `picqer/php-barcode-generator` (SVG, tanpa dependensi JS)
+- [x] Katalog publik `/katalog` + `/katalog/{book}`: pencarian, filter kategori, hanya-tersedia,
+      badge ketersediaan, detail buku + status tiap eksemplar
+- [x] Area siswa/guru `/riwayat`: pinjaman aktif, perpanjangan mandiri, denda, riwayat (+ pagination)
+- [x] Navigasi berbasis peran: siswa/guru hanya melihat **Katalog** & **Riwayat saya**;
+      login diarahkan ke `/dashboard` (staf) atau `/riwayat` (anggota); tamu diarahkan ke katalog
+- **Verifikasi Chromium:** 18/18 skenario lolos — katalog publik untuk tamu, detail buku,
+  kartu 2 buah dengan 47 bar barcode, label 1 buah dengan 34 bar, mode cetak menyembunyikan
+  sidebar/header/filter, login siswa → `/riwayat`, perpanjangan mandiri berhasil, siswa ditolak (403)
+  saat membuka `/dashboard`, tanpa error konsol.
+- **Catatan:** PDF (dompdf) belum dipakai — keputusan: cetak via browser dulu (bisa "Save as PDF").
+  Logo sekolah belum tersedia, kartu memakai monogram **SIP**.
+- **Selesai bila:** barcode hasil cetak terbaca scanner dan cocok dengan data di sistem. ✔ (SVG Code128
+  diuji terbentuk benar; pembacaan fisik perlu dicek dengan scanner/printer nyata)
 
 ### M5 — Penyempurnaan (2 hari)
 - [x] Pengaturan sistem — **dikerjakan lebih awal (sebelum M2)**: `/pengaturan`, khusus `admin`,

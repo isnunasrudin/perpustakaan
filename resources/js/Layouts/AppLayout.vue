@@ -38,7 +38,7 @@ function logout() {
         <!-- Sidebar -->
         <div class="contents">
             <aside :class="shell.open ? 'translate-x-0' : '-translate-x-full'"
-                   class="fixed inset-y-0 left-0 z-40 flex w-72 flex-col bg-brand-900 text-brand-100 transition-transform duration-200 lg:static lg:translate-x-0">
+                   class="app-sidebar fixed inset-y-0 left-0 z-40 flex w-72 flex-col bg-brand-900 text-brand-100 transition-transform duration-200 lg:static lg:translate-x-0">
                 <div class="flex items-center gap-3 px-5 py-5">
                     <div class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-white/10 text-sm font-bold text-white ring-1 ring-white/20">
                         SIP
@@ -73,7 +73,7 @@ function logout() {
 
         <!-- Konten -->
         <div class="flex min-h-screen w-full flex-col lg:min-w-0">
-            <header class="sticky top-0 z-20 border-b border-slate-200 bg-white/90 backdrop-blur">
+            <header class="app-header sticky top-0 z-20 border-b border-slate-200 bg-white/90 backdrop-blur">
                 <div class="flex h-16 items-center gap-3 px-4 sm:px-6 lg:px-8">
                     <button type="button" class="rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden"
                             aria-label="Buka menu" @click="shell.open = true">
@@ -120,16 +120,16 @@ function logout() {
             </header>
 
             <main class="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
-                <Alert v-if="flash.status" variant="success" class="mb-5">{{ flash.status }}</Alert>
+                <Alert v-if="flash.status" variant="success" class="no-print mb-5">{{ flash.status }}</Alert>
 
-                <Alert v-if="importErrors.length" variant="warning" class="mb-5">
+                <Alert v-if="importErrors.length" variant="warning" class="no-print mb-5">
                     <p class="font-medium">Sebagian baris tidak diimpor:</p>
                     <ul class="mt-1 list-inside list-disc space-y-0.5">
                         <li v-for="(error, index) in importErrors" :key="index">{{ error }}</li>
                     </ul>
                 </Alert>
 
-                <Alert v-if="errorList.length" variant="danger" class="mb-5">
+                <Alert v-if="errorList.length" variant="danger" class="no-print mb-5">
                     <p class="font-medium">Periksa kembali isian Anda:</p>
                     <ul class="mt-1 list-inside list-disc space-y-0.5">
                         <li v-for="(error, index) in errorList" :key="index">{{ error }}</li>
@@ -139,7 +139,7 @@ function logout() {
                 <slot />
             </main>
 
-            <footer class="border-t border-slate-200 px-4 py-4 text-center text-xs text-slate-500 sm:px-6 lg:px-8">
+            <footer class="app-footer border-t border-slate-200 px-4 py-4 text-center text-xs text-slate-500 sm:px-6 lg:px-8">
                 {{ app.name }} &middot; {{ app.school }}
             </footer>
         </div>
