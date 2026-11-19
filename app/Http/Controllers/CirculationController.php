@@ -9,11 +9,12 @@ use App\Models\Loan;
 use App\Models\User;
 use App\Services\CirculationService;
 use App\Services\FineCalculator;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Support\Collection;
-use Illuminate\View\View;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class CirculationController extends Controller
 {
@@ -22,17 +23,17 @@ class CirculationController extends Controller
         private readonly FineCalculator $fines,
     ) {}
 
-    public function index(Request $request): View
+    public function index(Request $request): Response
     {
-        return view('circulation.index', $this->lookupData($request));
+        return Inertia::render('Circulation/Index', $this->lookupData($request));
     }
 
     /**
-     * Fragment HTML hasil pencarian langsung (dipanggil lewat AJAX).
+     * Data hasil pencarian langsung (dipanggil lewat fetch dari halaman Vue).
      */
-    public function lookup(Request $request): HttpResponse
+    public function lookup(Request $request): JsonResponse
     {
-        return response()->view('circulation._panels', $this->lookupData($request));
+        return response()->json($this->lookupData($request));
     }
 
     public function store(Request $request): RedirectResponse

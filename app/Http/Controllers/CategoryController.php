@@ -7,11 +7,12 @@ use App\Models\Category;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
-use Illuminate\View\View;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class CategoryController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request): Response
     {
         $search = trim((string) $request->query('q', ''));
 
@@ -27,12 +28,15 @@ class CategoryController extends Controller
             ->paginate(15)
             ->withQueryString();
 
-        return view('categories.index', ['categories' => $categories, 'search' => $search]);
+        return Inertia::render('Categories/Index', [
+            'categories' => $categories,
+            'filters' => ['q' => $search],
+        ]);
     }
 
-    public function create(): View
+    public function create(): Response
     {
-        return view('categories.create', ['category' => new Category]);
+        return Inertia::render('Categories/Form', ['category' => null]);
     }
 
     public function store(Request $request): RedirectResponse
@@ -43,9 +47,9 @@ class CategoryController extends Controller
             ->with('status', 'Kategori '.$category->code.' berhasil ditambahkan.');
     }
 
-    public function edit(Category $category): View
+    public function edit(Category $category): Response
     {
-        return view('categories.edit', ['category' => $category]);
+        return Inertia::render('Categories/Form', ['category' => $category]);
     }
 
     public function update(Request $request, Category $category): RedirectResponse

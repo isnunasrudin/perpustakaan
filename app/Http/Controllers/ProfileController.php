@@ -4,13 +4,14 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\View\View;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class ProfileController extends Controller
 {
-    public function edit(Request $request): View
+    public function edit(): Response
     {
-        return view('profile.edit', ['user' => $request->user()]);
+        return Inertia::render('Profile/Edit');
     }
 
     public function update(Request $request): RedirectResponse

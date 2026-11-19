@@ -6,11 +6,12 @@ use App\Models\Major;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
-use Illuminate\View\View;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class MajorController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request): Response
     {
         $search = trim((string) $request->query('q', ''));
 
@@ -26,12 +27,15 @@ class MajorController extends Controller
             ->paginate(10)
             ->withQueryString();
 
-        return view('majors.index', ['majors' => $majors, 'search' => $search]);
+        return Inertia::render('Majors/Index', [
+            'majors' => $majors,
+            'filters' => ['q' => $search],
+        ]);
     }
 
-    public function create(): View
+    public function create(): Response
     {
-        return view('majors.create', ['major' => new Major(['is_active' => true])]);
+        return Inertia::render('Majors/Form', ['major' => null]);
     }
 
     public function store(Request $request): RedirectResponse
@@ -42,9 +46,9 @@ class MajorController extends Controller
             ->with('status', 'Jurusan "'.$major->name.'" berhasil ditambahkan.');
     }
 
-    public function edit(Major $major): View
+    public function edit(Major $major): Response
     {
-        return view('majors.edit', ['major' => $major]);
+        return Inertia::render('Majors/Form', ['major' => $major]);
     }
 
     public function update(Request $request, Major $major): RedirectResponse

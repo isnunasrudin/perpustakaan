@@ -26,6 +26,11 @@ class BookCopy extends Model
     use HasFactory, LogsActivity, SoftDeletes;
 
     /**
+     * @var array<int, string>
+     */
+    protected $appends = ['status_label', 'status_variant', 'source_label'];
+
+    /**
      * @return array<string, string>
      */
     protected function casts(): array
@@ -64,6 +69,21 @@ class BookCopy extends Model
             fn (CopyStatus $status): string => $status->value,
             CopyStatus::active(),
         ));
+    }
+
+    public function getStatusLabelAttribute(): string
+    {
+        return $this->status->label();
+    }
+
+    public function getStatusVariantAttribute(): string
+    {
+        return $this->status->badgeVariant();
+    }
+
+    public function getSourceLabelAttribute(): string
+    {
+        return $this->source->label();
     }
 
     public function isAvailable(): bool

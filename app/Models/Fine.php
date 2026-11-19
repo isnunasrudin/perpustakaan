@@ -20,6 +20,11 @@ class Fine extends Model
     use HasFactory;
 
     /**
+     * @var array<int, string>
+     */
+    protected $appends = ['outstanding', 'status_label', 'status_variant'];
+
+    /**
      * @return array<string, string>
      */
     protected function casts(): array
@@ -68,6 +73,21 @@ class Fine extends Model
     public function isWaived(): bool
     {
         return filled($this->waived_reason);
+    }
+
+    public function getOutstandingAttribute(): int
+    {
+        return $this->outstanding();
+    }
+
+    public function getStatusLabelAttribute(): string
+    {
+        return $this->statusLabel();
+    }
+
+    public function getStatusVariantAttribute(): string
+    {
+        return $this->statusBadgeVariant();
     }
 
     public function statusLabel(): string

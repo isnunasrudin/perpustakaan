@@ -7,7 +7,8 @@ use App\Models\Category;
 use App\Models\Setting;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\View\View;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class SettingController extends Controller
 {
@@ -111,7 +112,7 @@ class SettingController extends Controller
         return str_replace('.', '__', $key);
     }
 
-    public function index(): View
+    public function index(): Response
     {
         $values = Setting::allCached();
         $categories = Category::query()->orderBy('code')->limit(1)->value('code') ?? '600';
@@ -122,7 +123,7 @@ class SettingController extends Controller
             (string) ($values['inventory.code_format'] ?? '{kategori}-{tahun}-{urut}'),
         );
 
-        return view('settings.index', [
+        return Inertia::render('Settings/Index', [
             'groups' => self::GROUPS,
             'fields' => self::fields(),
             'values' => $values,

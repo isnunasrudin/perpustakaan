@@ -1,0 +1,119 @@
+<script setup>
+import { route } from 'ziggy-js';
+import { computed, ref } from 'vue';
+import { useForm } from '@inertiajs/vue3';
+import Button from '@/Components/ui/Button.vue';
+import Card from '@/Components/ui/Card.vue';
+import Input from '@/Components/ui/Input.vue';
+import PageHeader from '@/Components/ui/PageHeader.vue';
+import Select from '@/Components/ui/Select.vue';
+import Textarea from '@/Components/ui/Textarea.vue';
+import AppLayout from '@/Layouts/AppLayout.vue';
+
+const props = defineProps({
+    book: { type: Object, default: null },
+    categories: { type: Array, default: () => [] },
+});
+
+const editing = Boolean(props.book);
+const preview = ref(props.book?.cover_url ?? null);
+
+const form = useForm({
+    title: props.book?.title ?? '',
+    author: props.book?.author ?? '',
+    publisher: props.book?.publisher ?? '',
+    published_year: props.book?.published_year ?? '',
+    isbn: props.book?.isbn ?? '',
+    category_id: props.book?.category_id ?? '',
+    ddc_code: props.book?.ddc_code ?? '',
+    language: props.book?.language ?? 'Indonesia',
+    pages: props.book?.pages ?? '',
+    edition: props.book?.edition ?? '',
+    series: props.book?.series ?? '',
+    synopsis: props.book?.synopsis ?? '',
+    cover: null,
+});
+
+function pickCover(event) {
+    const file = event.target.files?.[0] ?? null;
+    form.cover = file;
+    preview.value = file ? URL.createObjectURL(file) : (props.book?.cover_url ?? null);
+}
+
+function submit() {
+    if (editing) {
+        form.transform((data) => ({ ...data, _method: 'put' }))
+            .post(route('books.update', props.book.id), { forceFormData: true, preserveScroll: true });
+    } else {
+        form.post(route('books.store'), { forceFormData: true });
+    }
+}
+</script>
+
+<template>
+    <AppLayout :title="editing ? `Ubah buku — ${book.title}` : 'Tambah buku'">
+        <PageHeader :title="editing ? `Ubah buku — ${book.title}` : 'Tambah buku'"
+                    :description="editing ? book.author : 'Catat data bibliografi terlebih dahulu, eksemplar fisik ditambahkan setelahnya.'" />
+
+        <Card>
+            <form class="grid gap-6 lg:grid-cols-3" @submit.prevent="submit">
+                <div class="space-y-4 lg:col-span-2">
+                    <Input v-model="form.title" name="title" label="Judul" :error="form.errors.title" required maxlength="255" />
+
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <Input v-model="form.author" name="author" label="Pengarang" :error="form.errors.author" maxlength="255" />
+                        <Input v-model="form.publisher" name="publisher" label="Penerbit" :error="form.errors.publisher" maxlength="255" />
+                        <Input v-model="form.published_year" name="published_year" type="number" label="Tahun terbit" :error="form.errors.published_year"
+                               min="1900" :max="new Date().getFullYear() + 1" />
+                        <Input v-model="form.isbn" name="isbn" label="ISBN" :error="form.errors.isbn" maxlength="30" />
+                    </div>
+
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <Select v-model="form.category_id" name="category_id" label="Kategori" :error="form.errors.category_id" required>
+                            <option value="">— pilih kategori —</option>
+                            <option v-for="category in categories" :key="category.id" :value="category.id">
+                                {{ category.code }} — {{ category.name }}
+                            </option>
+                        </Select>
+                        <Input v-model="form.ddc_code" name="ddc_code" label="Kode DDC" :error="form.errors.ddc_code" maxlength="20"
+                               placeholder="cth. 005.133" hint="Opsional, bila berbeda dari kode kategori." />
+                    </div>
+
+                    <div class="grid gap-4 sm:grid-cols-3">
+                        <Input v-model="form.language" name="language" label="Bahasa" :error="form.errors.language" maxlength="30" />
+                        <Input v-model="form.pages" name="pages" type="number" label="Jumlah halaman" :error="form.errors.pages" min="1" />
+                        <Input v-model="form.edition" name="edition" label="Edisi" :error="form.errors.edition" maxlength="50" />
+                    </div>
+
+                    <Input v-model="form.series" name="series" label="Seri" :error="form.errors.series" maxlength="100" />
+
+                    <Textarea v-model="form.synopsis" name="synopsis" label="Sinopsis / catatan" :error="form.errors.synopsis" :rows="4" />
+                </div>
+
+                <div class="space-y-4">
+                    <div class="space-y-2">
+                        <p class="text-sm font-medium text-slate-700">Sampul</p>
+
+                        <img v-if="preview" :src="preview" alt="Pratinjau sampul"
+                             class="h-48 w-32 rounded-lg object-cover ring-1 ring-slate-200">
+
+                        <input type="file" accept="image/jpeg,image/png,image/webp" @change="pickCover"
+                               class="block w-full cursor-pointer rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-600 file:mr-3 file:rounded-md file:border-0 file:bg-slate-100 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-slate-700 hover:file:bg-slate-200">
+                        <p class="text-xs text-slate-500">JPG, PNG, atau WEBP. Maksimal 2 MB.</p>
+                        <p v-if="form.errors.cover" class="text-sm text-rose-600">{{ form.errors.cover }}</p>
+                    </div>
+
+                    <div class="rounded-lg bg-slate-50 p-3 text-xs text-slate-500">
+                        Setelah buku disimpan, tambahkan eksemplar fisik pada halaman detail buku.
+                        Satu eksemplar memiliki satu kode inventaris yang bisa ditempel/di-scan.
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-end gap-2 border-t border-slate-100 pt-4 lg:col-span-3">
+                    <Button :href="editing ? route('books.show', book.id) : route('books.index')" variant="secondary">Batal</Button>
+                    <Button type="submit" :disabled="form.processing">{{ editing ? 'Simpan perubahan' : 'Simpan buku' }}</Button>
+                </div>
+            </form>
+        </Card>
+    </AppLayout>
+</template>

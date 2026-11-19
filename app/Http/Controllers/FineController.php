@@ -7,13 +7,14 @@ use App\Models\Fine;
 use App\Services\CirculationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\View\View;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class FineController extends Controller
 {
     public function __construct(private readonly CirculationService $circulation) {}
 
-    public function index(Request $request): View
+    public function index(Request $request): Response
     {
         $search = trim((string) $request->query('q', ''));
         $status = (string) $request->query('status', 'belum');
@@ -46,13 +47,14 @@ class FineController extends Controller
                 ->sum('amount'),
         ];
 
-        return view('fines.index', [
+        return Inertia::render('Fines/Index', [
             'fines' => $fines,
             'summary' => $summary,
-            'search' => $search,
-            'status' => $status,
-            'type' => $type,
-            'types' => FineType::cases(),
+            'filters' => ['q' => $search, 'status' => $status, 'type' => $type],
+            'types' => array_map(
+                fn (FineType $fineType): array => ['value' => $fineType->value, 'label' => $fineType->label()],
+                FineType::cases(),
+            ),
         ]);
     }
 

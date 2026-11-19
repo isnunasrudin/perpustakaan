@@ -22,6 +22,11 @@ class Book extends Model
     use HasFactory, LogsActivity, SoftDeletes;
 
     /**
+     * @var array<int, string>
+     */
+    protected $appends = ['cover_url'];
+
+    /**
      * @return array<string, string>
      */
     protected function casts(): array
@@ -62,6 +67,11 @@ class Book extends Model
                 ->orWhere('isbn', 'like', "%{$term}%")
                 ->orWhere('ddc_code', 'like', "%{$term}%");
         });
+    }
+
+    public function getCoverUrlAttribute(): ?string
+    {
+        return $this->coverUrl();
     }
 
     public function coverUrl(): ?string

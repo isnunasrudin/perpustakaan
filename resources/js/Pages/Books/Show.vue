@@ -1,0 +1,126 @@
+<script setup>
+import { route } from 'ziggy-js';
+import { router } from '@inertiajs/vue3';
+import Badge from '@/Components/ui/Badge.vue';
+import Button from '@/Components/ui/Button.vue';
+import Card from '@/Components/ui/Card.vue';
+import Empty from '@/Components/ui/Empty.vue';
+import Icon from '@/Components/ui/Icon.vue';
+import PageHeader from '@/Components/ui/PageHeader.vue';
+import AppLayout from '@/Layouts/AppLayout.vue';
+import { angka } from '@/lib/format';
+
+const props = defineProps({
+    book: { type: Object, required: true },
+});
+
+function destroy() {
+    if (confirm(`Hapus buku ${props.book.title}?`)) {
+        router.delete(route('books.destroy', props.book.id));
+    }
+}
+</script>
+
+<template>
+    <AppLayout :title="book.title">
+        <PageHeader :title="book.title" :description="book.author || 'Tanpa pengarang'">
+            <template #actions>
+                <Button :href="route('books.index')" variant="secondary">Kembali</Button>
+                <Button :href="route('books.edit', book.id)" variant="secondary">Ubah data</Button>
+                <Button :href="route('copies.index', book.id)">Kelola eksemplar</Button>
+            </template>
+        </PageHeader>
+
+        <div class="grid gap-6 lg:grid-cols-3">
+            <Card title="Informasi buku" class="lg:col-span-2">
+                <div class="flex flex-col gap-6 sm:flex-row">
+                    <img v-if="book.cover_url" :src="book.cover_url" :alt="`Sampul ${book.title}`"
+                         class="h-56 w-40 shrink-0 rounded-lg object-cover ring-1 ring-slate-200">
+                    <div v-else class="flex h-56 w-40 shrink-0 flex-col items-center justify-center gap-2 rounded-lg bg-slate-100 text-slate-400 ring-1 ring-slate-200">
+                        <Icon name="book" class="size-8" />
+                        <span class="text-xs">Tanpa sampul</span>
+                    </div>
+
+                    <dl class="grid flex-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
+                        <div>
+                            <dt class="text-slate-500">Kategori</dt>
+                            <dd class="font-medium text-slate-800">{{ book.category?.code }} — {{ book.category?.name }}</dd>
+                        </div>
+                        <div>
+                            <dt class="text-slate-500">Kode DDC</dt>
+                            <dd class="font-medium text-slate-800">{{ book.ddc_code || '—' }}</dd>
+                        </div>
+                        <div>
+                            <dt class="text-slate-500">Penerbit</dt>
+                            <dd class="font-medium text-slate-800">{{ book.publisher || '—' }}</dd>
+                        </div>
+                        <div>
+                            <dt class="text-slate-500">Tahun terbit</dt>
+                            <dd class="font-medium text-slate-800">{{ book.published_year || '—' }}</dd>
+                        </div>
+                        <div>
+                            <dt class="text-slate-500">ISBN</dt>
+                            <dd class="font-medium text-slate-800">{{ book.isbn || '—' }}</dd>
+                        </div>
+                        <div>
+                            <dt class="text-slate-500">Bahasa</dt>
+                            <dd class="font-medium text-slate-800">{{ book.language || '—' }}</dd>
+                        </div>
+                        <div>
+                            <dt class="text-slate-500">Halaman</dt>
+                            <dd class="font-medium text-slate-800">{{ book.pages || '—' }}</dd>
+                        </div>
+                        <div>
+                            <dt class="text-slate-500">Edisi / Seri</dt>
+                            <dd class="font-medium text-slate-800">
+                                {{ book.edition || '—' }}<span v-if="book.series"> &middot; {{ book.series }}</span>
+                            </dd>
+                        </div>
+                    </dl>
+                </div>
+
+                <div v-if="book.synopsis" class="mt-6 border-t border-slate-100 pt-4">
+                    <p class="text-sm font-medium text-slate-700">Sinopsis</p>
+                    <p class="mt-1 text-sm leading-relaxed text-slate-600">{{ book.synopsis }}</p>
+                </div>
+            </Card>
+
+            <div class="space-y-6">
+                <Card title="Stok">
+                    <dl class="grid grid-cols-2 gap-4 text-center">
+                        <div class="rounded-lg bg-slate-50 p-3">
+                            <dt class="text-xs text-slate-500">Eksemplar</dt>
+                            <dd class="mt-1 text-2xl font-semibold text-slate-900">{{ angka(book.copies_count) }}</dd>
+                        </div>
+                        <div class="rounded-lg bg-emerald-50 p-3">
+                            <dt class="text-xs text-emerald-700">Tersedia</dt>
+                            <dd class="mt-1 text-2xl font-semibold text-emerald-800">{{ angka(book.available_copies_count) }}</dd>
+                        </div>
+                    </dl>
+
+                    <Button variant="ghost" size="sm" class="mt-4 w-full text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+                            @click="destroy">Hapus buku</Button>
+                </Card>
+
+                <Card title="Daftar eksemplar" :padded="false">
+                    <Empty v-if="book.copies.length === 0" title="Belum ada eksemplar"
+                           description="Tambahkan eksemplar agar buku dapat dipinjam.">
+                        <template #action>
+                            <Button :href="route('copies.index', book.id)" size="sm">Tambah eksemplar</Button>
+                        </template>
+                    </Empty>
+
+                    <ul v-else class="divide-y divide-slate-100">
+                        <li v-for="copy in book.copies" :key="copy.id" class="flex items-center justify-between gap-3 px-5 py-2.5">
+                            <div class="min-w-0">
+                                <p class="truncate font-mono text-xs font-semibold text-slate-700">{{ copy.inventory_code }}</p>
+                                <p class="truncate text-xs text-slate-500">{{ copy.shelf_location || 'Tanpa lokasi rak' }}</p>
+                            </div>
+                            <Badge :variant="copy.status_variant">{{ copy.status_label }}</Badge>
+                        </li>
+                    </ul>
+                </Card>
+            </div>
+        </div>
+    </AppLayout>
+</template>

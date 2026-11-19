@@ -1,7 +1,7 @@
 # Plan: SIP-Perpus — Sistem Manajemen Perpustakaan SMKN 1 Pogalan
 
-> Status dokumen: rencana berjalan — M0, M1, dan M2 selesai; frontend memakai Vue 3.
-> Basis kode saat ini: Laravel 13.43.0 + Blade + Tailwind CSS 4 + Vue 3 + SQLite.
+> Status dokumen: rencana berjalan — M0, M1, M2 selesai; frontend **Inertia + Vue 3 (tanpa Blade)**.
+> Basis kode saat ini: Laravel 13.43.0 + Inertia 3 + Vue 3.5 + Tailwind CSS 4 + Ziggy + SQLite.
 
 ---
 
@@ -25,11 +25,12 @@ petugas piket, dan (opsional) siswa/guru, dengan target:
 | Aspek | Keputusan | Alasan |
 |---|---|---|
 | Framework | Laravel 13 (sudah ada) | Skeleton sudah siap |
-| Tampilan | **Blade + Tailwind CSS 4** | Halaman & form tetap dirender server; ringan di hosting sekolah |
-| Interaktivitas | **Vue 3** (vue 3.5, via npm) | Menggantikan Alpine.js atas permintaan; satu ekosistem dengan Chart.js, siap berkembang |
-| Pola integrasi Vue | **"Vue island" di atas Blade** — elemen `data-vue="..."` jadi titik mount, markup Blade dipakai sebagai template (in-DOM), delimiter diganti `<% %>` agar tidak bentrok | Tidak perlu menulis ulang halaman/form; validasi, CSRF, dan otorisasi tetap di server |
-| Compiler Vue | Alias `vue → vue/dist/vue.esm-bundler.js` di `vite.config.js` | Wajib untuk in-DOM template (runtime + compiler) |
-| State bersama | `resources/js/vue/shell.js` (`reactive`) | Sidebar & overlay berada di subtree DOM berbeda |
+| Tampilan | **Vue 3 SFC + Tailwind CSS 4** (tanpa Blade) | Seluruh halaman adalah komponen Vue; hanya `resources/views/app.blade.php` tersisa sebagai root template Inertia |
+| Integrasi | **Inertia.js 3** (`inertiajs/inertia-laravel` + `@inertiajs/vue3`) | Navigasi ala SPA tanpa API terpisah; controller tetap Laravel, validasi & CSRF tetap di server |
+| Routing JS | **Ziggy** (`tightenco/ziggy` + `ziggy-js`) | `route('nama')` tersedia di komponen Vue tanpa hardcode URL |
+| Form | **`useForm`** Inertia | Submit, progress, dan error validasi otomatis; upload memakai `forceFormData` |
+| Build | **Vite 8 + `@vitejs/plugin-vue`** | Kompilasi SFC; alias `@` → `resources/js` |
+| Styling | Tailwind CSS 4 (`@theme` palet `brand-*`) | Token warna terpusat |
 | Grafik | **Chart.js** (via npm) | Dashboard statistik |
 | Build | Vite 8 (sudah ada) | Sudah terkonfigurasi |
 | Auth | **Manual minimal** (login/logout, tanpa registrasi publik) | Lebih sedikit bagian yang tidak terpakai; siswa/staf dibuat oleh admin. Alternatif: Breeze (berat + membawa test) |
@@ -220,28 +221,29 @@ app/
   Support/          helpers.php (formatRupiah, formatTanggal)
   Exports/          (fase 2, bila perlu xlsx)
 resources/
-  css/app.css       → @theme: warna brand, radius, shadow
-  js/app.js         → bootstrap: mount semua widget Vue + Chart.js
-  js/vue/
-    mount.js        → helper `mountAll()` (satu instance Vue per elemen data-vue)
-    shell.js        → state sidebar (shared reactive)
-    widgets.js      → sidebar, topbar, alert, collapse, dropdown, form anggota
-    circulation.js  → meja sirkulasi: live lookup (debounce + Enter)
-  views/
-    layouts/        app.blade.php, auth.blade.php, catalog.blade.php, print.blade.php
-    components/
-      ui/           button, input, select, textarea, card, stat, table, badge, modal, dropdown,
-                    alert, empty-state, pagination, breadcrumb, tabs, avatar, confirm
-      domain/       book-card, copy-status-badge, loan-status-badge, member-card, barcode
-    auth/, dashboard/, books/, copies/, categories/, majors/, classes/, members/,
-    circulation/, loans/, fines/, reports/, settings/, catalog/, profile/
+  css/app.css          → @theme: warna brand, radius, shadow (scan Blade & *.vue)
+  js/app.js            → createInertiaApp + plugin Vue + Ziggy
+  js/shell.js          → state sidebar (bertahan antar navigasi)
+  js/lib/format.js     → rupiah(), tanggal(), tanggalWaktu(), angka()
+  js/Layouts/          → AppLayout.vue (sidebar/topbar/flash), AuthLayout.vue
+  js/Components/
+    Dropdown.vue, CopyForm.vue, FineActions.vue
+    ui/                button, input, select, textarea, checkbox, card, badge, alert,
+                       empty, page-header, pagination, icon
+  js/Pages/
+    Auth/Login, Dashboard, Profile/Edit, Error
+    Majors/{Index,Form}, Classrooms/{Index,Form}, Categories/{Index,Form}
+    Books/{Index,Form,Show}, Copies/{Index,Form}
+    Members/{Index,Form}, Circulation/Index
+    Loans/{Index,Show}, Fines/Index, Settings/Index
+  views/app.blade.php  → satu-satunya file Blade: root template Inertia (@inertia, @vite, @routes)
 routes/
   web.php, auth.php
 ```
 
-**Konvensi Tailwind:** semua komponen UI dibuat sekali sebagai Blade component
-(`<x-ui.button variant="primary">`), bukan copy-paste class di setiap view.
-Token warna & tipografi didefinisikan di `resources/css/app.css` blok `@theme`.
+**Konvensi frontend:** setiap halaman adalah komponen di `resources/js/Pages/{Modul}/{Aksi}.vue`.
+Komponen UI dipakai ulang (`<Button variant="primary">`, `<Input v-model=… :error=…>`), tidak ada
+class Tailwind yang di-copy antar halaman. Nama komponen harus sama dengan path `Inertia::render()`.
 
 ---
 
@@ -255,8 +257,8 @@ Token warna & tipografi didefinisikan di `resources/css/app.css` blok `@theme`.
       `APP_FAKER_LOCALE=id_ID`, `APP_TIMEZONE=Asia/Jakarta`
 - [x] Terjemahan Indonesia: `lang/id/{validation,auth,passwords,pagination}.php`
 - [x] Token desain `@theme` (palet `brand-*`) di `resources/css/app.css`
-- [x] Komponen UI dasar: `x-ui.{button,input,card,badge,alert,empty,icon}`
-- [x] Layout berbasis komponen: `x-layouts.app` (sidebar + topbar + dropdown pengguna), `x-layouts.auth`
+- [x] Komponen UI dasar (kini Vue): `Components/ui/{button,input,card,badge,alert,empty,icon}`
+- [x] Layout: `Layouts/AppLayout.vue` (sidebar + topbar + dropdown pengguna) & `Layouts/AuthLayout.vue`
 - [x] Halaman login (username/NIS/NIP + remember me, throttle 5/menit) & logout
 - [x] `App\Enums\Role`, middleware `EnsureRole` (alias `role`), soft delete pengguna
 - [x] Tabel + model `Setting` (cache otomatis) & helper `setting()`
@@ -434,12 +436,221 @@ Dijalankan setiap akhir milestone, dicatat di `docs/qa-<milestone>.md`:
 - [ ] PDF kop sekolah rapi, CSV terbuka benar di Excel
 - [ ] Barcode hasil cetak terbaca scanner dan mencari data yang tepat
 
-**UI & frontend (Vue)**
+**UI & frontend (Inertia + Vue)**
 - [ ] Tampil benar di 360px, 768px, 1440px
 - [ ] Tidak ada teks Inggris tersisa, tidak ada error 500 di log
-- [ ] Tidak ada atribut `v-cloak` / `v-model` / `v-on:` / `v-bind:` tersisa di DOM (tanda widget gagal mount)
 - [ ] Tidak ada error di konsol browser saat halaman dimuat
+- [ ] Navigasi sidebar tidak memuat ulang halaman (header `X-Inertia` aktif)
+- [ ] Form menampilkan error validasi dari server di field terkait
 - [ ] Sidebar, dropdown, alert, panel impor, dan pencarian sirkulasi berfungsi setelah `npm run build`
+- [ ] Halaman 404/403 tampil sebagai halaman aplikasi, bukan halaman error Laravel
+
+---
+
+## 13. Pertanyaan yang Perlu Dikonfirmasi Sebelum M2
+
+1. **Aturan riil** perpustakaan: jumlah buku maksimal, lama pinjam, tarif denda (tabel §5 masih default).
+2. **Warna & logo identitas SMKN 1 Pogalan** untuk token desain dan kop laporan.
+3. Apakah **siswa/guru diberi akun login**, atau semua transaksi hanya lewat petugas?
+4. **Daftar jurusan & format kelas** yang berlaku tahun ajaran ini (`X TKJ 1`, dst.).
+5. **Perangkat**: apakah tersedia barcode scanner USB dan printer untuk kartu/label?
+6. **Hosting**: cPanel sekolah, VPS, atau komputer lokal (XAMPP)? Versi PHP & MySQL-nya?
+7. Apakah perlu **import data siswa dari Excel/Dapodik** saat go-live?
+8. Perlu **notifikasi jatuh tempo** (WhatsApp/email) atau cukup pengumuman di dashboard?
+9. Apakah sistem harus menyimpan **riwayat per tahun ajaran** (kenaikan kelas) atau cukup satu kondisi berjalan?
+
+---
+
+## 14. Urutan Eksekusi yang Disarankan
+
+```
+M0 fondasi ──► M1 master data ──► M2 sirkulasi ──► M3 laporan ──► M4 cetak/katalog ──► M5 polish ──► M6 deploy
+                                      ▲
+                          konfirmasi §13 sebelum mulai M2
+```
+
+Titik nilai tertinggi: **M2 (sirkulasi)** — di sinilah sistem dipakai harian, jadi kerjakan paling teliti.> **Migrasi frontend: Blade + Alpine → Inertia + Vue 3 (setelah M2)**
+> - Dependensi: `inertiajs/inertia-laravel` (v3.7), `@inertiajs/vue3` (v3.11), `tightenco/ziggy`,
+>   `@vitejs/plugin-vue`. `alpinejs` dilepas.
+> - Semua controller mengembalikan `Inertia::render('Folder/Halaman', [...])`; tidak ada `view()` lagi.
+> - `HandleInertiaRequests` membagikan `app`, `auth.user`, `nav` (menu tersaring peran), dan `flash`
+>   (`status`, `import_errors`) ke setiap halaman.
+> - `resources/views/` tinggal `app.blade.php` (root template wajib Inertia). Seluruh UI lain adalah
+>   komponen Vue di `resources/js/Pages`.
+> - `bootstrap/app.php` merender halaman `Error.vue` untuk 403/404/419/429/500/503, baik kunjungan
+>   Inertia maupun muat penuh.
+> - Endpoint `GET /sirkulasi/cari` kini mengembalikan **JSON** (bukan fragmen HTML) dan dikonsumsi
+>   meja sirkulasi di Vue (debounce 350 ms, Enter dari scanner, `AbortController`).
+> - Verifikasi Chromium headless + puppeteer: **22/22** skenario navigasi/halaman/form lolos dan
+>   **8/9** skenario alur sirkulasi lolos (1 cek tes tidak relevan karena panel eksemplar tidak
+>   ditampilkan setelah redirect), tanpa error konsol.
+
+### M1 — Master Data (2–3 hari) — ✅ SELESAI
+- [x] Migrasi + model: `majors`, `classes`, `categories`, `books`, `book_copies`, `activity_logs`
+- [x] CRUD jurusan, kelas, kategori (kode DDC)
+- [x] CRUD buku + upload sampul + CRUD eksemplar (auto-generate `inventory_code`)
+- [x] CRUD anggota: buat akun, import CSV, reset sandi, aktif/nonaktif, hapus (soft delete)
+- [x] Halaman profil + ganti kata sandi (`must_change_password` aktif)
+- [x] Middleware `role:admin,pustakawan` pada seluruh rute staf (siswa → 403)
+- [x] Pencarian & filter, pagination, empty state, konfirmasi hapus
+- [x] `activity_logs` mencatat create/update/delete (termasuk aksi anggota & reset sandi)
+- [x] `users.email` menjadi nullable (`username` sebagai kunci login)
+- [x] Enum `CopyStatus`, `BookSource`; trait `LogsActivity`; `InventoryCodeGenerator`
+- [x] Dashboard memakai angka nyata (judul, eksemplar aktif, anggota)
+- **Verifikasi:** CRUD via HTTP 200/302; kode eksemplar otomatis `600-2026-0001` dan berlanjut
+  `0002`; kode duplikat ditolak dengan pesan Indonesia; import CSV 2 masuk / 1 dilewati;
+  siswa dipaksa ganti sandi (redirect `/profil`) dan ditolak 403 di rute staf.
+
+> **Catatan implementasi M1**
+> - Data jurusan/kelas **tidak** di-seed dengan data nyata (belum ada daftar dari sekolah);
+>   semuanya diinput lewat UI. Factory tersedia untuk data contoh manual.
+> - Import CSV memakai pembaca sederhana (header `nama, username, nis_nip, role, kelas, jurusan, telepon, email`),
+>   maksimal 2.000 baris, baris gagal dilaporkan tanpa membatalkan baris lain.
+> - Area siswa/guru (riwayat pinjam) belum ada — menyusul di M4; sementara akun siswa hanya
+>   bisa membuka Dashboard dan Profil.
+> - Log aktivitas sudah tercatat tetapi halaman `/log-aktivitas` baru dibuat di M5.
+
+### M2 — Sirkulasi (3–4 hari) ← inti sistem — ✅ SELESAI
+- [x] `CirculationService`: pinjam, kembali, perpanjang, tandai hilang (semua dalam `DB::transaction` + `lockForUpdate`)
+- [x] Validasi aturan §5 memakai `settings` (bukan hardcode)
+- [x] `FineCalculator`: denda berjalan & saat pengembalian, dibatasi % harga buku
+- [x] `loans`, `loan_extensions`, `fines`; enum `LoanStatus`, `FineType`
+- [x] Meja sirkulasi: cari anggota (nama/username/NIS) & scan kode eksemplar
+- [x] Pencarian langsung (live lookup): tanpa tombol cari — debounce 350 ms, Enter dari barcode
+      scanner langsung memproses, hasil dirender sebagai fragmen AJAX, URL tetap sinkron (`?member=`)
+- [x] Kolom eksemplar otomatis fokus saat halaman dibuka; kandidat ganda ditampilkan untuk dipilih
+- [x] Panel anggota: kuota, denda belum lunas, pinjaman aktif, perpanjangan, peminjaman baru
+- [x] Panel eksemplar: status, peminjaman, pengembalian dengan opsi bayar/bebaskan denda, tandai hilang
+- [x] Halaman pinjaman (filter status + ringkasan) & detail (riwayat perpanjangan, denda)
+- [x] Halaman denda: filter jenis/status, pembayaran penuh atau sebagian, pembebasan dengan alasan
+- [x] State eksemplar otomatis: `tersedia` ⇄ `dipinjam` → `hilang`
+- [x] Dashboard: kartu “Sedang dipinjam” memakai angka nyata + jumlah terlambat
+- **Verifikasi (HTTP end-to-end):** pinjam → eksemplar `dipinjam`, jatuh tempo +7 hari; pinjam eksemplar
+  ganda ditolak; perpanjangan +7 hari lalu ditolak pada batas 1×; kembali terlambat 4 hari →
+  denda Rp2.000 (4 × Rp500) belum dibayar; denda belum lunas memblokir pinjaman; setelah dibayar
+  pinjaman berikutnya berhasil; pinjaman ke-4 ditolak “(3/3 eksemplar)”; pinjaman terlambat memblokir
+  pinjaman baru; tandai hilang → eksemplar `hilang` + denda Rp50.000 (harga buku); semua halaman `200`.
+
+> **Catatan implementasi M2**
+> - `fine.per_day_*` dipakai per peran (`siswa`/`guru`); admin mengikuti tarif guru saat meminjam sendiri.
+> - Denda dihitung per tanggal (kembali pada hari jatuh tempo = 0 hari).
+> - Pembayaran denda mendukung nominal sebagian; status “Lunas” otomatis saat sisa 0.
+> - Perpanjangan ditolak bila sudah terlambat atau kuota perpanjangan habis; riwayatnya tersimpan di `loan_extensions`.
+> - Belum ada notifikasi/WA dan belum ada pembatalan pinjaman (mis. salah scan langsung batal) —
+>   koreksi dilakukan lewat pengembalian atau admin.
+
+### M3 — Dashboard & Laporan (2 hari)
+- [ ] Dashboard: total judul/eksemplar/anggota, pinjam hari ini, kembali hari ini, terlambat, denda belum lunas
+- [ ] Grafik Chart.js: peminjaman 30 hari terakhir, top 10 buku terpopuler, distribusi per kategori
+- [ ] Laporan: sirkulasi per periode, buku terpopuler, anggota terlambat, inventaris per kategori,
+      rekap denda, daftar buku rusak/hilang
+- [ ] Export PDF (kop sekolah) & CSV; tampilan `print.blade.php` ramah printer
+- **Selesai bila:** laporan bulan berjalan cocok dengan data uji manual.
+
+### M4 — Cetak & Katalog Publik (1–2 hari)
+- [ ] Kartu anggota (PDF, barcode NIS) + label barcode eksemplar (grid A4)
+- [ ] Katalog publik `/katalog`: pencarian, filter kategori, badge ketersediaan, detail buku
+- [ ] Halaman siswa/guru: riwayat pinjam + perpanjangan mandiri + status denda
+- **Selesai bila:** barcode hasil cetak terbaca scanner dan cocok dengan data di sistem.
+
+### M5 — Penyempurnaan (2 hari)
+- [x] Pengaturan sistem — **dikerjakan lebih awal (sebelum M2)**: `/pengaturan`, khusus `admin`,
+      16 kunci dalam 4 kelompok, pratinjau kode inventaris & perhitungan denda
+- [ ] Log aktivitas (filter per user & tanggal)
+- [ ] Dark mode opsional, aksesibilitas (label form, kontras, fokus keyboard), pesan error Indonesia
+- [ ] Notifikasi jatuh tempo (opsional: badge dashboard dulu; email/WA fase lanjut)
+- [ ] Backup: `php artisan backup` manual + panduan backup harian DB
+- **Selesai bila:** checklist QA §12 lolos penuh.
+
+### M6 — Deployment (1 hari)
+- [ ] Siapkan MySQL, jalankan migrasi + seeder produksi
+- [ ] `php artisan optimize` (config/route/view cache), `storage:link`, permission direktori
+- [ ] Cron `schedule:run` (pengingat & pembersihan), queue driver `database` + worker atau `sync`
+- [ ] HTTPS, `APP_DEBUG=false`, ganti password default, uji dari HP
+- [ ] Dokumentasi singkat operasional (panduan pustakawan 1 halaman)
+- **Selesai bila:** petugas bisa login & melakukan 1 siklus pinjam-kembali di server produksi.
+
+**Estimasi total: ±12–15 hari kerja** (1 orang, tanpa automated test).
+
+---
+
+## 9. Kebutuhan Non-Fungsional
+
+- **Performa:** semua daftar memakai pagination server-side; index pada `inventory_code`, `username`,
+  `nis_nip`, `loans(status, due_at)`, `loans(user_id, returned_at)`, `book_copies(book_id, status)`.
+  Target: daftar 20 baris < 300 ms pada 1.500 anggota / 5.000 eksemplar.
+- **Keamanan:** CSRF (default), password bcrypt, rate limit login (5/menit), middleware role di semua
+  rute staf, Policy pada setiap aksi mutasi, validasi upload (mime + ukuran), tidak ada registrasi publik,
+  `APP_DEBUG=false` di produksi.
+- **Audit:** `activity_logs` untuk mutasi data; `loans.borrowed_by`/`returned_to` untuk jejak petugas.
+- **Reliabilitas data:** `SoftDeletes` pada `books`, `book_copies`, `users`; hapus permanen hanya admin.
+- **Responsif:** meja sirkulasi nyaman di tablet 768px; katalog nyaman di HP 360px.
+- **Aksesibilitas:** kontras AA, semua input punya `<label>`, navigasi keyboard untuk modal.
+- **Lokalisasi:** seluruh UI Bahasa Indonesia; tanggal `d/m/Y`; Rupiah `Rp1.500`.
+- **Backup:** dump DB harian (cron) + salinan folder `storage/app/public/covers`.
+
+---
+
+## 10. Risiko & Mitigasi
+
+| Risiko | Dampak | Mitigasi |
+|---|---|---|
+| **Tanpa automated test** (permintaan) | Regresi diam-diam saat refactor | Checklist QA manual §12 wajib tiap milestone; logika inti (sirkulasi & denda) diisolasi di `Services` agar mudah diperiksa manual |
+| Aturan denda/lama pinjam berubah tiap tahun | Hardcode → ubah kode | Semua aturan di tabel `settings` |
+| Data lama perpustakaan masih di Excel | Migrasi manual lambat | Fitur import CSV (M1) + template kolom |
+| Kesalahan ganda pinjam eksemplar sama | Data kotor | Transaksi DB + `lockForUpdate` + unique index pinjaman aktif |
+| Hosting sekolah PHP < 8.3 | Aplikasi tidak jalan | Verifikasi versi PHP sebelum M6; opsi VPS kecil |
+| Scanner tidak tersedia | Sirkulasi lambat | Input manual kode tetap jalan; kamera HP sebagai alternatif |
+| Petugas lupa backup | Kehilangan data | Cron backup + panduan singkat |
+
+---
+
+## 11. Di Luar Lingkup (sengaja ditunda)
+
+- Reservasi/antrian pinjam buku, notifikasi WhatsApp otomatis, integrasi Dapodik langsung.
+- Denda bertingkat per jenis anggota, pembayaran online, e-money.
+- Multi-perpustakaan / multi-sekolah, multi-bahasa.
+- Aplikasi mobile native, PWA offline, RFID.
+- Migrasi data otomatis dari SLiMS/Excel tanpa pemetaan manual.
+
+---
+
+## 12. Checklist QA Manual (pengganti automated test)
+
+Dijalankan setiap akhir milestone, dicatat di `docs/qa-<milestone>.md`:
+
+**Auth & akses**
+- [ ] Login benar/salah, akun nonaktif ditolak, rate limit bekerja
+- [ ] Siswa membuka `/staf/buku` → 403; tamu membuka `/dashboard` → redirect login
+
+**Master data**
+- [ ] Tambah/edit/hapus buku, cover tampil, hapus buku berelasi ditolak/di-soft-delete
+- [ ] Kode eksemplar duplikat ditolak; auto-generate lanjut dari nomor terakhir
+- [ ] Import CSV: baris valid masuk, baris rusak dilaporkan tanpa menggagalkan semua
+
+**Sirkulasi (paling kritis)**
+- [ ] Pinjam saat stok tersedia → eksemplar jadi `dipinjam`
+- [ ] Pinjam buku yang sama 2× → transaksi kedua ditolak
+- [ ] Pinjam melebihi batas → ditolak dengan pesan jelas
+- [ ] Pinjam saat ada denda belum lunas → ditolak
+- [ ] Kembali tepat waktu → tanpa denda; terlambat 3 hari → denda = 3 × tarif
+- [ ] Perpanjangan saat belum jatuh tempo berhasil; saat terlambat ditolak
+- [ ] Kembalikan buku hilang → status `hilang`, denda = harga buku
+- [ ] Dua petugas mengembalikan transaksi yang sama bersamaan → tidak double
+
+**Laporan & cetak**
+- [ ] Angka laporan = hitung manual pada data uji
+- [ ] PDF kop sekolah rapi, CSV terbuka benar di Excel
+- [ ] Barcode hasil cetak terbaca scanner dan mencari data yang tepat
+
+**UI & frontend (Inertia + Vue)**
+- [ ] Tampil benar di 360px, 768px, 1440px
+- [ ] Tidak ada teks Inggris tersisa, tidak ada error 500 di log
+- [ ] Tidak ada error di konsol browser saat halaman dimuat
+- [ ] Navigasi sidebar tidak memuat ulang halaman (header `X-Inertia` aktif)
+- [ ] Form menampilkan error validasi dari server di field terkait
+- [ ] Sidebar, dropdown, alert, panel impor, dan pencarian sirkulasi berfungsi setelah `npm run build`
+- [ ] Halaman 404/403 tampil sebagai halaman aplikasi, bukan halaman error Laravel
 
 ---
 

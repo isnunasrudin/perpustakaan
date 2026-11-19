@@ -22,6 +22,11 @@ class Loan extends Model
     use HasFactory;
 
     /**
+     * @var array<int, string>
+     */
+    protected $appends = ['is_overdue', 'days_remaining', 'status_label', 'status_variant'];
+
+    /**
      * @return array<string, string>
      */
     protected function casts(): array
@@ -94,6 +99,26 @@ class Loan extends Model
     public function daysRemaining(): int
     {
         return (int) now()->startOfDay()->diffInDays($this->due_at->copy()->startOfDay(), false);
+    }
+
+    public function getIsOverdueAttribute(): bool
+    {
+        return $this->isOverdue();
+    }
+
+    public function getDaysRemainingAttribute(): int
+    {
+        return $this->daysRemaining();
+    }
+
+    public function getStatusLabelAttribute(): string
+    {
+        return $this->status->label();
+    }
+
+    public function getStatusVariantAttribute(): string
+    {
+        return $this->status->badgeVariant();
     }
 
     public function fineOutstanding(): int

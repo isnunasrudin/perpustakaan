@@ -22,6 +22,11 @@ class User extends Authenticatable
     use HasFactory, Notifiable, SoftDeletes;
 
     /**
+     * @var array<int, string>
+     */
+    protected $appends = ['role_label', 'initials', 'is_staff'];
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>
@@ -46,6 +51,21 @@ class User extends Authenticatable
     public function major(): BelongsTo
     {
         return $this->belongsTo(Major::class);
+    }
+
+    public function getRoleLabelAttribute(): string
+    {
+        return $this->role->label();
+    }
+
+    public function getInitialsAttribute(): string
+    {
+        return $this->initials();
+    }
+
+    public function getIsStaffAttribute(): bool
+    {
+        return $this->isStaff();
     }
 
     public function loans(): HasMany

@@ -7,11 +7,12 @@ use App\Models\Major;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
-use Illuminate\View\View;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class ClassroomController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request): Response
     {
         $search = trim((string) $request->query('q', ''));
         $majorId = $request->integer('major_id') ?: null;
@@ -26,19 +27,18 @@ class ClassroomController extends Controller
             ->paginate(15)
             ->withQueryString();
 
-        return view('classrooms.index', [
+        return Inertia::render('Classrooms/Index', [
             'classrooms' => $classrooms,
-            'majors' => Major::query()->orderBy('code')->get(),
-            'search' => $search,
-            'majorId' => $majorId,
+            'majors' => Major::query()->orderBy('code')->get(['id', 'code', 'name']),
+            'filters' => ['q' => $search, 'major_id' => $majorId],
         ]);
     }
 
-    public function create(): View
+    public function create(): Response
     {
-        return view('classrooms.create', [
-            'classroom' => new Classroom(['is_active' => true, 'grade_level' => 10]),
-            'majors' => Major::query()->orderBy('code')->get(),
+        return Inertia::render('Classrooms/Form', [
+            'classroom' => null,
+            'majors' => Major::query()->orderBy('code')->get(['id', 'code', 'name']),
         ]);
     }
 
@@ -50,11 +50,11 @@ class ClassroomController extends Controller
             ->with('status', 'Kelas "'.$classroom->name.'" berhasil ditambahkan.');
     }
 
-    public function edit(Classroom $classroom): View
+    public function edit(Classroom $classroom): Response
     {
-        return view('classrooms.edit', [
+        return Inertia::render('Classrooms/Form', [
             'classroom' => $classroom,
-            'majors' => Major::query()->orderBy('code')->get(),
+            'majors' => Major::query()->orderBy('code')->get(['id', 'code', 'name']),
         ]);
     }
 

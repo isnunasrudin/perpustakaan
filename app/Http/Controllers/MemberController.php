@@ -11,18 +11,19 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
-use Illuminate\View\View;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class MemberController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request): Response
     {
         $search = trim((string) $request->query('q', ''));
         $role = (string) $request->query('role', '');
         $classId = $request->integer('class_id') ?: null;
 
         $members = User::query()
-            ->with(['classroom', 'major'])
+            ->with(['classroom:id,name', 'major:id,code'])
             ->when($search !== '', function ($query) use ($search): void {
                 $query->where(function ($query) use ($search): void {
                     $query->where('name', 'like', "%{$search}%")
@@ -36,23 +37,22 @@ class MemberController extends Controller
             ->paginate(15)
             ->withQueryString();
 
-        return view('members.index', [
+        return Inertia::render('Members/Index', [
             'members' => $members,
-            'classrooms' => Classroom::query()->orderBy('name')->get(),
-            'roles' => Role::cases(),
-            'search' => $search,
-            'role' => $role,
-            'classId' => $classId,
+            'classrooms' => Classroom::query()->orderBy('name')->get(['id', 'name']),
+            'roles' => $this->roleOptions(),
+            'filters' => ['q' => $search, 'role' => $role, 'class_id' => $classId],
+            'canManageAdmins' => (bool) $request->user()?->isAdmin(),
         ]);
     }
 
-    public function create(): View
+    public function create(): Response
     {
-        return view('members.create', [
-            'member' => new User(['role' => Role::Siswa, 'is_active' => true]),
-            'roles' => $this->assignableRoles(),
-            'classrooms' => Classroom::query()->with('major')->orderBy('name')->get(),
-            'majors' => Major::query()->orderBy('code')->get(),
+        return Inertia::render('Members/Form', [
+            'member' => null,
+            'roles' => $this->roleOptions($this->assignableRoles()),
+            'classrooms' => Classroom::query()->with('major:id,code')->orderBy('name')->get(['id', 'name', 'major_id']),
+            'majors' => Major::query()->orderBy('code')->get(['id', 'code', 'name']),
         ]);
     }
 
@@ -76,13 +76,13 @@ class MemberController extends Controller
                 .($generated ? ' Kata sandi awal: '.$data['password'].' (wajib diganti saat login pertama).' : ''));
     }
 
-    public function edit(User $member): View
+    public function edit(User $member): Response
     {
-        return view('members.edit', [
-            'member' => $member,
-            'roles' => $this->assignableRoles(),
-            'classrooms' => Classroom::query()->with('major')->orderBy('name')->get(),
-            'majors' => Major::query()->orderBy('code')->get(),
+        return Inertia::render('Members/Form', [
+            'member' => $member->load(['classroom:id,name', 'major:id,code']),
+            'roles' => $this->roleOptions($this->assignableRoles()),
+            'classrooms' => Classroom::query()->with('major:id,code')->orderBy('name')->get(['id', 'name', 'major_id']),
+            'majors' => Major::query()->orderBy('code')->get(['id', 'code', 'name']),
         ]);
     }
 
@@ -216,11 +216,22 @@ class MemberController extends Controller
         }
 
         $message = "Import selesai: {$created} anggota ditambahkan, {$skipped} baris dilewati.";
-        $flash = array_slice($errors, 0, 5);
 
         return redirect()->route('members.index')
             ->with('status', $message)
-            ->with('import_errors', $flash);
+            ->with('import_errors', array_slice($errors, 0, 5));
+    }
+
+    /**
+     * @param  array<int, Role>|null  $roles
+     * @return array<int, array{value: string, label: string}>
+     */
+    private function roleOptions(?array $roles = null): array
+    {
+        return array_map(
+            fn (Role $role): array => ['value' => $role->value, 'label' => $role->label()],
+            $roles ?? Role::cases(),
+        );
     }
 
     /**
@@ -262,8 +273,6 @@ class MemberController extends Controller
     }
 
     /**
-     * Baca berkas CSV menjadi array asosiatif dengan nama kolom yang dikenal.
-     *
      * @return array<int, array<string, string|null>>
      */
     private function readCsv(string $path): array

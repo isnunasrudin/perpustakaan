@@ -1,0 +1,67 @@
+<script setup>
+import { route } from 'ziggy-js';
+import { useForm } from '@inertiajs/vue3';
+import Button from '@/Components/ui/Button.vue';
+import Card from '@/Components/ui/Card.vue';
+import Checkbox from '@/Components/ui/Checkbox.vue';
+import Input from '@/Components/ui/Input.vue';
+import PageHeader from '@/Components/ui/PageHeader.vue';
+import Select from '@/Components/ui/Select.vue';
+import AppLayout from '@/Layouts/AppLayout.vue';
+
+const props = defineProps({
+    classroom: { type: Object, default: null },
+    majors: { type: Array, default: () => [] },
+});
+
+const editing = Boolean(props.classroom);
+
+const form = useForm({
+    name: props.classroom?.name ?? '',
+    grade_level: props.classroom?.grade_level ?? 10,
+    major_id: props.classroom?.major_id ?? '',
+    is_active: props.classroom?.is_active ?? true,
+});
+
+function submit() {
+    if (editing) {
+        form.put(route('classrooms.update', props.classroom.id));
+    } else {
+        form.post(route('classrooms.store'));
+    }
+}
+</script>
+
+<template>
+    <AppLayout :title="editing ? `Ubah kelas — ${classroom.name}` : 'Tambah kelas'">
+        <PageHeader :title="editing ? `Ubah kelas — ${classroom.name}` : 'Tambah kelas'"
+                    description="Kelas terdiri dari tingkat, jurusan, dan nomor rombel." />
+
+        <Card class="max-w-2xl">
+            <form class="space-y-4" @submit.prevent="submit">
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <Input v-model="form.name" name="name" label="Nama kelas" :error="form.errors.name" required maxlength="50"
+                           placeholder="cth. X TKJ 1" hint="Gunakan format yang konsisten agar mudah dicari." />
+
+                    <Select v-model="form.grade_level" name="grade_level" label="Tingkat" :error="form.errors.grade_level" required>
+                        <option :value="10">Kelas X</option>
+                        <option :value="11">Kelas XI</option>
+                        <option :value="12">Kelas XII</option>
+                    </Select>
+                </div>
+
+                <Select v-model="form.major_id" name="major_id" label="Jurusan" :error="form.errors.major_id" required>
+                    <option value="">— pilih jurusan —</option>
+                    <option v-for="major in majors" :key="major.id" :value="major.id">{{ major.code }} — {{ major.name }}</option>
+                </Select>
+
+                <Checkbox v-model="form.is_active" label="Kelas aktif" :error="form.errors.is_active" />
+
+                <div class="flex items-center justify-end gap-2 border-t border-slate-100 pt-4">
+                    <Button :href="route('classrooms.index')" variant="secondary">Batal</Button>
+                    <Button type="submit" :disabled="form.processing">{{ editing ? 'Simpan perubahan' : 'Simpan kelas' }}</Button>
+                </div>
+            </form>
+        </Card>
+    </AppLayout>
+</template>

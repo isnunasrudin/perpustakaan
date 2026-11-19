@@ -10,17 +10,18 @@ use App\Services\InventoryCodeGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
-use Illuminate\View\View;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class BookCopyController extends Controller
 {
     public function __construct(private readonly InventoryCodeGenerator $codes) {}
 
-    public function index(Book $book): View
+    public function index(Book $book): Response
     {
         $book->load(['category', 'copies' => fn ($query) => $query->orderBy('inventory_code')]);
 
-        return view('copies.index', [
+        return Inertia::render('Copies/Index', [
             'book' => $book,
             'suggestedCode' => $this->codes->nextUnique($book->category),
         ]);
@@ -40,9 +41,9 @@ class BookCopyController extends Controller
             ->with('status', 'Eksemplar '.$copy->inventory_code.' berhasil ditambahkan.');
     }
 
-    public function edit(Book $book, BookCopy $copy): View
+    public function edit(Book $book, BookCopy $copy): Response
     {
-        return view('copies.edit', ['book' => $book, 'copy' => $copy]);
+        return Inertia::render('Copies/Form', ['book' => $book, 'copy' => $copy]);
     }
 
     public function update(Request $request, Book $book, BookCopy $copy): RedirectResponse

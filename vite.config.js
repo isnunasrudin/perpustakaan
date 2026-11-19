@@ -1,7 +1,9 @@
 import { defineConfig } from 'vite';
+import { fileURLToPath, URL } from 'node:url';
 import laravel from 'laravel-vite-plugin';
 import { bunny } from 'laravel-vite-plugin/fonts';
 import tailwindcss from '@tailwindcss/vite';
+import vue from '@vitejs/plugin-vue';
 
 export default defineConfig({
     plugins: [
@@ -14,19 +16,20 @@ export default defineConfig({
                 }),
             ],
         }),
+        vue({
+            template: {
+                transformAssetUrls: {
+                    base: null,
+                    includeAbsolute: false,
+                },
+            },
+        }),
         tailwindcss(),
     ],
     resolve: {
         alias: {
-            // Build "esm-bundler" menyertakan compiler template. Diperlukan
-            // agar markup Blade dapat dipakai sebagai template Vue (in-DOM).
-            vue: 'vue/dist/vue.esm-bundler.js',
+            '@': fileURLToPath(new URL('./resources/js', import.meta.url)),
         },
-    },
-    define: {
-        __VUE_OPTIONS_API__: true,
-        __VUE_PROD_DEVTOOLS__: false,
-        __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: false,
     },
     server: {
         watch: {

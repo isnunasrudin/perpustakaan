@@ -8,11 +8,12 @@ use App\Models\Category;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\View\View;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class BookController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request): Response
     {
         $search = trim((string) $request->query('q', ''));
         $categoryId = $request->integer('category_id') ?: null;
@@ -34,20 +35,18 @@ class BookController extends Controller
             ->paginate(10)
             ->withQueryString();
 
-        return view('books.index', [
+        return Inertia::render('Books/Index', [
             'books' => $books,
-            'categories' => Category::query()->orderBy('code')->get(),
-            'search' => $search,
-            'categoryId' => $categoryId,
-            'availability' => $availability,
+            'categories' => Category::query()->orderBy('code')->get(['id', 'code', 'name']),
+            'filters' => ['q' => $search, 'category_id' => $categoryId, 'availability' => $availability],
         ]);
     }
 
-    public function create(): View
+    public function create(): Response
     {
-        return view('books.create', [
-            'book' => new Book(['language' => 'Indonesia']),
-            'categories' => Category::query()->orderBy('code')->get(),
+        return Inertia::render('Books/Form', [
+            'book' => null,
+            'categories' => Category::query()->orderBy('code')->get(['id', 'code', 'name']),
         ]);
     }
 
@@ -66,7 +65,7 @@ class BookController extends Controller
             ->with('status', 'Buku "'.$book->title.'" berhasil ditambahkan. Silakan tambahkan eksemplar fisiknya.');
     }
 
-    public function show(Book $book): View
+    public function show(Book $book): Response
     {
         $book->load(['category', 'creator', 'copies' => fn ($query) => $query->orderBy('inventory_code')]);
         $book->loadCount([
@@ -74,14 +73,14 @@ class BookController extends Controller
             'copies as available_copies_count' => fn ($query) => $query->where('status', CopyStatus::Tersedia->value),
         ]);
 
-        return view('books.show', ['book' => $book]);
+        return Inertia::render('Books/Show', ['book' => $book]);
     }
 
-    public function edit(Book $book): View
+    public function edit(Book $book): Response
     {
-        return view('books.edit', [
+        return Inertia::render('Books/Form', [
             'book' => $book,
-            'categories' => Category::query()->orderBy('code')->get(),
+            'categories' => Category::query()->orderBy('code')->get(['id', 'code', 'name']),
         ]);
     }
 

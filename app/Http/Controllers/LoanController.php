@@ -5,13 +5,14 @@ namespace App\Http\Controllers;
 use App\Models\Loan;
 use App\Services\FineCalculator;
 use Illuminate\Http\Request;
-use Illuminate\View\View;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class LoanController extends Controller
 {
     public function __construct(private readonly FineCalculator $fines) {}
 
-    public function index(Request $request): View
+    public function index(Request $request): Response
     {
         $search = trim((string) $request->query('q', ''));
         $status = (string) $request->query('status', 'aktif');
@@ -45,15 +46,14 @@ class LoanController extends Controller
             'dikembalikan_hari_ini' => Loan::query()->whereDate('returned_at', today())->count(),
         ];
 
-        return view('loans.index', [
+        return Inertia::render('Loans/Index', [
             'loans' => $loans,
             'summary' => $summary,
-            'search' => $search,
-            'status' => $status,
+            'filters' => ['q' => $search, 'status' => $status],
         ]);
     }
 
-    public function show(Loan $loan): View
+    public function show(Loan $loan): Response
     {
         $loan->load([
             'user.classroom',
@@ -65,7 +65,7 @@ class LoanController extends Controller
             'fines.processedBy',
         ]);
 
-        return view('loans.show', [
+        return Inertia::render('Loans/Show', [
             'loan' => $loan,
             'fineSummary' => $this->fines->summary($loan),
         ]);

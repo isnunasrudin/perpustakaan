@@ -1,0 +1,449 @@
+<script setup>
+import { route } from 'ziggy-js';
+import { computed, ref, watch } from 'vue';
+import { router, useForm } from '@inertiajs/vue3';
+import Badge from '@/Components/ui/Badge.vue';
+import Button from '@/Components/ui/Button.vue';
+import Card from '@/Components/ui/Card.vue';
+import Empty from '@/Components/ui/Empty.vue';
+import Icon from '@/Components/ui/Icon.vue';
+import PageHeader from '@/Components/ui/PageHeader.vue';
+import AppLayout from '@/Layouts/AppLayout.vue';
+import { rupiah, tanggal } from '@/lib/format';
+
+const props = defineProps({
+    memberQuery: { type: String, default: '' },
+    codeQuery: { type: String, default: '' },
+    member: { type: Object, default: null },
+    memberCandidates: { type: Array, default: () => [] },
+    copy: { type: Object, default: null },
+    copyCandidates: { type: Array, default: () => [] },
+    activeLoans: { type: Array, default: () => [] },
+    quotas: { type: Object, default: null },
+    unpaidFine: { type: Number, default: 0 },
+    overdueCount: { type: Number, default: 0 },
+    activeLoan: { type: Object, default: null },
+    finePreview: { type: Object, default: null },
+});
+
+const propsState = () => ({
+    memberQuery: props.memberQuery,
+    codeQuery: props.codeQuery,
+    member: props.member,
+    memberCandidates: props.memberCandidates,
+    copy: props.copy,
+    copyCandidates: props.copyCandidates,
+    activeLoans: props.activeLoans,
+    quotas: props.quotas,
+    unpaidFine: props.unpaidFine,
+    overdueCount: props.overdueCount,
+    activeLoan: props.activeLoan,
+    finePreview: props.finePreview,
+});
+
+const memberQ = ref(props.memberQuery);
+const codeQ = ref(props.codeQuery);
+const loading = ref(false);
+const result = ref(null);
+const timer = ref(null);
+const controller = ref(null);
+
+const view = computed(() => result.value ?? propsState());
+
+watch(
+    () => [props.memberQuery, props.codeQuery, props.member?.id, props.copy?.id],
+    () => {
+        result.value = null;
+        memberQ.value = props.memberQuery;
+        codeQ.value = props.codeQuery;
+        loading.value = false;
+    },
+);
+
+const borrowForm = useForm({ inventory_code: '', member: '', notes: '' });
+const copyBorrowForm = useForm({ inventory_code: '', member: '', notes: '' });
+const returnForm = useForm({ pay_fine: false, waive_reason: '', notes: '' });
+
+watch(memberQ, schedule);
+watch(codeQ, schedule);
+
+function schedule() {
+    clearTimeout(timer.value);
+    timer.value = setTimeout(fetchPanels, 350);
+}
+
+function submitNow() {
+    clearTimeout(timer.value);
+    fetchPanels();
+}
+
+async function fetchPanels() {
+    controller.value?.abort();
+    controller.value = new AbortController();
+    loading.value = true;
+
+    const url = new URL(route('circulation.lookup'), window.location.origin);
+
+    if (memberQ.value.trim() !== '') {
+        url.searchParams.set('member', memberQ.value.trim());
+    }
+
+    if (codeQ.value.trim() !== '') {
+        url.searchParams.set('code', codeQ.value.trim());
+    }
+
+    try {
+        const response = await fetch(url, {
+            headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json' },
+            signal: controller.value.signal,
+        });
+
+        if (! response.ok) {
+            return;
+        }
+
+        result.value = await response.json();
+        window.history.replaceState({}, '', url.pathname + url.search);
+    } catch (error) {
+        if (error.name !== 'AbortError') {
+            console.error(error);
+        }
+    } finally {
+        loading.value = false;
+    }
+}
+
+function pickCandidateMember(username) {
+    memberQ.value = username;
+}
+
+function pickCandidateCopy(code) {
+    codeQ.value = code;
+}
+
+function clearMember() {
+    memberQ.value = '';
+    document.getElementById('member-search')?.focus();
+}
+
+function clearCode() {
+    codeQ.value = '';
+    document.getElementById('code-search')?.focus();
+}
+
+function borrowFromMember() {
+    borrowForm.member = view.value.member.username;
+    borrowForm.post(route('circulation.store'), { preserveScroll: true });
+}
+
+function borrowFromCopy() {
+    copyBorrowForm.inventory_code = view.value.copy.inventory_code;
+    copyBorrowForm.post(route('circulation.store'), { preserveScroll: true });
+}
+
+function submitReturn() {
+    returnForm.post(route('circulation.return', view.value.activeLoan.id));
+}
+
+function extend(loan) {
+    router.post(route('circulation.extend', loan.id), {}, { preserveScroll: true });
+}
+
+function markLost() {
+    if (confirm('Tandai eksemplar ini hilang? Akan dibuat denda seharga buku.')) {
+        router.post(route('circulation.lost', view.value.activeLoan.id), { notes: 'Dilaporkan hilang di meja sirkulasi' });
+    }
+}
+</script>
+
+<template>
+    <AppLayout title="Meja sirkulasi">
+        <PageHeader title="Meja sirkulasi"
+                    description="Scan barcode atau ketik langsung — hasil muncul otomatis tanpa menekan tombol cari." />
+
+        <div class="space-y-5">
+            <div class="grid gap-5 md:grid-cols-2">
+                <Card title="Anggota" description="Nama, username, atau NIS/NIP">
+                    <div class="relative">
+                        <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-slate-400">
+                            <Icon name="search" class="size-4" />
+                        </span>
+
+                        <input id="member-search" v-model="memberQ" type="text" autocomplete="off" spellcheck="false"
+                               placeholder="cth. siswa1 atau 0051234567" aria-label="Cari anggota"
+                               class="block w-full rounded-lg border border-slate-300 py-2 pr-10 pl-9 text-sm text-slate-900 shadow-sm outline-none placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30"
+                               @keydown.enter.prevent="submitNow">
+
+                        <button v-if="memberQ !== ''" type="button"
+                                class="absolute inset-y-0 right-2 my-auto flex size-6 items-center justify-center rounded text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                                aria-label="Bersihkan pencarian anggota" @click="clearMember">
+                            <Icon name="close" class="size-4" />
+                        </button>
+                    </div>
+
+                    <p class="mt-2 text-xs text-slate-400">Tekan Enter untuk langsung mencari, atau berhenti mengetik — hasil muncul sendiri.</p>
+                </Card>
+
+                <Card title="Eksemplar" description="Kode inventaris pada label buku">
+                    <div class="relative">
+                        <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-slate-400">
+                            <Icon name="book" class="size-4" />
+                        </span>
+
+                        <input id="code-search" v-model="codeQ" type="text" autocomplete="off" autofocus spellcheck="false"
+                               placeholder="cth. FKS-2026-0001" aria-label="Cari eksemplar"
+                               class="block w-full rounded-lg border border-slate-300 py-2 pr-10 pl-9 font-mono text-sm uppercase text-slate-900 shadow-sm outline-none placeholder:font-sans placeholder:normal-case placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30"
+                               @keydown.enter.prevent="submitNow">
+
+                        <button v-if="codeQ !== ''" type="button"
+                                class="absolute inset-y-0 right-2 my-auto flex size-6 items-center justify-center rounded text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                                aria-label="Bersihkan pencarian eksemplar" @click="clearCode">
+                            <Icon name="close" class="size-4" />
+                        </button>
+                    </div>
+
+                    <p class="mt-2 text-xs text-slate-400">Kolom ini otomatis aktif saat halaman dibuka, jadi hasil scan langsung terbaca.</p>
+                </Card>
+            </div>
+
+            <div class="relative">
+                <div v-if="loading"
+                     class="absolute -top-3 right-0 z-10 flex items-center gap-2 rounded-full bg-white px-3 py-1 text-xs font-medium text-slate-500 shadow-sm ring-1 ring-slate-200">
+                    <span class="size-1.5 animate-pulse rounded-full bg-brand-500"></span> Mencari…
+                </div>
+
+                <div :class="loading ? 'opacity-60' : ''" class="space-y-5 transition-opacity">
+                    <Card v-if="view.memberQuery !== '' && ! view.member && view.memberCandidates.length === 0" :padded="false">
+                        <div class="p-5">
+                            <div class="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                                Anggota dengan kata kunci <span class="font-semibold">{{ view.memberQuery }}</span> tidak ditemukan.
+                            </div>
+                        </div>
+                    </Card>
+
+                    <Card v-if="view.codeQuery !== '' && ! view.copy && view.copyCandidates.length === 0" :padded="false">
+                        <div class="p-5">
+                            <div class="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                                Eksemplar dengan kode <span class="font-semibold">{{ view.codeQuery }}</span> tidak ditemukan.
+                            </div>
+                        </div>
+                    </Card>
+
+                    <Card v-if="view.memberCandidates.length" title="Beberapa anggota cocok" description="Pilih salah satu untuk melanjutkan.">
+                        <div class="grid gap-2 sm:grid-cols-2">
+                            <button v-for="candidate in view.memberCandidates" :key="candidate.id" type="button"
+                                    class="flex items-center justify-between gap-3 rounded-lg border border-slate-200 px-4 py-3 text-left transition hover:border-brand-300 hover:bg-brand-50/40"
+                                    @click="pickCandidateMember(candidate.username)">
+                                <span class="min-w-0">
+                                    <span class="block truncate text-sm font-medium text-slate-800">{{ candidate.name }}</span>
+                                    <span class="block truncate text-xs text-slate-500">
+                                        {{ candidate.username }}<span v-if="candidate.classroom"> &middot; {{ candidate.classroom.name }}</span>
+                                    </span>
+                                </span>
+                                <Badge variant="info">{{ candidate.role_label }}</Badge>
+                            </button>
+                        </div>
+                    </Card>
+
+                    <Card v-if="view.copyCandidates.length" title="Beberapa eksemplar cocok" description="Pilih eksemplar yang dimaksud.">
+                        <div class="grid gap-2 sm:grid-cols-2">
+                            <button v-for="candidate in view.copyCandidates" :key="candidate.id" type="button"
+                                    class="flex items-center justify-between gap-3 rounded-lg border border-slate-200 px-4 py-3 text-left transition hover:border-brand-300 hover:bg-brand-50/40"
+                                    @click="pickCandidateCopy(candidate.inventory_code)">
+                                <span class="min-w-0">
+                                    <span class="block truncate font-mono text-sm font-semibold text-slate-800">{{ candidate.inventory_code }}</span>
+                                    <span class="block truncate text-xs text-slate-500">{{ candidate.book?.title }}</span>
+                                </span>
+                                <Badge :variant="candidate.status_variant">{{ candidate.status_label }}</Badge>
+                            </button>
+                        </div>
+                    </Card>
+
+                    <!-- Panel anggota -->
+                    <Card v-if="view.member" :padded="false"
+                          :title="`Anggota: ${view.member.name}`"
+                          :description="[view.member.username, view.member.role_label, view.member.classroom?.name].filter(Boolean).join(' · ')">
+                        <div class="grid gap-4 border-b border-slate-200 px-5 py-4 sm:grid-cols-4">
+                            <div>
+                                <p class="text-xs text-slate-500">Pinjaman aktif</p>
+                                <p class="text-lg font-semibold text-slate-900">{{ view.quotas.active }} / {{ view.quotas.max }}</p>
+                            </div>
+                            <div>
+                                <p class="text-xs text-slate-500">Lama pinjam</p>
+                                <p class="text-lg font-semibold text-slate-900">{{ view.quotas.days }} hari</p>
+                            </div>
+                            <div>
+                                <p class="text-xs text-slate-500">Maks. perpanjangan</p>
+                                <p class="text-lg font-semibold text-slate-900">{{ view.quotas.extensions }}&times;</p>
+                            </div>
+                            <div>
+                                <p class="text-xs text-slate-500">Denda belum lunas</p>
+                                <p class="text-lg font-semibold" :class="view.unpaidFine > 0 ? 'text-rose-600' : 'text-slate-900'">
+                                    {{ rupiah(view.unpaidFine) }}
+                                </p>
+                            </div>
+                        </div>
+
+                        <div v-if="view.overdueCount > 0" class="border-b border-slate-200 px-5 py-3">
+                            <div class="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-900">
+                                {{ view.overdueCount }} pinjaman sudah terlambat. Peminjaman baru diblokir sampai diselesaikan.
+                            </div>
+                        </div>
+                        <div v-else-if="view.unpaidFine > 0" class="border-b border-slate-200 px-5 py-3">
+                            <div class="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                                Masih ada denda belum lunas. Peminjaman baru diblokir sampai denda dibayar atau dibebaskan.
+                            </div>
+                        </div>
+
+                        <Empty v-if="view.activeLoans.length === 0" title="Tidak ada pinjaman aktif"
+                               description="Anggota ini dapat meminjam buku baru sesuai kuota." />
+
+                        <div v-else class="overflow-x-auto">
+                            <table class="w-full text-left text-sm">
+                                <thead class="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                                    <tr>
+                                        <th class="px-5 py-3">Eksemplar</th>
+                                        <th class="px-5 py-3">Jatuh tempo</th>
+                                        <th class="px-5 py-3">Status</th>
+                                        <th class="px-5 py-3 text-right">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100">
+                                    <tr v-for="loan in view.activeLoans" :key="loan.id" class="hover:bg-slate-50">
+                                        <td class="px-5 py-3">
+                                            <p class="font-medium text-slate-800">{{ loan.copy?.book?.title }}</p>
+                                            <p class="font-mono text-xs text-slate-500">{{ loan.copy?.inventory_code }}</p>
+                                            <p class="text-xs text-slate-400">{{ loan.code }}</p>
+                                        </td>
+                                        <td class="px-5 py-3 text-slate-600">{{ tanggal(loan.due_at, 'short') }}</td>
+                                        <td class="px-5 py-3">
+                                            <Badge :variant="loan.is_overdue ? 'danger' : 'info'">
+                                                {{ loan.is_overdue ? `Terlambat ${Math.abs(loan.days_remaining)} hari` : `Sisa ${loan.days_remaining} hari` }}
+                                            </Badge>
+                                        </td>
+                                        <td class="px-5 py-3">
+                                            <div class="flex flex-wrap items-center justify-end gap-2">
+                                                <Button variant="ghost" size="sm" @click="extend(loan)">Perpanjang</Button>
+                                                <Button size="sm" @click="codeQ = loan.copy.inventory_code">Proses kembali</Button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="border-t border-slate-200 px-5 py-4">
+                            <p class="mb-2 text-sm font-medium text-slate-700">Pinjamkan buku baru</p>
+                            <form class="flex flex-wrap items-end gap-2" @submit.prevent="borrowFromMember">
+                                <div class="min-w-48 flex-1">
+                                    <input v-model="borrowForm.inventory_code" placeholder="Scan / ketik kode eksemplar"
+                                           aria-label="Kode eksemplar"
+                                           class="block w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-sm uppercase outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30">
+                                </div>
+                                <div class="min-w-40 flex-1">
+                                    <input v-model="borrowForm.notes" placeholder="Catatan (opsional)" aria-label="Catatan"
+                                           class="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30">
+                                </div>
+                                <Button type="submit" :disabled="borrowForm.processing">Pinjamkan</Button>
+                            </form>
+                            <p v-if="borrowForm.errors.inventory_code" class="mt-1 text-sm text-rose-600">{{ borrowForm.errors.inventory_code }}</p>
+                        </div>
+                    </Card>
+
+                    <!-- Panel eksemplar -->
+                    <Card v-if="view.copy" :padded="false"
+                          :title="`Eksemplar: ${view.copy.inventory_code}`"
+                          :description="[view.copy.book?.title, view.copy.book?.category?.code, view.copy.shelf_location ? `rak ${view.copy.shelf_location}` : null].filter(Boolean).join(' · ')">
+                        <div class="flex flex-wrap items-center gap-3 border-b border-slate-200 px-5 py-4">
+                            <Badge :variant="view.copy.status_variant">{{ view.copy.status_label }}</Badge>
+                            <span v-if="view.copy.price" class="text-sm text-slate-500">Harga buku {{ rupiah(view.copy.price) }}</span>
+                            <span v-if="view.copy.condition_note" class="text-sm text-amber-700">{{ view.copy.condition_note }}</span>
+                        </div>
+
+                        <div v-if="view.activeLoan" class="space-y-4 px-5 py-4">
+                            <div class="rounded-lg bg-slate-50 p-4 text-sm">
+                                <p class="font-medium text-slate-800">Sedang dipinjam</p>
+                                <p class="mt-1 text-slate-600">
+                                    {{ view.activeLoan.user?.name }}
+                                    <span v-if="view.activeLoan.user?.classroom"> &middot; {{ view.activeLoan.user.classroom.name }}</span>
+                                    &middot; dipinjam {{ tanggal(view.activeLoan.borrowed_at, 'short') }}
+                                </p>
+                                <p class="mt-1 text-slate-600">
+                                    Jatuh tempo <span class="font-medium">{{ tanggal(view.activeLoan.due_at, 'short') }}</span>
+                                    &middot; perpanjangan {{ view.activeLoan.extensions_count }}&times;
+                                </p>
+                                <p v-if="view.finePreview?.amount > 0" class="mt-2 text-rose-700">
+                                    Terlambat {{ view.finePreview.days }} hari &times; {{ rupiah(view.finePreview.rate) }}
+                                    = <span class="font-semibold">{{ rupiah(view.finePreview.amount) }}</span>
+                                </p>
+                            </div>
+
+                            <form class="space-y-3" @submit.prevent="submitReturn">
+                                <div class="grid gap-3 sm:grid-cols-2">
+                                    <div class="space-y-1.5">
+                                        <label class="flex items-center gap-2 text-sm text-slate-700">
+                                            <input v-model="returnForm.pay_fine" type="checkbox"
+                                                   class="size-4 rounded border-slate-300 text-brand-700 focus:ring-2 focus:ring-brand-500/40">
+                                            Denda dibayar tunai sekarang
+                                        </label>
+                                        <label for="waive_reason" class="block text-xs text-slate-500">atau bebankan denda dengan alasan</label>
+                                        <input id="waive_reason" v-model="returnForm.waive_reason" placeholder="cth. sakit, izin kegiatan sekolah"
+                                               class="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30">
+                                    </div>
+                                    <div>
+                                        <label for="return_notes" class="block text-xs text-slate-500">Catatan kondisi saat kembali</label>
+                                        <input id="return_notes" v-model="returnForm.notes" placeholder="cth. sampul lepas"
+                                               class="mt-1.5 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30">
+                                    </div>
+                                </div>
+
+                                <p v-if="returnForm.errors.waive_reason" class="text-sm text-rose-600">{{ returnForm.errors.waive_reason }}</p>
+
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <Button type="submit" :disabled="returnForm.processing">Catat pengembalian</Button>
+                                    <Button :href="route('loans.show', view.activeLoan.id)" variant="secondary">Detail pinjaman</Button>
+                                </div>
+                            </form>
+
+                            <div class="border-t border-slate-100 pt-3">
+                                <Button variant="ghost" size="sm" class="text-rose-600 hover:bg-rose-50 hover:text-rose-700" @click="markLost">
+                                    Tandai hilang
+                                </Button>
+                            </div>
+                        </div>
+
+                        <div v-else-if="view.copy.status === 'tersedia'" class="space-y-3 px-5 py-4">
+                            <p class="text-sm text-slate-600">Eksemplar tersedia. Masukkan anggota yang akan meminjam.</p>
+
+                            <form class="flex flex-wrap items-end gap-2" @submit.prevent="borrowFromCopy">
+                                <div class="min-w-48 flex-1">
+                                    <input v-model="copyBorrowForm.member" placeholder="Nama / username / NIS anggota" aria-label="Anggota"
+                                           class="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30">
+                                </div>
+                                <div class="min-w-40 flex-1">
+                                    <input v-model="copyBorrowForm.notes" placeholder="Catatan (opsional)" aria-label="Catatan"
+                                           class="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30">
+                                </div>
+                                <Button type="submit" :disabled="copyBorrowForm.processing">Pinjamkan</Button>
+                            </form>
+
+                            <p v-if="copyBorrowForm.errors.member" class="text-sm text-rose-600">{{ copyBorrowForm.errors.member }}</p>
+                        </div>
+
+                        <div v-else class="px-5 py-6">
+                            <div class="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                                Eksemplar berstatus {{ view.copy.status_label }} sehingga tidak dapat dipinjam.
+                                <span v-if="view.copy.condition_note"> Catatan: {{ view.copy.condition_note }}.</span>
+                            </div>
+                        </div>
+                    </Card>
+
+                    <Card v-if="! view.member && ! view.copy && view.memberCandidates.length === 0 && view.copyCandidates.length === 0">
+                        <Empty title="Siap melayani"
+                               description="Scan barcode buku untuk meminjamkan atau mengembalikan, atau ketik nama/NIS anggota. Hasil muncul otomatis." />
+                    </Card>
+                </div>
+            </div>
+        </div>
+    </AppLayout>
+</template>
