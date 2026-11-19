@@ -3,8 +3,11 @@
 use App\Http\Controllers\BookController;
 use App\Http\Controllers\BookCopyController;
 use App\Http\Controllers\CategoryController;
+use App\Http\Controllers\CirculationController;
 use App\Http\Controllers\ClassroomController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\FineController;
+use App\Http\Controllers\LoanController;
 use App\Http\Controllers\MajorController;
 use App\Http\Controllers\MemberController;
 use App\Http\Controllers\ProfileController;
@@ -59,6 +62,19 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
         Route::post('anggota/impor', [MemberController::class, 'import'])->name('members.import');
         Route::patch('anggota/{member}/aktif', [MemberController::class, 'toggleActive'])->name('members.toggle-active');
         Route::post('anggota/{member}/reset-sandi', [MemberController::class, 'resetPassword'])->name('members.reset-password');
+
+        Route::get('sirkulasi', [CirculationController::class, 'index'])->name('circulation.index');
+        Route::post('sirkulasi/pinjam', [CirculationController::class, 'store'])->name('circulation.store');
+        Route::post('sirkulasi/{loan}/kembali', [CirculationController::class, 'returnBook'])->name('circulation.return');
+        Route::post('sirkulasi/{loan}/perpanjang', [CirculationController::class, 'extend'])->name('circulation.extend');
+        Route::post('sirkulasi/{loan}/hilang', [CirculationController::class, 'markLost'])->name('circulation.lost');
+
+        Route::get('pinjaman', [LoanController::class, 'index'])->name('loans.index');
+        Route::get('pinjaman/{loan}', [LoanController::class, 'show'])->name('loans.show');
+
+        Route::get('denda', [FineController::class, 'index'])->name('fines.index');
+        Route::post('denda/{fine}/bayar', [FineController::class, 'pay'])->name('fines.pay');
+        Route::post('denda/{fine}/bebaskan', [FineController::class, 'waive'])->name('fines.waive');
     });
 
     Route::middleware('role:admin')->group(function () {

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\Role;
 use App\Models\Book;
 use App\Models\BookCopy;
+use App\Models\Loan;
 use App\Models\User;
 use Illuminate\View\View;
 
@@ -36,10 +37,10 @@ class DashboardController extends Controller
             ],
             [
                 'label' => 'Sedang dipinjam',
-                'value' => null,
+                'value' => Loan::query()->active()->count(),
                 'icon' => 'swap',
-                'hint' => 'Modul M2',
-                'href' => null,
+                'hint' => Loan::query()->overdue()->count().' terlambat',
+                'href' => route('loans.index'),
             ],
         ];
 

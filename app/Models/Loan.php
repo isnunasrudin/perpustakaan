@@ -1,0 +1,105 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\FineType;
+use App\Enums\LoanStatus;
+use Database\Factories\LoanFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+#[Fillable([
+    'code', 'book_copy_id', 'user_id', 'borrowed_at', 'due_at', 'returned_at',
+    'extensions_count', 'status', 'borrowed_by', 'returned_to', 'notes',
+])]
+class Loan extends Model
+{
+    /** @use HasFactory<LoanFactory> */
+    use HasFactory;
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'borrowed_at' => 'datetime',
+            'due_at' => 'datetime',
+            'returned_at' => 'datetime',
+            'extensions_count' => 'integer',
+            'status' => LoanStatus::class,
+        ];
+    }
+
+    public function copy(): BelongsTo
+    {
+        return $this->belongsTo(BookCopy::class, 'book_copy_id');
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function borrowedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'borrowed_by');
+    }
+
+    public function returnedTo(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'returned_to');
+    }
+
+    public function extensions(): HasMany
+    {
+        return $this->hasMany(LoanExtension::class);
+    }
+
+    public function fines(): HasMany
+    {
+        return $this->hasMany(Fine::class);
+    }
+
+    public function scopeActive(Builder $query): Builder
+    {
+        return $query->where('status', LoanStatus::Dipinjam->value);
+    }
+
+    /**
+     * Pinjaman aktif yang sudah melewati tanggal jatuh tempo (dihitung per hari).
+     */
+    public function scopeOverdue(Builder $query): Builder
+    {
+        return $query->active()->where('due_at', '<', now()->startOfDay());
+    }
+
+    public function isActive(): bool
+    {
+        return $this->status === LoanStatus::Dipinjam;
+    }
+
+    public function isOverdue(): bool
+    {
+        return $this->isActive() && $this->due_at->lt(now()->startOfDay());
+    }
+
+    /**
+     * Sisa hari menuju jatuh tempo; negatif berarti sudah terlambat.
+     */
+    public function daysRemaining(): int
+    {
+        return (int) now()->startOfDay()->diffInDays($this->due_at->copy()->startOfDay(), false);
+    }
+
+    public function fineOutstanding(): int
+    {
+        return (int) $this->fines
+            ->filter(fn (Fine $fine): bool => $fine->type === FineType::Terlambat)
+            ->sum(fn (Fine $fine): int => $fine->outstanding());
+    }
+}

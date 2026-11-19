@@ -293,15 +293,31 @@ Token warna & tipografi didefinisikan di `resources/css/app.css` blok `@theme`.
 >   bisa membuka Dashboard dan Profil.
 > - Log aktivitas sudah tercatat tetapi halaman `/log-aktivitas` baru dibuat di M5.
 
-### M2 — Sirkulasi (3–4 hari) ← inti sistem
-- [ ] `CirculationService`: pinjam, kembali, perpanjang (semua dalam `DB::transaction`)
-- [ ] Validasi aturan §5 memakai `settings` (bukan hardcode)
-- [ ] `FineCalculator`: hitung denda berjalan & saat pengembalian
-- [ ] Halaman meja sirkulasi: scan/ketik `inventory_code` atau NIS → daftar pinjaman aktif anggota
-- [ ] Halaman pengembalian: hitung denda otomatis, opsi bayar/bebaskan dengan alasan
-- [ ] Halaman pinjaman & denda dengan filter, penanda terlambat (warna), aksi massal
-- [ ] State eksemplar berubah otomatis: `tersedia` ⇄ `dipinjam` ⇄ `hilang`
-- **Selesai bila:** simulasi 10 transaksi (termasuk terlambat, perpanjang, hilang, kembar kode) benar semua.
+### M2 — Sirkulasi (3–4 hari) ← inti sistem — ✅ SELESAI
+- [x] `CirculationService`: pinjam, kembali, perpanjang, tandai hilang (semua dalam `DB::transaction` + `lockForUpdate`)
+- [x] Validasi aturan §5 memakai `settings` (bukan hardcode)
+- [x] `FineCalculator`: denda berjalan & saat pengembalian, dibatasi % harga buku
+- [x] `loans`, `loan_extensions`, `fines`; enum `LoanStatus`, `FineType`
+- [x] Meja sirkulasi: cari anggota (nama/username/NIS) & scan kode eksemplar
+- [x] Panel anggota: kuota, denda belum lunas, pinjaman aktif, perpanjangan, peminjaman baru
+- [x] Panel eksemplar: status, peminjaman, pengembalian dengan opsi bayar/bebaskan denda, tandai hilang
+- [x] Halaman pinjaman (filter status + ringkasan) & detail (riwayat perpanjangan, denda)
+- [x] Halaman denda: filter jenis/status, pembayaran penuh atau sebagian, pembebasan dengan alasan
+- [x] State eksemplar otomatis: `tersedia` ⇄ `dipinjam` → `hilang`
+- [x] Dashboard: kartu “Sedang dipinjam” memakai angka nyata + jumlah terlambat
+- **Verifikasi (HTTP end-to-end):** pinjam → eksemplar `dipinjam`, jatuh tempo +7 hari; pinjam eksemplar
+  ganda ditolak; perpanjangan +7 hari lalu ditolak pada batas 1×; kembali terlambat 4 hari →
+  denda Rp2.000 (4 × Rp500) belum dibayar; denda belum lunas memblokir pinjaman; setelah dibayar
+  pinjaman berikutnya berhasil; pinjaman ke-4 ditolak “(3/3 eksemplar)”; pinjaman terlambat memblokir
+  pinjaman baru; tandai hilang → eksemplar `hilang` + denda Rp50.000 (harga buku); semua halaman `200`.
+
+> **Catatan implementasi M2**
+> - `fine.per_day_*` dipakai per peran (`siswa`/`guru`); admin mengikuti tarif guru saat meminjam sendiri.
+> - Denda dihitung per tanggal (kembali pada hari jatuh tempo = 0 hari).
+> - Pembayaran denda mendukung nominal sebagian; status “Lunas” otomatis saat sisa 0.
+> - Perpanjangan ditolak bila sudah terlambat atau kuota perpanjangan habis; riwayatnya tersimpan di `loan_extensions`.
+> - Belum ada notifikasi/WA dan belum ada pembatalan pinjaman (mis. salah scan langsung batal) —
+>   koreksi dilakukan lewat pengembalian atau admin.
 
 ### M3 — Dashboard & Laporan (2 hari)
 - [ ] Dashboard: total judul/eksemplar/anggota, pinjam hari ini, kembali hari ini, terlambat, denda belum lunas

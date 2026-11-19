@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\BookSource;
 use App\Enums\CopyStatus;
+use App\Enums\LoanStatus;
 use App\Models\Concerns\LogsActivity;
 use Database\Factories\BookCopyFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -11,6 +12,8 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 #[Fillable([
@@ -38,6 +41,16 @@ class BookCopy extends Model
     public function book(): BelongsTo
     {
         return $this->belongsTo(Book::class);
+    }
+
+    public function loans(): HasMany
+    {
+        return $this->hasMany(Loan::class);
+    }
+
+    public function activeLoan(): HasOne
+    {
+        return $this->hasOne(Loan::class)->where('status', LoanStatus::Dipinjam->value);
     }
 
     public function scopeAvailable(Builder $query): Builder

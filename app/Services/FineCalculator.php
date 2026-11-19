@@ -1,0 +1,95 @@
+<?php
+
+namespace App\Services;
+
+use App\Enums\Role;
+use App\Models\Loan;
+use App\Models\User;
+use Carbon\CarbonInterface;
+
+class FineCalculator
+{
+    /**
+     * Tarif denda harian sesuai peran anggota.
+     */
+    public function rateFor(User $member): int
+    {
+        $key = $this->roleKey($member) === 'guru' ? 'fine.per_day_guru' : 'fine.per_day_siswa';
+
+        return (int) setting($key, 0);
+    }
+
+    /**
+     * Jumlah hari keterlambatan. Dihitung per tanggal: kembali pada hari jatuh
+     * tempo tidak dikenakan denda, kembali sehari setelahnya = 1 hari.
+     */
+    public function lateDays(Loan $loan, ?CarbonInterface $until = null): int
+    {
+        $end = $until ?? $loan->returned_at ?? now();
+
+        if ($end->lessThanOrEqualTo($loan->due_at)) {
+            return 0;
+        }
+
+        return (int) $loan->due_at->copy()->startOfDay()->diffInDays($end->copy()->startOfDay());
+    }
+
+    /**
+     * Denda keterlambatan setelah dibatasi persentase harga buku.
+     */
+    public function lateAmount(Loan $loan, ?CarbonInterface $until = null): int
+    {
+        $days = $this->lateDays($loan, $until);
+
+        if ($days === 0) {
+            return 0;
+        }
+
+        $member = $loan->user;
+
+        if ($member === null) {
+            return 0;
+        }
+
+        return $this->capFor($loan, $days * $this->rateFor($member));
+    }
+
+    /**
+     * Batasi nominal denda dengan persentase harga eksemplar.
+     */
+    public function capFor(Loan $loan, int $amount): int
+    {
+        $price = (int) ($loan->copy?->price ?? 0);
+
+        if ($price <= 0) {
+            return $amount;
+        }
+
+        $percent = (int) setting('fine.max_percent_of_price', 100);
+
+        if ($percent <= 0) {
+            return $amount;
+        }
+
+        return min($amount, (int) floor($price * $percent / 100));
+    }
+
+    /**
+     * Ringkasan perhitungan untuk ditampilkan di UI.
+     *
+     * @return array{days: int, rate: int, amount: int}
+     */
+    public function summary(Loan $loan, ?CarbonInterface $until = null): array
+    {
+        return [
+            'days' => $this->lateDays($loan, $until),
+            'rate' => $loan->user ? $this->rateFor($loan->user) : 0,
+            'amount' => $this->lateAmount($loan, $until),
+        ];
+    }
+
+    private function roleKey(User $member): string
+    {
+        return $member->role === Role::Guru ? 'guru' : 'siswa';
+    }
+}
