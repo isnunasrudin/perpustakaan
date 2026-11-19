@@ -113,7 +113,7 @@ master data penting memakai `SoftDeletes`, uang bertipe `unsignedInteger` (rupia
 
 ### 4.3 Katalog
 - **`books`** (bibliografi/judul) — `title`, `author`, `publisher`, **`publish_place`** (tempat terbit),
-  `published_year`, `isbn` (nullable), `category_id`, `ddc_code` (nullable),
+  `published_year`, `isbn` (nullable), `category_id` (dilabeli **Kategori / GMD** di UI), `ddc_code` (nullable),
   **`call_number`** (no. panggil, otomatis), `language`, `pages`, **`collation`** (kolasi),
   `synopsis`, `cover_path`, `edition`, `series`, `created_by`.
   **No. panggil** dibuat otomatis saat simpan: `{DDC atau kode kategori} {3 huruf pengarang} {huruf awal judul}`

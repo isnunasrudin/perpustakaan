@@ -150,7 +150,7 @@ return [
         'publisher' => 'penerbit',
         'published_year' => 'tahun terbit',
         'isbn' => 'ISBN',
-        'category_id' => 'kategori',
+        'category_id' => 'kategori / GMD',
         'ddc_code' => 'kode DDC',
         'inventory_code' => 'kode inventaris',
         'shelf_location' => 'lokasi rak',

@@ -90,14 +90,14 @@ function submit() {
                     </div>
 
                     <div class="grid gap-4 sm:grid-cols-2">
-                        <Select v-model="form.category_id" name="category_id" label="Kategori" :error="form.errors.category_id" required>
-                            <option value="">— pilih kategori —</option>
+                        <Select v-model="form.category_id" name="category_id" label="Kategori / GMD" :error="form.errors.category_id" required>
+                            <option value="">— pilih kategori / GMD —</option>
                             <option v-for="category in categories" :key="category.id" :value="category.id">
                                 {{ category.code }} — {{ category.name }}
                             </option>
                         </Select>
                         <Input v-model="form.ddc_code" name="ddc_code" label="Kode DDC" :error="form.errors.ddc_code" maxlength="20"
-                               placeholder="cth. 005.133" hint="Opsional, bila berbeda dari kode kategori." />
+                               placeholder="cth. 005.133" hint="Opsional, bila berbeda dari kode kategori / GMD." />
                     </div>
 
                     <div class="grid gap-4 sm:grid-cols-2">
@@ -112,7 +112,7 @@ function submit() {
                                 {{ callNumberPreview || '—' }}
                             </div>
                             <p class="text-xs text-slate-500">
-                                Pratinjau langsung: DDC/kategori + 3 huruf pengarang + huruf awal judul.
+                                Pratinjau langsung: DDC/(kategori/GMD) + 3 huruf pengarang + huruf awal judul.
                             </p>
                         </div>
                         <Input v-model="form.edition" name="edition" label="Edisi" :error="form.errors.edition" maxlength="50" />

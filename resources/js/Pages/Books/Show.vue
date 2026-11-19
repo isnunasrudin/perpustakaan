@@ -43,7 +43,7 @@ function destroy() {
 
                     <dl class="grid flex-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
                         <div>
-                            <dt class="text-slate-500">Kategori</dt>
+                            <dt class="text-slate-500">Kategori / GMD</dt>
                             <dd class="font-medium text-slate-800">{{ book.category?.code }} — {{ book.category?.name }}</dd>
                         </div>
                         <div>

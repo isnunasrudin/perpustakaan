@@ -43,8 +43,8 @@ function applyFilter() {
             <template #actions>
                 <form class="flex flex-wrap items-center gap-2" @submit.prevent="applyFilter">
                     <Input v-model="filters.q" placeholder="Judul, pengarang, ISBN…" aria-label="Cari buku" class="w-52" />
-                    <Select v-model="filters.category_id" aria-label="Kategori" class="w-36">
-                        <option value="">Semua kategori</option>
+                    <Select v-model="filters.category_id" aria-label="Kategori / GMD" class="w-40">
+                        <option value="">Semua kategori / GMD</option>
                         <option v-for="category in categories" :key="category.id" :value="category.id">{{ category.code }}</option>
                     </Select>
                     <Select v-model="filters.availability" aria-label="Ketersediaan" class="w-48">
@@ -65,7 +65,7 @@ function applyFilter() {
                     <thead class="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
                         <tr>
                             <th class="px-5 py-3">Buku</th>
-                            <th class="px-5 py-3">Kategori</th>
+                            <th class="px-5 py-3">Kategori / GMD</th>
                             <th class="px-5 py-3">Eksemplar</th>
                             <th class="px-5 py-3">Tersedia</th>
                             <th class="px-5 py-3 text-right">Aksi</th>
