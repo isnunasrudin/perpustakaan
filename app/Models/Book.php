@@ -11,11 +11,12 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 #[Fillable([
-    'slims_biblio_id', 'title', 'author', 'publisher', 'publish_place', 'published_year', 'isbn', 'category_id', 'gmd',
+    'slims_biblio_id', 'title', 'author', 'publish_place', 'published_year', 'isbn', 'category_id', 'gmd',
     'ddc_code', 'call_number', 'language', 'pages', 'preliminary_pages', 'illustration', 'size_cm',
     'accompanying', 'synopsis', 'cover_path', 'edition', 'series', 'created_by',
 ])]
@@ -27,7 +28,7 @@ class Book extends Model
     /**
      * @var array<int, string>
      */
-    protected $appends = ['cover_url', 'gmd_label', 'collation'];
+    protected $appends = ['cover_url', 'gmd_label', 'collation', 'publisher_names'];
 
     /**
      * Pilihan ilustrasi untuk kolasi (nilai = tampilan).
@@ -87,6 +88,11 @@ class Book extends Model
         return $this->belongsTo(Category::class);
     }
 
+    public function publishers(): BelongsToMany
+    {
+        return $this->belongsToMany(Publisher::class, 'book_publisher');
+    }
+
     public function copies(): HasMany
     {
         return $this->hasMany(BookCopy::class);
@@ -117,6 +123,15 @@ class Book extends Model
     public function getCoverUrlAttribute(): ?string
     {
         return $this->coverUrl();
+    }
+
+    public function getPublisherNamesAttribute(): string
+    {
+        $publishers = $this->relationLoaded('publishers')
+            ? $this->publishers
+            : $this->publishers()->orderBy('name')->get();
+
+        return $publishers->pluck('name')->implode(', ');
     }
 
     public function getGmdLabelAttribute(): string

@@ -6,6 +6,7 @@ use App\Enums\CopyStatus;
 use App\Enums\Gmd;
 use App\Models\Book;
 use App\Models\Category;
+use App\Models\Publisher;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -21,7 +22,7 @@ class BookController extends Controller
         $availability = (string) $request->query('availability', '');
 
         $books = Book::query()
-            ->with('category')
+            ->with(['category', 'publishers'])
             ->withCount([
                 'copies',
                 'copies as available_copies_count' => fn ($query) => $query->where('status', CopyStatus::Tersedia->value),
@@ -50,6 +51,7 @@ class BookController extends Controller
             'categories' => Category::query()->orderBy('code')->get(['id', 'code', 'name']),
             'gmds' => Gmd::options(),
             'illustrations' => Book::ILLUSTRATIONS,
+            'publisherOptions' => $this->publisherOptions(),
         ]);
     }
 
@@ -62,7 +64,11 @@ class BookController extends Controller
             $data['cover_path'] = $request->file('cover')->store('covers', 'public');
         }
 
+        $publishers = $this->publisherNames($data);
+        unset($data['publishers']);
+
         $book = Book::query()->create($data);
+        $this->syncPublishers($book, $publishers);
 
         return redirect()->route('books.show', $book)
             ->with('status', 'Buku "'.$book->title.'" berhasil ditambahkan. Silakan tambahkan eksemplar fisiknya.');
@@ -70,7 +76,12 @@ class BookController extends Controller
 
     public function show(Book $book): Response
     {
-        $book->load(['category', 'creator', 'copies' => fn ($query) => $query->orderBy('inventory_code')]);
+        $book->load([
+            'category',
+            'publishers',
+            'creator',
+            'copies' => fn ($query) => $query->orderBy('inventory_code'),
+        ]);
         $book->loadCount([
             'copies',
             'copies as available_copies_count' => fn ($query) => $query->where('status', CopyStatus::Tersedia->value),
@@ -82,10 +93,11 @@ class BookController extends Controller
     public function edit(Book $book): Response
     {
         return Inertia::render('Books/Form', [
-            'book' => $book,
+            'book' => $book->load('publishers'),
             'categories' => Category::query()->orderBy('code')->get(['id', 'code', 'name']),
             'gmds' => Gmd::options(),
             'illustrations' => Book::ILLUSTRATIONS,
+            'publisherOptions' => $this->publisherOptions(),
         ]);
     }
 
@@ -101,7 +113,11 @@ class BookController extends Controller
             $data['cover_path'] = $request->file('cover')->store('covers', 'public');
         }
 
+        $publishers = $this->publisherNames($data);
+        unset($data['publishers']);
+
         $book->update($data);
+        $this->syncPublishers($book, $publishers);
 
         return redirect()->route('books.show', $book)
             ->with('status', 'Buku "'.$book->title.'" berhasil diperbarui.');
@@ -122,6 +138,39 @@ class BookController extends Controller
     }
 
     /**
+     * @return array<int, string>
+     */
+    private function publisherOptions(): array
+    {
+        return Publisher::query()->orderBy('name')->pluck('name')->all();
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<int, string>
+     */
+    private function publisherNames(array $data): array
+    {
+        return collect($data['publishers'] ?? [])
+            ->map(fn ($name): string => trim((string) $name))
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @param  array<int, string>  $names
+     */
+    private function syncPublishers(Book $book, array $names): void
+    {
+        $ids = collect($names)
+            ->map(fn (string $name): int => Publisher::query()->firstOrCreate(['name' => $name])->id);
+
+        $book->publishers()->sync($ids->all());
+    }
+
+    /**
      * @return array<string, mixed>
      */
     private function validated(Request $request, ?Book $book = null): array
@@ -129,7 +178,8 @@ class BookController extends Controller
         return $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'author' => ['nullable', 'string', 'max:255'],
-            'publisher' => ['nullable', 'string', 'max:255'],
+            'publishers' => ['nullable', 'array', 'max:10'],
+            'publishers.*' => ['string', 'max:255', 'distinct'],
             'publish_place' => ['nullable', 'string', 'max:100'],
             'preliminary_pages' => ['nullable', 'string', 'max:20'],
             'illustration' => ['nullable', 'in:'.implode(',', Book::ILLUSTRATIONS)],

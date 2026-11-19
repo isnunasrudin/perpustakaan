@@ -16,15 +16,34 @@ const props = defineProps({
     categories: { type: Array, default: () => [] },
     gmds: { type: Array, default: () => [] },
     illustrations: { type: Array, default: () => [] },
+    publisherOptions: { type: Array, default: () => [] },
 });
 
 const editing = Boolean(props.book);
 const preview = ref(props.book?.cover_url ?? null);
+const publisherDraft = ref('');
+
+function addPublisher() {
+    const name = publisherDraft.value.trim();
+
+    if (name === '' || form.publishers.includes(name)) {
+        publisherDraft.value = '';
+
+        return;
+    }
+
+    form.publishers.push(name);
+    publisherDraft.value = '';
+}
+
+function removePublisher(index) {
+    form.publishers.splice(index, 1);
+}
 
 const form = useForm({
     title: props.book?.title ?? '',
     author: props.book?.author ?? '',
-    publisher: props.book?.publisher ?? '',
+    publishers: props.book?.publishers?.map((publisher) => publisher.name) ?? [],
     publish_place: props.book?.publish_place ?? '',
     published_year: props.book?.published_year ?? '',
     isbn: props.book?.isbn ?? '',
@@ -105,7 +124,28 @@ function submit() {
 
                     <div class="grid gap-4 sm:grid-cols-2">
                         <Input v-model="form.author" name="author" label="Pengarang" :error="form.errors.author" maxlength="255" />
-                        <Input v-model="form.publisher" name="publisher" label="Penerbit" :error="form.errors.publisher" maxlength="255" />
+                        <div class="space-y-1.5">
+                            <label class="block text-sm font-medium text-slate-700">Penerbit</label>
+                            <div class="flex flex-wrap items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2 py-2 shadow-sm focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-500/30">
+                                <span v-for="(publisher, index) in form.publishers" :key="publisher"
+                                      class="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-800 ring-1 ring-brand-200">
+                                    {{ publisher }}
+                                    <button type="button" class="text-brand-500 hover:text-brand-800"
+                                            :aria-label="`Hapus ${publisher}`" @click="removePublisher(index)">&#10005;</button>
+                                </span>
+
+                                <input v-model="publisherDraft" list="publisher-options" type="text"
+                                       placeholder="Ketik/pilih lalu Enter…"
+                                       class="min-w-40 flex-1 border-0 bg-transparent p-0 text-sm outline-none placeholder:text-slate-400"
+                                       @keydown.enter.prevent="addPublisher">
+
+                                <datalist id="publisher-options">
+                                    <option v-for="publisher in publisherOptions" :key="publisher" :value="publisher"></option>
+                                </datalist>
+                            </div>
+                            <p class="text-xs text-slate-500">Bisa lebih dari satu penerbit — pilih dari daftar atau ketik nama baru lalu Enter.</p>
+                            <p v-if="form.errors.publishers" class="text-sm text-rose-600">{{ form.errors.publishers }}</p>
+                        </div>
                         <Input v-model="form.publish_place" name="publish_place" label="Tempat terbit"
                                :error="form.errors.publish_place" maxlength="100" placeholder="cth. Jakarta" />
                         <Input v-model="form.published_year" name="published_year" type="number" label="Tahun terbit" :error="form.errors.published_year"

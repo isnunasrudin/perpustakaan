@@ -12,6 +12,7 @@ use App\Models\Category;
 use App\Models\Classroom;
 use App\Models\Loan;
 use App\Models\Major;
+use App\Models\Publisher;
 use App\Models\User;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Carbon;
@@ -160,12 +161,55 @@ class SlimsImporter
      */
     private function flushBooks(array $rows): void
     {
+        $publishers = [];
+
+        foreach ($rows as $index => $row) {
+            $name = $row['_publisher_name'] ?? null;
+            unset($rows[$index]['_publisher_name']);
+
+            if (filled($name)) {
+                $publishers[$row['slims_biblio_id']] = $name;
+            }
+        }
+
         Book::$generateCallNumber = false;
 
         try {
             Book::query()->insert($rows);
         } finally {
             Book::$generateCallNumber = true;
+        }
+
+        if ($publishers === []) {
+            return;
+        }
+
+        $ids = Book::query()
+            ->whereIn('slims_biblio_id', array_keys($publishers))
+            ->pluck('id', 'slims_biblio_id');
+
+        $pivot = [];
+        $now = now();
+
+        foreach ($publishers as $biblioId => $name) {
+            $bookId = $ids[$biblioId] ?? null;
+
+            if ($bookId === null) {
+                continue;
+            }
+
+            $publisherId = Publisher::query()->firstOrCreate(['name' => $name])->id;
+
+            $pivot[] = [
+                'book_id' => $bookId,
+                'publisher_id' => $publisherId,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ];
+        }
+
+        if ($pivot !== []) {
+            DB::table('book_publisher')->insertOrIgnore($pivot);
         }
     }
 
@@ -189,7 +233,7 @@ class SlimsImporter
             'slims_biblio_id' => $row->biblio_id,
             'title' => Str::limit(trim((string) $row->title), 255, ''),
             'author' => Str::limit($authors[$row->biblio_id] ?? '', 255, ''),
-            'publisher' => Str::limit((string) ($row->publisher_name ?? ''), 255, ''),
+            '_publisher_name' => Str::limit(trim((string) ($row->publisher_name ?? '')), 255, ''),
             'publish_place' => Str::limit((string) ($row->place_name ?? ''), 100, ''),
             'published_year' => $this->year($row->publish_year),
             'isbn' => Str::limit(trim((string) $row->isbn_issn), 30, ''),
