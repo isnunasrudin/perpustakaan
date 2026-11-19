@@ -27,14 +27,17 @@
     @endif
 
     <div class="space-y-5">
-        <div x-data="{ open: false }" class="rounded-xl border border-slate-200 bg-white shadow-sm">
-            <button type="button" @click="open = ! open"
+        <div data-vue="collapse" class="rounded-xl border border-slate-200 bg-white shadow-sm">
+            <button type="button" v-on:click="open = ! open"
+                    v-bind:aria-expanded="open ? 'true' : 'false'"
                     class="flex w-full items-center justify-between gap-3 px-5 py-4 text-left">
                 <span class="text-sm font-semibold text-slate-800">Impor anggota dari CSV</span>
-                <x-ui.icon name="chevron-down" class="size-4 text-slate-400" x-bind:class="open ? 'rotate-180' : ''" />
+                <span v-bind:class="open ? 'rotate-180' : ''" class="transition-transform">
+                    <x-ui.icon name="chevron-down" class="size-4 text-slate-400" />
+                </span>
             </button>
 
-            <div x-show="open" x-cloak class="border-t border-slate-200 px-5 py-4">
+            <div v-show="open" v-cloak class="border-t border-slate-200 px-5 py-4">
                 <p class="text-sm text-slate-600">
                     Baris pertama harus berisi nama kolom. Kolom yang dikenali:
                     <code class="rounded bg-slate-100 px-1 py-0.5 text-xs">nama, username, nis_nip, role, kelas, jurusan, telepon, email</code>.
@@ -131,13 +134,14 @@
                                         </x-ui.badge>
                                     </td>
                                     <td class="px-5 py-3">
-                                        <div x-data="{ open: false }" class="relative flex justify-end">
-                                            <button type="button" @click="open = ! open" @click.outside="open = false"
+                                        <div data-vue="dropdown" class="relative flex justify-end">
+                                            <button type="button" ref="toggle" v-on:click="toggle()"
+                                                    v-bind:aria-expanded="open ? 'true' : 'false'"
                                                     class="rounded-lg px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-100">
                                                 Tindakan
                                             </button>
 
-                                            <div x-show="open" x-cloak x-transition
+                                            <div ref="menu" v-show="open" v-cloak
                                                  class="absolute right-0 top-full z-20 mt-1 w-48 overflow-hidden rounded-lg border border-slate-200 bg-white text-left shadow-lg">
                                                 <a href="{{ route('members.edit', $member) }}"
                                                    class="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">Ubah data</a>

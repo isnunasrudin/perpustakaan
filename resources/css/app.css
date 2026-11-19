@@ -28,6 +28,6 @@
     --color-brand-950: oklch(28.2% 0.091 267.935);
 }
 
-[x-cloak] {
+[v-cloak] {
     display: none !important;
 }

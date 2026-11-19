@@ -6,7 +6,8 @@
 
 <form method="POST"
       action="{{ $member->exists ? route('members.update', $member) : route('members.store') }}"
-      x-data="{ role: '{{ $currentRole }}' }"
+      data-vue="member-form"
+      data-role="{{ $currentRole }}"
       class="grid gap-6 lg:grid-cols-3">
     @csrf
     @if ($member->exists)
@@ -29,13 +30,13 @@
                     hint="Opsional." />
 
         <div class="grid gap-4 sm:grid-cols-2">
-            <x-ui.select name="role" label="Peran" required x-model="role">
+            <x-ui.select name="role" label="Peran" required v-model="selectedRole">
                 @foreach ($roles as $role)
                     <option value="{{ $role->value }}" @selected($currentRole === $role->value)>{{ $role->label() }}</option>
                 @endforeach
             </x-ui.select>
 
-            <div x-show="role === 'siswa'" x-cloak>
+            <div v-show="selectedRole === 'siswa'" v-cloak>
                 <x-ui.select name="class_id" label="Kelas">
                     <option value="">— pilih kelas —</option>
                     @foreach ($classrooms as $classroom)
@@ -46,7 +47,7 @@
                 </x-ui.select>
             </div>
 
-            <div x-show="role === 'guru'" x-cloak>
+            <div v-show="selectedRole === 'guru'" v-cloak>
                 <x-ui.select name="major_id" label="Jurusan / unit kerja">
                     <option value="">— tidak ditentukan —</option>
                     @foreach ($majors as $major)

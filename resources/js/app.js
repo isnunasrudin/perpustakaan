@@ -1,10 +1,16 @@
-import Alpine from 'alpinejs';
 import Chart from 'chart.js/auto';
-import circulationLookup from './circulation';
+import { initCirculation } from './vue/circulation';
+import { initWidgets } from './vue/widgets';
 
-window.Alpine = Alpine;
 window.Chart = Chart;
 
-Alpine.data('circulationLookup', circulationLookup);
+function boot() {
+    initWidgets();
+    initCirculation();
+}
 
-Alpine.start();
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+} else {
+    boot();
+}

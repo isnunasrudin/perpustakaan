@@ -1,7 +1,7 @@
 # Plan: SIP-Perpus — Sistem Manajemen Perpustakaan SMKN 1 Pogalan
 
-> Status dokumen: draft rencana (belum ada implementasi).
-> Basis kode saat ini: skeleton Laravel 13.43.0 + Blade + Tailwind CSS 4 + SQLite.
+> Status dokumen: rencana berjalan — M0, M1, dan M2 selesai; frontend memakai Vue 3.
+> Basis kode saat ini: Laravel 13.43.0 + Blade + Tailwind CSS 4 + Vue 3 + SQLite.
 
 ---
 
@@ -25,8 +25,11 @@ petugas piket, dan (opsional) siswa/guru, dengan target:
 | Aspek | Keputusan | Alasan |
 |---|---|---|
 | Framework | Laravel 13 (sudah ada) | Skeleton sudah siap |
-| Tampilan | **Blade + Tailwind CSS 4** (sudah ada) | Sesuai permintaan; tanpa framework UI berat |
-| Interaktivitas | **Alpine.js** (via npm) | Modal, dropdown, tab, scan — cukup, tanpa SPA |
+| Tampilan | **Blade + Tailwind CSS 4** | Halaman & form tetap dirender server; ringan di hosting sekolah |
+| Interaktivitas | **Vue 3** (vue 3.5, via npm) | Menggantikan Alpine.js atas permintaan; satu ekosistem dengan Chart.js, siap berkembang |
+| Pola integrasi Vue | **"Vue island" di atas Blade** — elemen `data-vue="..."` jadi titik mount, markup Blade dipakai sebagai template (in-DOM), delimiter diganti `<% %>` agar tidak bentrok | Tidak perlu menulis ulang halaman/form; validasi, CSRF, dan otorisasi tetap di server |
+| Compiler Vue | Alias `vue → vue/dist/vue.esm-bundler.js` di `vite.config.js` | Wajib untuk in-DOM template (runtime + compiler) |
+| State bersama | `resources/js/vue/shell.js` (`reactive`) | Sidebar & overlay berada di subtree DOM berbeda |
 | Grafik | **Chart.js** (via npm) | Dashboard statistik |
 | Build | Vite 8 (sudah ada) | Sudah terkonfigurasi |
 | Auth | **Manual minimal** (login/logout, tanpa registrasi publik) | Lebih sedikit bagian yang tidak terpakai; siswa/staf dibuat oleh admin. Alternatif: Breeze (berat + membawa test) |
@@ -218,7 +221,12 @@ app/
   Exports/          (fase 2, bila perlu xlsx)
 resources/
   css/app.css       → @theme: warna brand, radius, shadow
-  js/app.js         → Alpine + Chart.js + init scan
+  js/app.js         → bootstrap: mount semua widget Vue + Chart.js
+  js/vue/
+    mount.js        → helper `mountAll()` (satu instance Vue per elemen data-vue)
+    shell.js        → state sidebar (shared reactive)
+    widgets.js      → sidebar, topbar, alert, collapse, dropdown, form anggota
+    circulation.js  → meja sirkulasi: live lookup (debounce + Enter)
   views/
     layouts/        app.blade.php, auth.blade.php, catalog.blade.php, print.blade.php
     components/
@@ -242,7 +250,7 @@ Token warna & tipografi didefinisikan di `resources/css/app.css` blok `@theme`.
 ### M0 — Fondasi (½ hari) — ✅ SELESAI
 - [x] `git init` + commit awal skeleton
 - [x] `composer require laravel/boost --dev` + `php artisan boost:install --guidelines` (guideline proyek aktif di `AGENTS.md`)
-- [x] `npm install` + Alpine.js, Chart.js, html5-qrcode; `npm run build` sukses
+- [x] `npm install` + Vue 3, Chart.js, html5-qrcode; `npm run build` sukses
 - [x] Konfigurasi `.env` & `.env.example`: `APP_NAME`, `APP_LOCALE=id`,
       `APP_FAKER_LOCALE=id_ID`, `APP_TIMEZONE=Asia/Jakarta`
 - [x] Terjemahan Indonesia: `lang/id/{validation,auth,passwords,pagination}.php`
@@ -426,9 +434,12 @@ Dijalankan setiap akhir milestone, dicatat di `docs/qa-<milestone>.md`:
 - [ ] PDF kop sekolah rapi, CSV terbuka benar di Excel
 - [ ] Barcode hasil cetak terbaca scanner dan mencari data yang tepat
 
-**UI**
+**UI & frontend (Vue)**
 - [ ] Tampil benar di 360px, 768px, 1440px
 - [ ] Tidak ada teks Inggris tersisa, tidak ada error 500 di log
+- [ ] Tidak ada atribut `v-cloak` / `v-model` / `v-on:` / `v-bind:` tersisa di DOM (tanda widget gagal mount)
+- [ ] Tidak ada error di konsol browser saat halaman dimuat
+- [ ] Sidebar, dropdown, alert, panel impor, dan pencarian sirkulasi berfungsi setelah `npm run build`
 
 ---
 

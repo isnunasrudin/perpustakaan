@@ -98,13 +98,14 @@
                                             {{ formatTanggal($fine->paid_at, 'short') }}
                                         </p>
                                     @else
-                                        <div x-data="{ open: false }" class="relative flex justify-end">
-                                            <button type="button" @click="open = ! open" @click.outside="open = false"
+                                        <div data-vue="dropdown" class="relative flex justify-end">
+                                            <button type="button" ref="toggle" v-on:click="toggle()"
+                                                    v-bind:aria-expanded="open ? 'true' : 'false'"
                                                     class="rounded-lg px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-100">
                                                 Tindakan
                                             </button>
 
-                                            <div x-show="open" x-cloak x-transition
+                                            <div ref="menu" v-show="open" v-cloak
                                                  class="absolute right-0 top-full z-20 mt-1 w-64 space-y-3 rounded-lg border border-slate-200 bg-white p-3 text-left shadow-lg">
                                                 <form method="POST" action="{{ route('fines.pay', $fine) }}" class="space-y-2">
                                                     @csrf

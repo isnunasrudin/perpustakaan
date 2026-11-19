@@ -12,21 +12,23 @@
     ];
 @endphp
 
-<div
-    @if ($dismissible)
-        x-data="{ visible: true }"
-        x-show="visible"
-        x-transition.opacity
-    @endif
-    role="status"
-    {{ $attributes->merge(['class' => 'flex items-start gap-3 rounded-lg border px-4 py-3 text-sm '.($variants[$variant] ?? $variants['info'])]) }}
->
-    <div class="min-w-0 flex-1">{{ $slot }}</div>
+<div @if ($dismissible) data-vue="alert" @endif>
+    <div
+        @if ($dismissible)
+            v-show="visible"
+            v-cloak
+        @endif
+        role="status"
+        {{ $attributes->merge(['class' => 'flex items-start gap-3 rounded-lg border px-4 py-3 text-sm '.($variants[$variant] ?? $variants['info'])]) }}
+    >
+        <div class="min-w-0 flex-1">{{ $slot }}</div>
 
-    @if ($dismissible)
-        <button type="button" @click="visible = false" class="shrink-0 rounded p-0.5 opacity-60 transition hover:opacity-100"
-                aria-label="Tutup pemberitahuan">
-            <x-ui.icon name="close" class="size-4" />
-        </button>
-    @endif
+        @if ($dismissible)
+            <button type="button" v-on:click="visible = false"
+                    class="shrink-0 rounded p-0.5 opacity-60 transition hover:opacity-100"
+                    aria-label="Tutup pemberitahuan">
+                <x-ui.icon name="close" class="size-4" />
+            </button>
+        @endif
+    </div>
 </div>

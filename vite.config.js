@@ -16,6 +16,18 @@ export default defineConfig({
         }),
         tailwindcss(),
     ],
+    resolve: {
+        alias: {
+            // Build "esm-bundler" menyertakan compiler template. Diperlukan
+            // agar markup Blade dapat dipakai sebagai template Vue (in-DOM).
+            vue: 'vue/dist/vue.esm-bundler.js',
+        },
+    },
+    define: {
+        __VUE_OPTIONS_API__: true,
+        __VUE_PROD_DEVTOOLS__: false,
+        __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: false,
+    },
     server: {
         watch: {
             ignored: ['**/storage/framework/views/**'],
