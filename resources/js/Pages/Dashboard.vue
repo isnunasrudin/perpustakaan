@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { usePage } from '@inertiajs/vue3';
 import Badge from '@/Components/ui/Badge.vue';
+import ChartPanel from '@/Components/ChartPanel.vue';
 import Card from '@/Components/ui/Card.vue';
 import Icon from '@/Components/ui/Icon.vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
@@ -9,6 +10,7 @@ import { angka, tanggalWaktu } from '@/lib/format';
 
 defineProps({
     stats: { type: Array, default: () => [] },
+    charts: { type: Object, default: () => ({}) },
 });
 
 const page = usePage();
@@ -55,6 +57,20 @@ const badges = {
                     <p class="mt-1 text-xs text-slate-400">{{ stat.hint }}</p>
                 </a>
             </section>
+
+            <section class="grid gap-6 lg:grid-cols-3">
+                <ChartPanel class="lg:col-span-2" title="Peminjaman 30 hari terakhir"
+                            :labels="charts.daily?.labels ?? []" :values="charts.daily?.values ?? []"
+                            label="Peminjaman" type="line" />
+
+                <ChartPanel title="Koleksi per kategori" description="Jumlah eksemplar"
+                            :labels="charts.categories?.labels ?? []" :values="charts.categories?.values ?? []"
+                            label="Eksemplar" type="doughnut" />
+            </section>
+
+            <ChartPanel title="8 buku paling sering dipinjam" description="Sepanjang waktu"
+                        :labels="charts.popular?.labels ?? []" :values="charts.popular?.values ?? []"
+                        label="Peminjaman" type="bar" horizontal />
 
             <div class="grid gap-6 lg:grid-cols-5">
                 <Card title="Status pengembangan" description="Rencana kerja mengikuti plan.md" class="lg:col-span-3">

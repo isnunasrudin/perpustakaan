@@ -11,6 +11,7 @@ use App\Http\Controllers\LoanController;
 use App\Http\Controllers\MajorController;
 use App\Http\Controllers\MemberController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SettingController;
 use Illuminate\Support\Facades\Route;
 
@@ -74,6 +75,9 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
 
         Route::get('pinjaman', [LoanController::class, 'index'])->name('loans.index');
         Route::get('pinjaman/{loan}', [LoanController::class, 'show'])->name('loans.show');
+
+        Route::get('laporan', [ReportController::class, 'index'])->name('reports.index');
+        Route::get('laporan/csv', [ReportController::class, 'export'])->name('reports.export');
 
         Route::get('denda', [FineController::class, 'index'])->name('fines.index');
         Route::post('denda/{fine}/bayar', [FineController::class, 'pay'])->name('fines.pay');
