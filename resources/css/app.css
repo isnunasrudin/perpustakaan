@@ -2,8 +2,32 @@
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
+@source '../views/**/*.blade.php';
 
+/*
+ |--------------------------------------------------------------------------
+ | Token Desain
+ |--------------------------------------------------------------------------
+ | Warna identitas sekolah cukup diubah di blok @theme ini. Seluruh tampilan
+ | memakai kelas brand-* (bg-brand-700, text-brand-900, dll).
+ */
 @theme {
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
+
+    --color-brand-50: oklch(97% 0.014 254.604);
+    --color-brand-100: oklch(93.2% 0.032 255.585);
+    --color-brand-200: oklch(88.2% 0.059 254.128);
+    --color-brand-300: oklch(80.9% 0.105 251.813);
+    --color-brand-400: oklch(70.7% 0.165 254.624);
+    --color-brand-500: oklch(62.3% 0.214 259.815);
+    --color-brand-600: oklch(54.6% 0.245 262.881);
+    --color-brand-700: oklch(48.8% 0.243 264.376);
+    --color-brand-800: oklch(42.4% 0.199 265.638);
+    --color-brand-900: oklch(37.9% 0.146 265.522);
+    --color-brand-950: oklch(28.2% 0.091 267.935);
+}
+
+[x-cloak] {
+    display: none !important;
 }

@@ -239,24 +239,45 @@ Token warna & tipografi didefinisikan di `resources/css/app.css` blok `@theme`.
 
 ## 8. Roadmap Milestone
 
-### M0 — Fondasi (½ hari)
-- [ ] `git init` + commit awal skeleton
-- [ ] `composer require laravel/boost --dev` + `php artisan boost:install` (ganti `AGENTS.md`/`CLAUDE.md` dengan guideline proyek)
-- [ ] `npm install` + Alpine.js, Chart.js, html5-qrcode; `npm run build` sukses
-- [ ] Konfigurasi `.env`: `APP_NAME="SIP Perpustakaan SMKN 1 Pogalan"`, `APP_LOCALE=id`,
-      `APP_FAKER_LOCALE=id_ID`, timezone `Asia/Jakarta`, `APP_URL`
-- [ ] `php artisan lang:publish` → terjemahkan teks validasi & pagination ke Indonesia
-- [ ] Token desain di `app.css` (`@theme`), halaman login, layout staf (sidebar + topbar responsif)
-- [ ] Helper `formatRupiah()` & `formatTanggal()`
-- **Selesai bila:** login dummy bisa masuk, layout tampil benar di 360px & 1440px.
+### M0 — Fondasi (½ hari) — ✅ SELESAI
+- [x] `git init` + commit awal skeleton
+- [x] `composer require laravel/boost --dev` + `php artisan boost:install --guidelines` (guideline proyek aktif di `AGENTS.md`)
+- [x] `npm install` + Alpine.js, Chart.js, html5-qrcode; `npm run build` sukses
+- [x] Konfigurasi `.env` & `.env.example`: `APP_NAME`, `APP_LOCALE=id`,
+      `APP_FAKER_LOCALE=id_ID`, `APP_TIMEZONE=Asia/Jakarta`
+- [x] Terjemahan Indonesia: `lang/id/{validation,auth,passwords,pagination}.php`
+- [x] Token desain `@theme` (palet `brand-*`) di `resources/css/app.css`
+- [x] Komponen UI dasar: `x-ui.{button,input,card,badge,alert,empty,icon}`
+- [x] Layout berbasis komponen: `x-layouts.app` (sidebar + topbar + dropdown pengguna), `x-layouts.auth`
+- [x] Halaman login (username/NIS/NIP + remember me, throttle 5/menit) & logout
+- [x] `App\Enums\Role`, middleware `EnsureRole` (alias `role`), soft delete pengguna
+- [x] Tabel + model `Setting` (cache otomatis) & helper `setting()`
+- [x] Helper `formatRupiah()` & `formatTanggal()`
+- [x] Seeder `SettingsSeeder` (16 kunci) + akun admin awal
+- [x] Dashboard placeholder (sambutan, statistik bertanda “—”, status milestone, info akun)
+- [x] `npm run build`, `php artisan view:cache`, `pint` — semua lolos
+- **Verifikasi:** login `admin`/`password` → 302 ke `/dashboard`; kata sandi salah → pesan Indonesia;
+  tamu ke `/dashboard` → redirect `/login`; ubah setting langsung tercermin di tampilan.
+
+> **Catatan implementasi M0**
+> - Skema `users` (username, role, NIS/NIP, is_active, dll.) dan tabel `settings` dikerjakan lebih awal
+>   dari rencana karena login memakai username dan nama aplikasi dibaca dari setting.
+> - `EnsureRole` sudah terdaftar tetapi **belum dipasang** di rute mana pun; pemasangan dilakukan di M1
+>   bersamaan dengan munculnya area siswa/guru (sebelum itu semua pengguna berhak membuka dashboard).
+> - Halaman ganti kata sandi belum ada (M1), sehingga `must_change_password` belum diaktifkan.
+>   **Akun awal `admin`/`password` wajib diganti manual sebelum dipakai.**
+> - Dua test contoh bawaan Laravel dihapus (sesuai keputusan tanpa automated test).
 
 ### M1 — Master Data (2–3 hari)
-- [ ] Migrasi + model + seeder: `settings`, `majors`, `classes`, `categories`
+- [ ] Migrasi + model + seeder: `majors`, `classes`, `categories`
 - [ ] CRUD jurusan, kelas, kategori (dengan indikator DDC)
 - [ ] CRUD buku + upload cover + CRUD eksemplar (auto-generate `inventory_code`)
 - [ ] CRUD anggota: buat akun siswa/guru, import CSV, reset password, aktif/nonaktif
+- [ ] Halaman profil + ganti kata sandi (aktifkan `must_change_password`)
+- [ ] Pasang middleware `role:admin,pustakawan` pada rute staf + area siswa/guru
 - [ ] Pencarian & filter di semua tabel, pagination, empty state, konfirmasi hapus
 - [ ] `activity_logs` mencatat create/update/delete
+- [ ] Ubah `users.email` menjadi nullable (login memakai `username`)
 - **Selesai bila:** 50 buku + 100 anggota contoh bisa dikelola tanpa error; kode eksemplar unik.
 
 ### M2 — Sirkulasi (3–4 hari) ← inti sistem
