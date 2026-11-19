@@ -31,7 +31,10 @@ class BookLabelController extends Controller
         ])->all();
 
         return Inertia::render('Print/Labels', [
-            'book' => $book->only(['id', 'title', 'author', 'call_number']),
+            'book' => [
+                ...$book->only(['id', 'title', 'author', 'call_number', 'gmd']),
+                'gmd_label' => $book->gmd_label,
+            ],
             'category' => $book->category?->only(['code', 'name']),
             'labels' => $labels,
         ]);

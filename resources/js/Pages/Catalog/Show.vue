@@ -38,6 +38,7 @@ defineProps({
                                 {{ book.available_copies_count > 0 ? `${book.available_copies_count} eksemplar tersedia` : 'Semua eksemplar dipinjam' }}
                             </Badge>
                             <Badge variant="neutral">{{ book.category?.code }} — {{ book.category?.name }}</Badge>
+                            <Badge variant="neutral">{{ book.gmd_label }}</Badge>
                         </div>
 
                         <dl class="mt-4 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
@@ -48,6 +49,7 @@ defineProps({
                             <div class="flex justify-between gap-3"><dt class="text-slate-500">Halaman</dt><dd class="text-slate-800">{{ book.pages || '—' }}</dd></div>
                             <div class="flex justify-between gap-3"><dt class="text-slate-500">DDC</dt><dd class="text-slate-800">{{ book.ddc_code || '—' }}</dd></div>
                             <div class="flex justify-between gap-3"><dt class="text-slate-500">No. panggil</dt><dd class="font-mono text-slate-800">{{ book.call_number || '—' }}</dd></div>
+                            <div class="flex justify-between gap-3"><dt class="text-slate-500">GMD</dt><dd class="text-slate-800">{{ book.gmd_label }}</dd></div>
                             <div class="flex justify-between gap-3"><dt class="text-slate-500">Tempat terbit</dt><dd class="text-slate-800">{{ book.publish_place || '—' }}</dd></div>
                         </dl>
 

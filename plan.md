@@ -92,7 +92,10 @@ master data penting memakai `SoftDeletes`, uang bertipe `unsignedInteger` (rupia
 - **`categories`** — `code` (DDC 000–900 atau `FKS`/`REF`), `name`, `description`.
   Seed awal: 000 Karya Umum, 100 Filsafat & Psikologi, 200 Agama, 300 Ilmu Sosial, 400 Bahasa,
   500 Sains & Matematika, 600 Teknologi & Terapan, 700 Seni & Olahraga, 800 Sastra, 900 Sejarah & Geografi,
-  Fiksi, Referensi, Paket Kejuruan.
+  Fiksi (`FKS`), Referensi (`REF`), **Buku Paket (`PKT`)**, **Paket Kejuruan (`PKK`)**.
+  **Kategori = subjek/kelompok koleksi** (dipakai untuk nomor panggil bila DDC kosong dan untuk aturan pinjam).
+  **GMD = bentuk/media** (`teks`, `gambar bergerak`, `rekaman suara`, `kartografis`, `sumber elektronik`,
+  `benda tiga dimensi`, `tanpa media`) — enum `App\Enums\Gmd`, tidak memengaruhi aturan pinjam.
 - **`loan_rules`** — aturan sirkulasi **many-to-many peran × kategori**:
   `role` (`siswa|guru`), `category_id` (nullable = bawaan semua kategori), `max_books`, `loan_days`,
   `max_extensions`, `fine_per_day`, `fine_max_percent`, `is_active`.
@@ -113,7 +116,7 @@ master data penting memakai `SoftDeletes`, uang bertipe `unsignedInteger` (rupia
 
 ### 4.3 Katalog
 - **`books`** (bibliografi/judul) — `title`, `author`, `publisher`, **`publish_place`** (tempat terbit),
-  `published_year`, `isbn` (nullable), `category_id` (dilabeli **Kategori / GMD** di UI), `ddc_code` (nullable),
+  `published_year`, `isbn` (nullable), `category_id`, **`gmd`** (bentuk/media, default `teks`), `ddc_code` (nullable),
   **`call_number`** (no. panggil, otomatis), `language`, `pages`, **`collation`** (kolasi),
   `synopsis`, `cover_path`, `edition`, `series`, `created_by`.
   **No. panggil** dibuat otomatis saat simpan: `{DDC atau kode kategori} {3 huruf pengarang} {huruf awal judul}`
@@ -330,6 +333,8 @@ class Tailwind yang di-copy antar halaman. Nama komponen harus sama dengan path 
 - [x] CRUD buku + upload sampul + CRUD eksemplar (auto-generate `inventory_code`)
 - [x] Bibliografi tambahan: **tempat terbit**, **kolasi**, dan **no. panggil otomatis**
       (`CallNumberGenerator`, tampil di daftar/detail/katalog/label, perintah `sip:call-numbers`)
+- [x] **Kategori dan GMD dipisahkan**: field `gmd` (default `teks`) dengan pilihan bentuk media,
+      tampil di form/daftar/detail/katalog/label; label "Kategori" kembali berdiri sendiri
 - [x] CRUD anggota: buat akun, import CSV, reset sandi, aktif/nonaktif, hapus (soft delete)
 - [x] Halaman profil + ganti kata sandi (`must_change_password` aktif)
 - [x] Middleware `role:admin,pustakawan` pada seluruh rute staf (siswa → 403)

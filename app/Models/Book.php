@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\Gmd;
 use App\Models\Concerns\LogsActivity;
 use App\Services\CallNumberGenerator;
 use Database\Factories\BookFactory;
@@ -14,7 +15,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 #[Fillable([
-    'title', 'author', 'publisher', 'publish_place', 'published_year', 'isbn', 'category_id',
+    'title', 'author', 'publisher', 'publish_place', 'published_year', 'isbn', 'category_id', 'gmd',
     'ddc_code', 'call_number', 'language', 'pages', 'collation', 'synopsis', 'cover_path',
     'edition', 'series', 'created_by',
 ])]
@@ -26,7 +27,7 @@ class Book extends Model
     /**
      * @var array<int, string>
      */
-    protected $appends = ['cover_url'];
+    protected $appends = ['cover_url', 'gmd_label'];
 
     protected static function booted(): void
     {
@@ -52,6 +53,7 @@ class Book extends Model
         return [
             'published_year' => 'integer',
             'pages' => 'integer',
+            'gmd' => Gmd::class,
         ];
     }
 
@@ -90,6 +92,11 @@ class Book extends Model
     public function getCoverUrlAttribute(): ?string
     {
         return $this->coverUrl();
+    }
+
+    public function getGmdLabelAttribute(): string
+    {
+        return $this->gmd?->label() ?? Gmd::Teks->label();
     }
 
     public function coverUrl(): ?string

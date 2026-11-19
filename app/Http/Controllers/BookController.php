@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\CopyStatus;
+use App\Enums\Gmd;
 use App\Models\Book;
 use App\Models\Category;
 use Illuminate\Http\RedirectResponse;
@@ -47,6 +48,7 @@ class BookController extends Controller
         return Inertia::render('Books/Form', [
             'book' => null,
             'categories' => Category::query()->orderBy('code')->get(['id', 'code', 'name']),
+            'gmds' => Gmd::options(),
         ]);
     }
 
@@ -81,6 +83,7 @@ class BookController extends Controller
         return Inertia::render('Books/Form', [
             'book' => $book,
             'categories' => Category::query()->orderBy('code')->get(['id', 'code', 'name']),
+            'gmds' => Gmd::options(),
         ]);
     }
 
@@ -130,6 +133,7 @@ class BookController extends Controller
             'published_year' => ['nullable', 'integer', 'min:1900', 'max:'.((int) date('Y') + 1)],
             'isbn' => ['nullable', 'string', 'max:30'],
             'category_id' => ['required', 'integer', 'exists:categories,id'],
+            'gmd' => ['required', 'in:'.implode(',', Gmd::values())],
             'ddc_code' => ['nullable', 'string', 'max:20'],
             'language' => ['nullable', 'string', 'max:30'],
             'pages' => ['nullable', 'integer', 'min:1', 'max:20000'],

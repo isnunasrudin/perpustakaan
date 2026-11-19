@@ -43,8 +43,8 @@ function applyFilter() {
             <template #actions>
                 <form class="flex flex-wrap items-center gap-2" @submit.prevent="applyFilter">
                     <Input v-model="filters.q" placeholder="Judul, pengarang, ISBN…" aria-label="Cari buku" class="w-52" />
-                    <Select v-model="filters.category_id" aria-label="Kategori / GMD" class="w-40">
-                        <option value="">Semua kategori / GMD</option>
+                    <Select v-model="filters.category_id" aria-label="Kategori" class="w-36">
+                        <option value="">Semua kategori</option>
                         <option v-for="category in categories" :key="category.id" :value="category.id">{{ category.code }}</option>
                     </Select>
                     <Select v-model="filters.availability" aria-label="Ketersediaan" class="w-48">
@@ -65,7 +65,8 @@ function applyFilter() {
                     <thead class="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
                         <tr>
                             <th class="px-5 py-3">Buku</th>
-                            <th class="px-5 py-3">Kategori / GMD</th>
+                            <th class="px-5 py-3">Kategori</th>
+                            <th class="px-5 py-3">GMD</th>
                             <th class="px-5 py-3">Eksemplar</th>
                             <th class="px-5 py-3">Tersedia</th>
                             <th class="px-5 py-3 text-right">Aksi</th>
@@ -93,6 +94,7 @@ function applyFilter() {
                                 </div>
                             </td>
                             <td class="px-5 py-3 text-slate-600"><Badge variant="neutral">{{ book.category?.code ?? '—' }}</Badge></td>
+                            <td class="px-5 py-3 text-slate-600">{{ book.gmd_label }}</td>
                             <td class="px-5 py-3 text-slate-600">{{ book.copies_count }}</td>
                             <td class="px-5 py-3">
                                 <Badge :variant="book.available_copies_count > 0 ? 'success' : 'warning'">{{ book.available_copies_count }}</Badge>

@@ -24,7 +24,7 @@ function destroy(copy) {
 <template>
     <AppLayout :title="`Eksemplar — ${book.title}`">
         <PageHeader :title="`Eksemplar — ${book.title}`"
-                    :description="`Kategori / GMD ${book.category?.code ?? '—'}. Setiap baris mewakili satu buku fisik.`">
+                    :description="`Kategori ${book.category?.code ?? '—'}. Setiap baris mewakili satu buku fisik.`">
             <template #actions>
                 <Button :href="route('print.labels', book.id)" variant="secondary">Cetak label</Button>
                 <Button :href="route('books.show', book.id)" variant="secondary">Detail buku</Button>

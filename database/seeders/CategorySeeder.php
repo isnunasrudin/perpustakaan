@@ -25,6 +25,8 @@ class CategorySeeder extends Seeder
             ['code' => '900', 'name' => 'Sejarah & Geografi', 'description' => 'Sejarah, geografi, biografi'],
             ['code' => 'FKS', 'name' => 'Fiksi', 'description' => 'Novel, cerpen, komik'],
             ['code' => 'REF', 'name' => 'Referensi', 'description' => 'Kamus, ensiklopedia, buku pegangan'],
+            ['code' => 'PKT', 'name' => 'Buku Paket', 'description' => 'Buku pelajaran/paket dari sekolah'],
+            ['code' => 'PKK', 'name' => 'Paket Kejuruan', 'description' => 'Modul dan buku kejuruan'],
         ];
 
         foreach ($categories as $category) {

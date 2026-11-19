@@ -14,6 +14,7 @@ import AppLayout from '@/Layouts/AppLayout.vue';
 const props = defineProps({
     book: { type: Object, default: null },
     categories: { type: Array, default: () => [] },
+    gmds: { type: Array, default: () => [] },
 });
 
 const editing = Boolean(props.book);
@@ -27,6 +28,7 @@ const form = useForm({
     published_year: props.book?.published_year ?? '',
     isbn: props.book?.isbn ?? '',
     category_id: props.book?.category_id ?? '',
+    gmd: props.book?.gmd ?? 'teks',
     ddc_code: props.book?.ddc_code ?? '',
     language: props.book?.language ?? 'Indonesia',
     pages: props.book?.pages ?? '',
@@ -89,15 +91,21 @@ function submit() {
                         <Input v-model="form.language" name="language" label="Bahasa" :error="form.errors.language" maxlength="30" />
                     </div>
 
-                    <div class="grid gap-4 sm:grid-cols-2">
-                        <Select v-model="form.category_id" name="category_id" label="Kategori / GMD" :error="form.errors.category_id" required>
-                            <option value="">— pilih kategori / GMD —</option>
+                    <div class="grid gap-4 sm:grid-cols-3">
+                        <Select v-model="form.category_id" name="category_id" label="Kategori" :error="form.errors.category_id" required>
+                            <option value="">— pilih kategori —</option>
                             <option v-for="category in categories" :key="category.id" :value="category.id">
                                 {{ category.code }} — {{ category.name }}
                             </option>
                         </Select>
+
+                        <Select v-model="form.gmd" name="gmd" label="GMD" :error="form.errors.gmd" required
+                                hint="Bentuk/media koleksi.">
+                            <option v-for="gmd in gmds" :key="gmd.value" :value="gmd.value">{{ gmd.label }}</option>
+                        </Select>
+
                         <Input v-model="form.ddc_code" name="ddc_code" label="Kode DDC" :error="form.errors.ddc_code" maxlength="20"
-                               placeholder="cth. 005.133" hint="Opsional, bila berbeda dari kode kategori / GMD." />
+                               placeholder="cth. 005.133" hint="Opsional, bila berbeda dari kode kategori." />
                     </div>
 
                     <div class="grid gap-4 sm:grid-cols-2">
