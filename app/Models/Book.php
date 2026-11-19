@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\LogsActivity;
+use App\Services\CallNumberGenerator;
 use Database\Factories\BookFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -13,8 +14,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 #[Fillable([
-    'title', 'author', 'publisher', 'published_year', 'isbn', 'category_id', 'ddc_code',
-    'language', 'pages', 'synopsis', 'cover_path', 'edition', 'series', 'created_by',
+    'title', 'author', 'publisher', 'publish_place', 'published_year', 'isbn', 'category_id',
+    'ddc_code', 'call_number', 'language', 'pages', 'collation', 'synopsis', 'cover_path',
+    'edition', 'series', 'created_by',
 ])]
 class Book extends Model
 {
@@ -25,6 +27,22 @@ class Book extends Model
      * @var array<int, string>
      */
     protected $appends = ['cover_url'];
+
+    protected static function booted(): void
+    {
+        // Nomor panggil selalu dibuat otomatis dari DDC/kategori + pengarang + judul.
+        static::saving(function (Book $book): void {
+            $categoryCode = $book->category_id
+                ? Category::query()->whereKey($book->category_id)->value('code')
+                : null;
+
+            $book->call_number = app(CallNumberGenerator::class)->generate(
+                $book->ddc_code ?: $categoryCode,
+                $book->author,
+                $book->title,
+            );
+        });
+    }
 
     /**
      * @return array<string, string>

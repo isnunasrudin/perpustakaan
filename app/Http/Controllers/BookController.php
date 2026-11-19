@@ -125,6 +125,8 @@ class BookController extends Controller
             'title' => ['required', 'string', 'max:255'],
             'author' => ['nullable', 'string', 'max:255'],
             'publisher' => ['nullable', 'string', 'max:255'],
+            'publish_place' => ['nullable', 'string', 'max:100'],
+            'collation' => ['nullable', 'string', 'max:150'],
             'published_year' => ['nullable', 'integer', 'min:1900', 'max:'.((int) date('Y') + 1)],
             'isbn' => ['nullable', 'string', 'max:30'],
             'category_id' => ['required', 'integer', 'exists:categories,id'],

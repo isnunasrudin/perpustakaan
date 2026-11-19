@@ -22,12 +22,14 @@ const form = useForm({
     title: props.book?.title ?? '',
     author: props.book?.author ?? '',
     publisher: props.book?.publisher ?? '',
+    publish_place: props.book?.publish_place ?? '',
     published_year: props.book?.published_year ?? '',
     isbn: props.book?.isbn ?? '',
     category_id: props.book?.category_id ?? '',
     ddc_code: props.book?.ddc_code ?? '',
     language: props.book?.language ?? 'Indonesia',
     pages: props.book?.pages ?? '',
+    collation: props.book?.collation ?? '',
     edition: props.book?.edition ?? '',
     series: props.book?.series ?? '',
     synopsis: props.book?.synopsis ?? '',
@@ -63,9 +65,12 @@ function submit() {
                     <div class="grid gap-4 sm:grid-cols-2">
                         <Input v-model="form.author" name="author" label="Pengarang" :error="form.errors.author" maxlength="255" />
                         <Input v-model="form.publisher" name="publisher" label="Penerbit" :error="form.errors.publisher" maxlength="255" />
+                        <Input v-model="form.publish_place" name="publish_place" label="Tempat terbit"
+                               :error="form.errors.publish_place" maxlength="100" placeholder="cth. Jakarta" />
                         <Input v-model="form.published_year" name="published_year" type="number" label="Tahun terbit" :error="form.errors.published_year"
                                min="1900" :max="new Date().getFullYear() + 1" />
                         <Input v-model="form.isbn" name="isbn" label="ISBN" :error="form.errors.isbn" maxlength="30" />
+                        <Input v-model="form.language" name="language" label="Bahasa" :error="form.errors.language" maxlength="30" />
                     </div>
 
                     <div class="grid gap-4 sm:grid-cols-2">
@@ -79,10 +84,22 @@ function submit() {
                                placeholder="cth. 005.133" hint="Opsional, bila berbeda dari kode kategori." />
                     </div>
 
-                    <div class="grid gap-4 sm:grid-cols-3">
-                        <Input v-model="form.language" name="language" label="Bahasa" :error="form.errors.language" maxlength="30" />
-                        <Input v-model="form.pages" name="pages" type="number" label="Jumlah halaman" :error="form.errors.pages" min="1" />
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <div class="space-y-1.5">
+                            <label class="block text-sm font-medium text-slate-700">No. panggil</label>
+                            <div class="flex h-[38px] items-center rounded-lg border border-slate-200 bg-slate-50 px-3 font-mono text-sm text-slate-700">
+                                {{ book?.call_number || '—' }}
+                            </div>
+                            <p class="text-xs text-slate-500">Dibuat otomatis: DDC/kategori + 3 huruf pengarang + huruf awal judul.</p>
+                        </div>
                         <Input v-model="form.edition" name="edition" label="Edisi" :error="form.errors.edition" maxlength="50" />
+                    </div>
+
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <Input v-model="form.pages" name="pages" type="number" label="Jumlah halaman" :error="form.errors.pages" min="1" />
+                        <Input v-model="form.collation" name="collation" label="Kolasi"
+                               :error="form.errors.collation" maxlength="150"
+                               placeholder="cth. xii, 250 hlm. : ilus. ; 21 cm" />
                     </div>
 
                     <Input v-model="form.series" name="series" label="Seri" :error="form.errors.series" maxlength="100" />

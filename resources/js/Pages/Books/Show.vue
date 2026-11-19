@@ -51,8 +51,14 @@ function destroy() {
                             <dd class="font-medium text-slate-800">{{ book.ddc_code || '—' }}</dd>
                         </div>
                         <div>
+                            <dt class="text-slate-500">No. panggil</dt>
+                            <dd class="font-mono font-medium text-slate-800">{{ book.call_number || '—' }}</dd>
+                        </div>
+                        <div>
                             <dt class="text-slate-500">Penerbit</dt>
-                            <dd class="font-medium text-slate-800">{{ book.publisher || '—' }}</dd>
+                            <dd class="font-medium text-slate-800">
+                                {{ book.publisher || '—' }}<span v-if="book.publish_place">, {{ book.publish_place }}</span>
+                            </dd>
                         </div>
                         <div>
                             <dt class="text-slate-500">Tahun terbit</dt>
@@ -67,8 +73,8 @@ function destroy() {
                             <dd class="font-medium text-slate-800">{{ book.language || '—' }}</dd>
                         </div>
                         <div>
-                            <dt class="text-slate-500">Halaman</dt>
-                            <dd class="font-medium text-slate-800">{{ book.pages || '—' }}</dd>
+                            <dt class="text-slate-500">Halaman / Kolasi</dt>
+                            <dd class="font-medium text-slate-800">{{ book.collation || (book.pages ? book.pages + ' hlm.' : '—') }}</dd>
                         </div>
                         <div>
                             <dt class="text-slate-500">Edisi / Seri</dt>

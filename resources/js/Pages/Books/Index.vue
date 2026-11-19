@@ -88,6 +88,7 @@ function applyFilter() {
                                             {{ book.author || 'Tanpa pengarang' }}<span v-if="book.published_year"> &middot; {{ book.published_year }}</span>
                                         </p>
                                         <p v-if="book.ddc_code" class="mt-0.5 font-mono text-[11px] text-slate-400">DDC {{ book.ddc_code }}</p>
+                                        <p v-if="book.call_number" class="font-mono text-[11px] font-medium text-slate-500">{{ book.call_number }}</p>
                                     </div>
                                 </div>
                             </td>

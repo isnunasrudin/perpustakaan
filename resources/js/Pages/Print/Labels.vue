@@ -41,7 +41,7 @@ function print() {
             <div v-for="label in labels" :key="label.id"
                  class="print-card rounded-lg border border-slate-300 bg-white px-3 py-2">
                 <p class="truncate text-[9px] font-semibold tracking-wide text-slate-500 uppercase">
-                    {{ category?.code ?? 'Koleksi' }} · {{ app.school }}
+                    {{ category?.code ?? 'Koleksi' }}<span v-if="book.call_number"> · {{ book.call_number }}</span> · {{ app.school }}
                 </p>
                 <p class="line-clamp-2 text-[10px] leading-tight text-slate-700">{{ book.title }}</p>
 
