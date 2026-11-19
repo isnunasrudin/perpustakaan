@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 #[Fillable([
-    'book_id', 'inventory_code', 'source', 'acquired_at', 'price',
+    'slims_item_id', 'book_id', 'inventory_code', 'source', 'acquired_at', 'price',
     'shelf_location', 'status', 'condition_note',
 ])]
 class BookCopy extends Model

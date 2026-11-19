@@ -33,6 +33,8 @@ class SlimsImporter
      */
     private array $logged = [];
 
+    private ?int $placeholderBookId = null;
+
     public function __construct(private readonly CollationParser $collation)
     {
         $this->db = DB::connection('slims');
@@ -47,11 +49,12 @@ class SlimsImporter
         $write = ! ($options['dry_run'] ?? false);
         $only = $options['only'] ?? ['books', 'copies', 'members', 'loans'];
         $limit = $options['limit'] ?? null;
+        $includeHidden = (bool) ($options['include_hidden'] ?? false);
 
         $result = [];
 
         if (in_array('books', $only, true)) {
-            $result['books'] = $this->importBooks($write, $limit);
+            $result['books'] = $this->importBooks($write, $limit, $includeHidden);
         }
 
         if (in_array('copies', $only, true)) {
@@ -77,7 +80,7 @@ class SlimsImporter
     /**
      * @return array<string, mixed>
      */
-    private function importBooks(bool $write, ?int $limit): array
+    private function importBooks(bool $write, ?int $limit, bool $includeHidden = false): array
     {
         $categories = $this->ensureCategories($write);
         $authors = $this->authorMap();
@@ -101,6 +104,10 @@ class SlimsImporter
                 'p.publisher_name', 'pl.place_name', 'l.language_name', 'g.gmd_name',
             ])
             ->orderBy('b.biblio_id');
+
+        if (! $includeHidden) {
+            $query->where('b.opac_hide', 0);
+        }
 
         if ($limit !== null) {
             $query->limit($limit);
@@ -399,9 +406,25 @@ class SlimsImporter
             foreach ($rows as $row) {
                 $code = trim((string) $row->item_code);
 
-                $bookExists = isset($books[$row->biblio_id]) || (! $write && isset($biblioExists[$row->biblio_id]));
+                $biblioAda = isset($biblioExists[$row->biblio_id]);
+                $bookId = $books[$row->biblio_id] ?? null;
 
-                if ($code === '' || isset($existing[$row->item_id]) || ! $bookExists) {
+                if (! $biblioAda) {
+                    // Eksemplar tanpa judul valid (biblio_id 0 / NULL) → placeholder tersembunyi.
+                    $bookId = $this->placeholderBook($write);
+
+                    if ($bookId === null && $write) {
+                        $skipped++;
+
+                        continue;
+                    }
+                } elseif ($bookId === null && $write) {
+                    $skipped++;
+
+                    continue;
+                }
+
+                if ($code === '' || isset($existing[$row->item_id])) {
                     $skipped++;
 
                     continue;
@@ -409,10 +432,10 @@ class SlimsImporter
 
                 $mapped = [
                     'slims_item_id' => $row->item_id,
-                    'book_id' => $books[$row->biblio_id] ?? 0,
+                    'book_id' => $bookId ?? 0,
                     'inventory_code' => Str::limit($code, 50, ''),
                     'source' => 'pembelian',
-                    'acquired_at' => $row->received_date,
+                    'acquired_at' => $this->dateOrNull($row->received_date),
                     'price' => $row->price !== null ? max(0, (int) $row->price) : null,
                     'shelf_location' => Str::limit((string) ($row->shelf ?? ''), 50, ''),
                     'status' => $this->copyStatus($row->item_status_id),
@@ -446,6 +469,52 @@ class SlimsImporter
         }
 
         return ['created' => $created, 'skipped' => $skipped, 'samples' => $samples];
+    }
+
+    /**
+     * Buku tersembunyi sebagai penampung eksemplar tanpa judul valid.
+     */
+    private function placeholderBook(bool $write): ?int
+    {
+        if ($this->placeholderBookId !== null) {
+            return $this->placeholderBookId;
+        }
+
+        $existing = Book::withTrashed()->where('title', 'Tanpa Judul (migrasi SLiMS)')->first();
+
+        if ($existing !== null) {
+            return $this->placeholderBookId = $existing->id;
+        }
+
+        if (! $write) {
+            return 0;
+        }
+
+        $book = Book::query()->create([
+            'title' => 'Tanpa Judul (migrasi SLiMS)',
+            'category_id' => Category::query()->where('code', '000')->value('id'),
+            'gmd' => Gmd::Teks->value,
+            'call_number' => '000 XXX',
+        ]);
+
+        // Disembunyikan dari daftar buku, tetap dipakai sebagai penampung eksemplar.
+        $book->delete();
+
+        return $this->placeholderBookId = $book->id;
+    }
+
+    /**
+     * MySQL mengizinkan tanggal "0000-00-00"; ubah menjadi null.
+     */
+    private function dateOrNull(mixed $value): ?string
+    {
+        $value = trim((string) $value);
+
+        if ($value === '' || str_starts_with($value, '0000-00-00')) {
+            return null;
+        }
+
+        return $value;
     }
 
     private function copyStatus(?string $statusId): string
@@ -692,11 +761,14 @@ class SlimsImporter
 
         $query->chunk(600, function ($rows) use (&$created, &$skipped, &$samples, &$batch, &$activeCopyIds, $write, $copies, $members, $existing, $itemExists, $memberExists): void {
             foreach ($rows as $row) {
-                $copyId = $copies[$row->item_code] ?? null;
-                $memberId = $members[$row->member_id] ?? null;
+                $itemCode = trim((string) $row->item_code);
+                $memberKey = trim((string) $row->member_id);
 
-                $copyExists = $copyId !== null || (! $write && isset($itemExists[$row->item_code]));
-                $memberExistsRow = $memberId !== null || (! $write && isset($memberExists[$row->member_id]));
+                $copyId = $copies[$itemCode] ?? null;
+                $memberId = $members[$memberKey] ?? null;
+
+                $copyExists = $copyId !== null || (! $write && isset($itemExists[$itemCode]));
+                $memberExistsRow = $memberId !== null || (! $write && isset($memberExists[$memberKey]));
 
                 if (isset($existing[$row->loan_id]) || ! $copyExists || ! $memberExistsRow) {
                     $skipped++;
@@ -715,9 +787,9 @@ class SlimsImporter
                     'code' => 'SLIMS-'.$row->loan_id,
                     'book_copy_id' => $copyId,
                     'user_id' => $memberId,
-                    'borrowed_at' => $row->loan_date,
-                    'due_at' => $row->due_date,
-                    'returned_at' => $returnedAt,
+                    'borrowed_at' => $this->dateOrNull($row->loan_date),
+                    'due_at' => $this->dateOrNull($row->due_date),
+                    'returned_at' => $this->dateOrNull($returnedAt),
                     'extensions_count' => (int) $row->renewed,
                     'status' => $returned ? LoanStatus::Dikembalikan->value : LoanStatus::Dipinjam->value,
                     'borrowed_by' => null,

@@ -15,7 +15,8 @@ class ImportSlims extends Command
         {--loans=active : active | history | all | none}
         {--history-since= : Batasi riwayat pinjam (YYYY-MM-DD)}
         {--limit= : Batasi jumlah baris per bagian untuk uji coba}
-        {--fast-hash : Hash kata sandi dengan cost lebih rendah}';
+        {--fast-hash : Hash kata sandi dengan cost lebih rendah}
+        {--include-hidden : Ikutkan judul yang disembunyikan di OPAC (opac_hide=1)}';
 
     protected $description = 'Impor katalog, eksemplar, anggota, dan pinjaman dari database SLiMS';
 
@@ -49,6 +50,7 @@ class ImportSlims extends Command
             'loans' => $loansMode,
             'history_since' => $this->option('history-since'),
             'fast_hash' => (bool) $this->option('fast-hash'),
+            'include_hidden' => (bool) $this->option('include-hidden'),
         ]);
 
         foreach ($result as $section => $data) {

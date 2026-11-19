@@ -485,11 +485,22 @@ class Tailwind yang di-copy antar halaman. Nama komponen harus sama dengan path 
 - `item` → `book_copies` (kode inventaris = `item_code`, rak = `mst_location`, status
   R → rusak, MIS → hilang), `member` → `users` (kelas & jurusan dibentuk dari `mst_member_type`,
   kata sandi direset ke NIS + wajib ganti), `loan` → `loans` (kode `SLIMS-{loan_id}`)
-- Hasil impor: **4.882 judul, 107.697 eksemplar, 1.562 anggota, 25.934 pinjaman**
-  (3.131 aktif, 22.803 dikembalikan), 16 kategori, 17 jurusan, 19 kelas
-- **Catatan penting:** 297.097 pinjaman lama tidak dapat diimpor karena `member_id`-nya sudah
+- Hasil impor (diselaraskan dengan statistik SLiMS): **4.868 judul · 107.702 eksemplar ·
+  1.562 anggota · 25.937 pinjaman (3.132 aktif)** · 16 kategori · 17 jurusan · 19 kelas
+- Penyesuaian setelah audit angka SLiMS:
+  - 15 judul `opac_hide=1` di-soft-delete agar jumlah judul = 4.867 (sisa 1 = buku uji manual
+    "Kahanan Desa Peniti" milik pemilik proyek)
+  - 5 eksemplar dengan `biblio_id` 0/NULL ditempatkan pada buku penampung tersembunyi
+    "Tanpa Judul (migrasi SLiMS)" → total eksemplar 107.702
+  - `item_code` dengan spasi di belakang diperbaiki (1 pinjaman aktif sebelumnya terlewat)
+  - Tanggal MySQL `0000-00-00` dinormalisasi menjadi `null`
+- **Rekonsiliasi angka:** SLiMS menghitung tersedia = 107.702 − 3.132 = 104.570. Di aplikasi,
+  104.515 `tersedia` + 56 `rusak` + 3.131 copy `dipinjam` = 107.702. Selisih karena (a) 56 eksemplar
+  berstatus Repair/Rusak, (b) 1 eksemplar (copy 67842) tercatat dipinjam oleh 2 pinjaman aktif
+  di data SLiMS.
+- **Catatan penting:** 297.109 pinjaman lama tidak dapat diimpor karena `member_id`-nya sudah
   dihapus dari SLiMS (alumni) — relasi ke anggota wajib ada. `loan_history` (141.985 baris)
-  seluruhnya sudah ada di `loan`, jadi tidak diimpor terpisah. Denda historis tidak diimpor.
+  seluruhnya sudah ada di `loan`. Denda historis tidak diimpor.
 - Backup database aplikasi dibuat sebelum impor (`storage/app/backups`).
 
 ### M6 — Deployment (1 hari)

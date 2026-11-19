@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable([
-    'code', 'book_copy_id', 'user_id', 'borrowed_at', 'due_at', 'returned_at',
+    'slims_loan_id', 'code', 'book_copy_id', 'user_id', 'borrowed_at', 'due_at', 'returned_at',
     'extensions_count', 'status', 'borrowed_by', 'returned_to', 'notes',
 ])]
 class Loan extends Model

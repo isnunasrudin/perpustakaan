@@ -15,7 +15,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 #[Fillable([
-    'title', 'author', 'publisher', 'publish_place', 'published_year', 'isbn', 'category_id', 'gmd',
+    'slims_biblio_id', 'title', 'author', 'publisher', 'publish_place', 'published_year', 'isbn', 'category_id', 'gmd',
     'ddc_code', 'call_number', 'language', 'pages', 'preliminary_pages', 'illustration', 'size_cm',
     'accompanying', 'synopsis', 'cover_path', 'edition', 'series', 'created_by',
 ])]
