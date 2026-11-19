@@ -10,6 +10,13 @@ use Carbon\CarbonInterface;
 class FineCalculator
 {
     /**
+     * Cache aturan per kombinasi peran|kategori selama satu request.
+     *
+     * @var array<string, LoanRule>
+     */
+    private static array $rules = [];
+
+    /**
      * Tarif denda harian sesuai aturan peran × kategori dari pinjaman.
      */
     public function rateFor(Loan $loan): int

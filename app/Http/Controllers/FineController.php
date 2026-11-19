@@ -4,15 +4,21 @@ namespace App\Http\Controllers;
 
 use App\Enums\FineType;
 use App\Models\Fine;
+use App\Models\Loan;
 use App\Services\CirculationService;
+use App\Services\FineCalculator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class FineController extends Controller
 {
-    public function __construct(private readonly CirculationService $circulation) {}
+    public function __construct(
+        private readonly CirculationService $circulation,
+        private readonly FineCalculator $calculator,
+    ) {}
 
     public function index(Request $request): Response
     {
@@ -47,7 +53,50 @@ class FineController extends Controller
                 ->sum('amount'),
         ];
 
+        // Denda berjalan: pinjaman aktif yang sudah lewat jatuh tempo (belum dicatat sebagai denda).
+        $accruing = Loan::query()
+            ->overdue()
+            ->with(['user:id,name,username', 'copy:id,inventory_code,book_id,price', 'copy.book:id,title'])
+            ->orderBy('due_at')
+            ->paginate(15, ['*'], 'accruing_page')
+            ->withQueryString()
+            ->through(function (Loan $loan): array {
+                $summary = $this->calculator->summary($loan);
+
+                return [
+                    'id' => $loan->id,
+                    'code' => $loan->code,
+                    'member' => $loan->user?->name,
+                    'username' => $loan->user?->username,
+                    'title' => $loan->copy?->book?->title,
+                    'inventory_code' => $loan->copy?->inventory_code,
+                    'due_at' => $loan->due_at?->toIso8601String(),
+                    'days' => $summary['days'],
+                    'rate' => $summary['rate'],
+                    'amount' => $summary['amount'],
+                ];
+            });
+
+        $accruingSummary = Cache::remember('fines.accruing.summary', now()->addMinute(), function (): array {
+            $loans = Loan::query()
+                ->overdue()
+                ->with(['user:id,role', 'copy:id,price', 'copy.book:id,category_id'])
+                ->get(['id', 'user_id', 'book_copy_id', 'due_at']);
+
+            $total = 0;
+            $members = [];
+
+            foreach ($loans as $loan) {
+                $total += $this->calculator->summary($loan)['amount'];
+                $members[$loan->user_id] = true;
+            }
+
+            return ['count' => $loans->count(), 'total' => $total, 'members' => count($members)];
+        });
+
         return Inertia::render('Fines/Index', [
+            'accruing' => $accruing,
+            'accruingSummary' => $accruingSummary,
             'fines' => $fines,
             'summary' => $summary,
             'filters' => ['q' => $search, 'status' => $status, 'type' => $type],

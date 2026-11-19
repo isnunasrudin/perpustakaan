@@ -20,6 +20,8 @@ const props = defineProps({
     summary: { type: Object, default: () => ({}) },
     filters: { type: Object, default: () => ({}) },
     types: { type: Array, default: () => [] },
+    accruing: { type: Object, default: () => ({ data: [], links: [] }) },
+    accruingSummary: { type: Object, default: () => ({ count: 0, total: 0, members: 0 }) },
 });
 
 const filters = reactive({
@@ -37,6 +39,90 @@ function applyFilter() {
     <AppLayout title="Denda">
         <PageHeader title="Denda"
                     description="Denda keterlambatan, kerusakan, dan kehilangan. Pembayaran dapat dicicil atau dibebaskan dengan alasan." />
+
+        <!-- Denda berjalan: pinjaman aktif yang lewat jatuh tempo -->
+        <section class="mb-8 space-y-4">
+            <div>
+                <h2 class="text-lg font-semibold tracking-tight text-slate-900">Denda berjalan</h2>
+                <p class="mt-1 text-sm text-slate-500">
+                    Pinjaman aktif yang sudah melewati jatuh tempo. Angka ini <span class="font-medium">estimasi</span> —
+                    baru menjadi catatan denda setelah buku dikembalikan.
+                </p>
+            </div>
+
+            <div class="grid gap-4 sm:grid-cols-3">
+                <div class="rounded-xl border border-amber-200 bg-amber-50 p-4">
+                    <p class="text-sm text-amber-800">Pinjaman terlambat</p>
+                    <p class="mt-1 text-2xl font-semibold text-amber-900">{{ accruingSummary.count }}</p>
+                    <p class="text-xs text-amber-700">dari {{ accruingSummary.members }} anggota</p>
+                </div>
+                <div class="rounded-xl border border-rose-200 bg-rose-50 p-4 sm:col-span-2">
+                    <p class="text-sm text-rose-800">Estimasi total denda</p>
+                    <p class="mt-1 text-2xl font-semibold text-rose-900">{{ rupiah(accruingSummary.total) }}</p>
+                    <p class="text-xs text-rose-700">Mengikuti aturan pinjam per kategori yang berlaku sekarang.</p>
+                </div>
+            </div>
+
+            <div class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-600">
+                Banyak pinjaman warisan SLiMS (2018–2020) masih berstatus aktif, sehingga estimasi bisa sangat besar.
+                Sebaiknya rekonsiliasi pinjaman lama sebelum menagih.
+            </div>
+
+            <Card :padded="false">
+                <Empty v-if="accruing.data.length === 0" title="Tidak ada pinjaman terlambat"
+                       description="Semua pinjaman aktif masih dalam masa pinjam." />
+
+                <div v-else class="overflow-x-auto">
+                    <table class="w-full text-left text-sm">
+                        <thead class="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                            <tr>
+                                <th class="px-5 py-3">Pinjaman</th>
+                                <th class="px-5 py-3">Anggota</th>
+                                <th class="px-5 py-3">Buku</th>
+                                <th class="px-5 py-3">Jatuh tempo</th>
+                                <th class="px-5 py-3 text-center">Terlambat</th>
+                                <th class="px-5 py-3">Estimasi</th>
+                                <th class="px-5 py-3 text-right">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            <tr v-for="loan in accruing.data" :key="loan.id" class="hover:bg-slate-50">
+                                <td class="px-5 py-3 font-mono text-xs text-slate-600">{{ loan.code }}</td>
+                                <td class="px-5 py-3">
+                                    <p class="text-slate-800">{{ loan.member }}</p>
+                                    <p class="text-xs text-slate-500">{{ loan.username }}</p>
+                                </td>
+                                <td class="px-5 py-3">
+                                    <p class="max-w-56 truncate text-slate-700">{{ loan.title }}</p>
+                                    <p class="font-mono text-xs text-slate-500">{{ loan.inventory_code }}</p>
+                                </td>
+                                <td class="px-5 py-3 text-slate-600">{{ tanggal(loan.due_at, 'short') }}</td>
+                                <td class="px-5 py-3 text-center">
+                                    <Badge variant="danger">{{ loan.days }} hari</Badge>
+                                </td>
+                                <td class="px-5 py-3">
+                                    <p class="font-medium text-rose-700">{{ rupiah(loan.amount) }}</p>
+                                    <p class="text-xs text-slate-500">{{ rupiah(loan.rate) }}/hari</p>
+                                </td>
+                                <td class="px-5 py-3 text-right">
+                                    <Button :href="route('circulation.copy', { code: loan.inventory_code })"
+                                            variant="secondary" size="sm">Proses</Button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div v-if="accruing.data.length" class="border-t border-slate-200 px-5 py-3">
+                    <Pagination :links="accruing.links" />
+                </div>
+            </Card>
+        </section>
+
+        <div class="mb-3">
+            <h2 class="text-lg font-semibold tracking-tight text-slate-900">Denda tercatat</h2>
+            <p class="mt-1 text-sm text-slate-500">Denda yang sudah resmi tercatat dari pengembalian atau kehilangan.</p>
+        </div>
 
         <section class="mb-5 grid gap-4 sm:grid-cols-3">
             <div class="rounded-xl border border-rose-200 bg-rose-50 p-4">

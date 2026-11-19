@@ -12,6 +12,7 @@ use App\Models\Loan;
 use App\Models\LoanExtension;
 use App\Models\LoanRule;
 use App\Models\User;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 class CirculationService
@@ -100,6 +101,8 @@ class CirculationService
                 }
             }
 
+            Cache::forget('fines.accruing.summary');
+
             return ['loan' => $locked, 'fine' => $fine];
         });
     }
@@ -144,6 +147,8 @@ class CirculationService
                 'approved_by' => $officer->id,
             ]);
 
+            Cache::forget('fines.accruing.summary');
+
             return $locked;
         });
     }
@@ -184,6 +189,10 @@ class CirculationService
                 'amount' => (int) ($locked->copy->price ?? 0),
                 'paid_amount' => 0,
             ]);
+
+            Cache::forget('fines.accruing.summary');
+
+            Cache::forget('fines.accruing.summary');
 
             return ['loan' => $locked, 'fine' => $fine];
         });
