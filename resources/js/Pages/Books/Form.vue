@@ -2,6 +2,7 @@
 import { route } from 'ziggy-js';
 import { computed, ref } from 'vue';
 import { useForm } from '@inertiajs/vue3';
+import { callNumber } from '@/lib/callNumber';
 import Button from '@/Components/ui/Button.vue';
 import Card from '@/Components/ui/Card.vue';
 import Input from '@/Components/ui/Input.vue';
@@ -35,6 +36,21 @@ const form = useForm({
     synopsis: props.book?.synopsis ?? '',
     cover: null,
 });
+
+const categoryCode = computed(() => {
+    const category = props.categories.find((item) => String(item.id) === String(form.category_id));
+
+    return category?.code ?? null;
+});
+
+// Pratinjau langsung, mengikuti aturan yang sama dengan server.
+const callNumberPreview = computed(() =>
+    callNumber(form.ddc_code || categoryCode.value, form.author, form.title),
+);
+
+const callNumberChanged = computed(() =>
+    editing && props.book?.call_number && props.book.call_number !== callNumberPreview.value,
+);
 
 function pickCover(event) {
     const file = event.target.files?.[0] ?? null;
@@ -86,11 +102,18 @@ function submit() {
 
                     <div class="grid gap-4 sm:grid-cols-2">
                         <div class="space-y-1.5">
-                            <label class="block text-sm font-medium text-slate-700">No. panggil</label>
-                            <div class="flex h-[38px] items-center rounded-lg border border-slate-200 bg-slate-50 px-3 font-mono text-sm text-slate-700">
-                                {{ book?.call_number || '—' }}
+                            <label class="flex items-center gap-2 text-sm font-medium text-slate-700">
+                                No. panggil
+                                <span v-if="callNumberChanged" class="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-medium text-amber-800">
+                                    akan diperbarui saat disimpan
+                                </span>
+                            </label>
+                            <div class="flex h-[38px] items-center rounded-lg border border-slate-200 bg-slate-50 px-3 font-mono text-sm font-medium text-slate-700">
+                                {{ callNumberPreview || '—' }}
                             </div>
-                            <p class="text-xs text-slate-500">Dibuat otomatis: DDC/kategori + 3 huruf pengarang + huruf awal judul.</p>
+                            <p class="text-xs text-slate-500">
+                                Pratinjau langsung: DDC/kategori + 3 huruf pengarang + huruf awal judul.
+                            </p>
                         </div>
                         <Input v-model="form.edition" name="edition" label="Edisi" :error="form.errors.edition" maxlength="50" />
                     </div>

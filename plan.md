@@ -119,6 +119,8 @@ master data penting memakai `SoftDeletes`, uang bertipe `unsignedInteger` (rupia
   **No. panggil** dibuat otomatis saat simpan: `{DDC atau kode kategori} {3 huruf pengarang} {huruf awal judul}`
   → contoh `005.133 BUD p`. Dihitung ulang setiap kali judul/pengarang/DDC/kategori berubah; perintah
   `php artisan sip:call-numbers` untuk menghitung ulang seluruh koleksi (atau setelah impor data).
+  Form buku menampilkan **pratinjau realtime di klien** (`resources/js/lib/callNumber.js`, aturan identik
+  dengan server) dan menandai "akan diperbarui saat disimpan" bila nilainya berbeda.
 - **`book_copies`** (eksemplar fisik) — `book_id`, `inventory_code` (unik, kode yang ditempel/di-scan),
   `source` (`pembelian|bosp|hibah|droping`), `acquired_at`, `price`, `shelf_location`,
   `status` (`tersedia|dipinjam|rusak|hilang|dihapus`), `condition_note`.
