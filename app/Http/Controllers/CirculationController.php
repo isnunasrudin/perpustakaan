@@ -23,8 +23,13 @@ class CirculationController extends Controller
         private readonly FineCalculator $fines,
     ) {}
 
-    public function index(Request $request): Response
+    public function index(Request $request): Response|RedirectResponse
     {
+        // Jaga invarian: URL hanya boleh memuat satu konteks.
+        if ($request->filled('member') && $request->filled('code')) {
+            return redirect()->route('circulation.index', ['code' => $request->query('code')]);
+        }
+
         return Inertia::render('Circulation/Index', $this->lookupData($request));
     }
 
@@ -153,6 +158,11 @@ class CirculationController extends Controller
     {
         $memberQuery = trim((string) $request->query('member', ''));
         $codeQuery = trim((string) $request->query('code', ''));
+
+        // Pertahanan tambahan: bila keduanya terkirim, kode eksemplar diutamakan.
+        if ($memberQuery !== '' && $codeQuery !== '') {
+            $memberQuery = '';
+        }
 
         [$member, $memberCandidates] = $memberQuery === ''
             ? [null, collect()]

@@ -50,14 +50,12 @@ const controller = ref(null);
 
 // Konteks aktif: hanya panel yang sedang dipakai yang ditampilkan.
 const mode = ref(props.codeQuery !== '' ? 'copy' : (props.memberQuery !== '' ? 'member' : ''));
-let syncing = false;
 
 const view = computed(() => result.value ?? propsState());
 
 watch(
     () => [props.memberQuery, props.codeQuery, props.member?.id, props.copy?.id],
     () => {
-        syncing = true;
         result.value = null;
         memberQ.value = props.memberQuery;
         codeQ.value = props.codeQuery;
@@ -65,10 +63,6 @@ watch(
             ? 'copy'
             : (props.memberQuery !== '' ? 'member' : '');
         loading.value = false;
-
-        nextTick(() => {
-            syncing = false;
-        });
     },
 );
 
@@ -76,29 +70,79 @@ const borrowForm = useForm({ inventory_code: '', member: '', notes: '', context:
 const copyBorrowForm = useForm({ inventory_code: '', member: '', notes: '', context: 'copy' });
 const returnForm = useForm({ pay_fine: false, waive_reason: '', notes: '' });
 
-watch(memberQ, () => {
-    if (syncing) {
-        return;
+function onMemberInput(event) {
+    memberQ.value = event.target.value;
+    codeQ.value = '';
+    mode.value = memberQ.value.trim() !== '' ? 'member' : '';
+    schedule();
+}
+
+function onCodeInput(event) {
+    codeQ.value = event.target.value;
+    memberQ.value = '';
+    mode.value = codeQ.value.trim() !== '' ? 'copy' : '';
+    schedule();
+}
+
+function selectMember(username) {
+    memberQ.value = username;
+    codeQ.value = '';
+    mode.value = 'member';
+    replaceUrl();
+    schedule();
+}
+
+function selectCopy(code) {
+    codeQ.value = code;
+    memberQ.value = '';
+    mode.value = 'copy';
+    replaceUrl();
+    schedule();
+}
+
+function switchToCopy() {
+    memberQ.value = '';
+    result.value = null;
+    mode.value = 'copy';
+    replaceUrl();
+    nextTick(() => document.getElementById('code-search')?.focus());
+}
+
+function switchToMember() {
+    codeQ.value = '';
+    result.value = null;
+    mode.value = 'member';
+    replaceUrl();
+    nextTick(() => document.getElementById('member-search')?.focus());
+}
+
+function finishServing() {
+    clearTimeout(timer.value);
+    controller.value?.abort();
+
+    memberQ.value = '';
+    codeQ.value = '';
+    mode.value = '';
+    result.value = null;
+    loading.value = false;
+    replaceUrl();
+    nextTick(() => document.getElementById('code-search')?.focus());
+}
+
+/**
+ * URL hanya boleh memuat satu parameter: ?member=... ATAU ?code=....
+ */
+function replaceUrl() {
+    const url = new URL(route('circulation.index'), window.location.origin);
+
+    if (mode.value === 'member' && memberQ.value.trim() !== '') {
+        url.searchParams.set('member', memberQ.value.trim());
+    } else if (mode.value === 'copy' && codeQ.value.trim() !== '') {
+        url.searchParams.set('code', codeQ.value.trim());
     }
 
-    mode.value = memberQ.value.trim() !== ''
-        ? 'member'
-        : (codeQ.value.trim() !== '' ? 'copy' : '');
-
-    schedule();
-});
-
-watch(codeQ, () => {
-    if (syncing) {
-        return;
-    }
-
-    mode.value = codeQ.value.trim() !== ''
-        ? 'copy'
-        : (memberQ.value.trim() !== '' ? 'member' : '');
-
-    schedule();
-});
+    window.history.replaceState({}, '', url.pathname + url.search);
+}
 
 function schedule() {
     clearTimeout(timer.value);
@@ -112,16 +156,23 @@ function submitNow() {
 
 async function fetchPanels() {
     controller.value?.abort();
+
+    const hasQuery = mode.value === 'member'
+        ? memberQ.value.trim() !== ''
+        : (mode.value === 'copy' && codeQ.value.trim() !== '');
+
+    if (! hasQuery) {
+        return;
+    }
+
     controller.value = new AbortController();
     loading.value = true;
 
     const url = new URL(route('circulation.lookup'), window.location.origin);
 
-    if (memberQ.value.trim() !== '') {
+    if (mode.value === 'member') {
         url.searchParams.set('member', memberQ.value.trim());
-    }
-
-    if (codeQ.value.trim() !== '') {
+    } else {
         url.searchParams.set('code', codeQ.value.trim());
     }
 
@@ -136,7 +187,7 @@ async function fetchPanels() {
         }
 
         result.value = await response.json();
-        window.history.replaceState({}, '', url.pathname + url.search);
+        replaceUrl();
     } catch (error) {
         if (error.name !== 'AbortError') {
             console.error(error);
@@ -144,38 +195,6 @@ async function fetchPanels() {
     } finally {
         loading.value = false;
     }
-}
-
-function pickCandidateMember(username) {
-    memberQ.value = username;
-}
-
-function pickCandidateCopy(code) {
-    codeQ.value = code;
-}
-
-function showMember() {
-    mode.value = 'member';
-}
-
-function showCopy() {
-    mode.value = 'copy';
-}
-
-function finishServing() {
-    memberQ.value = '';
-    codeQ.value = '';
-    mode.value = '';
-}
-
-function clearMember() {
-    memberQ.value = '';
-    document.getElementById('member-search')?.focus();
-}
-
-function clearCode() {
-    codeQ.value = '';
-    document.getElementById('code-search')?.focus();
 }
 
 function borrowFromMember() {
@@ -209,42 +228,59 @@ function markLost() {
                     description="Scan barcode atau ketik langsung — hasil muncul otomatis tanpa menekan tombol cari." />
 
         <div class="space-y-5">
-            <div class="grid gap-5 md:grid-cols-2">
-                <Card title="Anggota" description="Nama, username, atau NIS/NIP">
+            <!-- Belum ada konteks: tampilkan kedua kolom -->
+            <!-- Dua kolom selalu ada di DOM agar fokus mengetik tidak hilang;
+                 yang tidak aktif disembunyikan (bukan sekadar diberi keterangan). -->
+            <div :class="mode === '' ? 'grid gap-5 md:grid-cols-2' : 'grid gap-5'">
+                <Card v-show="mode !== 'copy'" title="Cari anggota" description="Nama, username, atau NIS/NIP">
+                    <template #actions>
+                        <div v-if="mode === 'member'" class="flex items-center gap-2">
+                            <Button variant="ghost" size="sm" @click="switchToCopy">Cari eksemplar</Button>
+                            <Button variant="ghost" size="sm" @click="finishServing">Tutup</Button>
+                        </div>
+                    </template>
+
                     <div class="relative">
                         <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-slate-400">
                             <Icon name="search" class="size-4" />
                         </span>
 
-                        <input id="member-search" v-model="memberQ" type="text" autocomplete="off" spellcheck="false"
+                        <input id="member-search" :value="memberQ" type="text" autocomplete="off" spellcheck="false"
                                placeholder="cth. siswa1 atau 0051234567" aria-label="Cari anggota"
                                class="block w-full rounded-lg border border-slate-300 py-2 pr-10 pl-9 text-sm text-slate-900 shadow-sm outline-none placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30"
-                               @keydown.enter.prevent="submitNow">
+                               @input="onMemberInput" @keydown.enter.prevent="submitNow">
 
                         <button v-if="memberQ !== ''" type="button"
                                 class="absolute inset-y-0 right-2 my-auto flex size-6 items-center justify-center rounded text-slate-400 hover:bg-slate-100 hover:text-slate-600"
-                                aria-label="Bersihkan pencarian anggota" @click="clearMember">
+                                aria-label="Bersihkan pencarian anggota" @click="finishServing">
                             <Icon name="close" class="size-4" />
                         </button>
                     </div>
 
-                    <p class="mt-2 text-xs text-slate-400">Tekan Enter untuk langsung mencari, atau berhenti mengetik — hasil muncul sendiri.</p>
+                    <p class="mt-2 text-xs text-slate-400">Hasil muncul otomatis setelah berhenti mengetik atau menekan Enter.</p>
                 </Card>
 
-                <Card title="Eksemplar" description="Kode inventaris pada label buku">
+                <Card v-show="mode !== 'member'" title="Scan eksemplar" description="Kode inventaris pada label buku">
+                    <template #actions>
+                        <div v-if="mode === 'copy'" class="flex items-center gap-2">
+                            <Button variant="ghost" size="sm" @click="switchToMember">Cari anggota</Button>
+                            <Button variant="ghost" size="sm" @click="finishServing">Tutup</Button>
+                        </div>
+                    </template>
+
                     <div class="relative">
                         <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-slate-400">
                             <Icon name="book" class="size-4" />
                         </span>
 
-                        <input id="code-search" v-model="codeQ" type="text" autocomplete="off" autofocus spellcheck="false"
+                        <input id="code-search" :value="codeQ" type="text" autocomplete="off" autofocus spellcheck="false"
                                placeholder="cth. FKS-2026-0001" aria-label="Cari eksemplar"
                                class="block w-full rounded-lg border border-slate-300 py-2 pr-10 pl-9 font-mono text-sm uppercase text-slate-900 shadow-sm outline-none placeholder:font-sans placeholder:normal-case placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30"
-                               @keydown.enter.prevent="submitNow">
+                               @input="onCodeInput" @keydown.enter.prevent="submitNow">
 
                         <button v-if="codeQ !== ''" type="button"
                                 class="absolute inset-y-0 right-2 my-auto flex size-6 items-center justify-center rounded text-slate-400 hover:bg-slate-100 hover:text-slate-600"
-                                aria-label="Bersihkan pencarian eksemplar" @click="clearCode">
+                                aria-label="Bersihkan pencarian eksemplar" @click="finishServing">
                             <Icon name="close" class="size-4" />
                         </button>
                     </div>
@@ -260,26 +296,6 @@ function markLost() {
                 </div>
 
                 <div :class="loading ? 'opacity-60' : ''" class="space-y-5 transition-opacity">
-                    <div v-if="mode !== ''"
-                         class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm shadow-sm">
-                        <p class="text-slate-600">
-                            Melayani
-                            <span class="font-medium text-slate-900">{{ mode === 'member' ? 'anggota' : 'eksemplar' }}</span>
-                            <span v-if="mode === 'member' && view.member"> — {{ view.member.name }}</span>
-                            <span v-if="mode === 'copy' && view.copy"> — {{ view.copy.inventory_code }}</span>
-                        </p>
-
-                        <div class="flex items-center gap-2">
-                            <Button v-if="mode === 'member' && codeQ" variant="ghost" size="sm" @click="showCopy">
-                                Lihat eksemplar
-                            </Button>
-                            <Button v-if="mode === 'copy' && memberQ" variant="ghost" size="sm" @click="showMember">
-                                Lihat anggota
-                            </Button>
-                            <Button variant="ghost" size="sm" @click="finishServing">Selesai</Button>
-                        </div>
-                    </div>
-
                     <Card v-if="mode === 'member' && view.memberQuery !== '' && ! view.member && view.memberCandidates.length === 0" :padded="false">
                         <div class="p-5">
                             <div class="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
@@ -300,7 +316,7 @@ function markLost() {
                         <div class="grid gap-2 sm:grid-cols-2">
                             <button v-for="candidate in view.memberCandidates" :key="candidate.id" type="button"
                                     class="flex items-center justify-between gap-3 rounded-lg border border-slate-200 px-4 py-3 text-left transition hover:border-brand-300 hover:bg-brand-50/40"
-                                    @click="pickCandidateMember(candidate.username)">
+                                    @click="selectMember(candidate.username)">
                                 <span class="min-w-0">
                                     <span class="block truncate text-sm font-medium text-slate-800">{{ candidate.name }}</span>
                                     <span class="block truncate text-xs text-slate-500">
@@ -316,7 +332,7 @@ function markLost() {
                         <div class="grid gap-2 sm:grid-cols-2">
                             <button v-for="candidate in view.copyCandidates" :key="candidate.id" type="button"
                                     class="flex items-center justify-between gap-3 rounded-lg border border-slate-200 px-4 py-3 text-left transition hover:border-brand-300 hover:bg-brand-50/40"
-                                    @click="pickCandidateCopy(candidate.inventory_code)">
+                                    @click="selectCopy(candidate.inventory_code)">
                                 <span class="min-w-0">
                                     <span class="block truncate font-mono text-sm font-semibold text-slate-800">{{ candidate.inventory_code }}</span>
                                     <span class="block truncate text-xs text-slate-500">{{ candidate.book?.title }}</span>
@@ -391,7 +407,7 @@ function markLost() {
                                         <td class="px-5 py-3">
                                             <div class="flex flex-wrap items-center justify-end gap-2">
                                                 <Button variant="ghost" size="sm" @click="extend(loan)">Perpanjang</Button>
-                                                <Button size="sm" @click="codeQ = loan.copy.inventory_code">Proses kembali</Button>
+                                                <Button size="sm" @click="selectCopy(loan.copy.inventory_code)">Proses kembali</Button>
                                             </div>
                                         </td>
                                     </tr>

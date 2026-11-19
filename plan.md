@@ -309,8 +309,12 @@ class Tailwind yang di-copy antar halaman. Nama komponen harus sama dengan path 
 - [x] `FineCalculator`: denda berjalan & saat pengembalian, dibatasi % harga buku
 - [x] `loans`, `loan_extensions`, `fines`; enum `LoanStatus`, `FineType`
 - [x] Meja sirkulasi: cari anggota (nama/username/NIS) & scan kode eksemplar
-- [x] Fokus satu konteks: memakai anggota menyembunyikan panel eksemplar (dan sebaliknya),
-      dengan tombol beralih “Lihat anggota / Lihat eksemplar” dan “Selesai” untuk mereset
+- [x] Konteks tunggal: memakai anggota membuat kolom & panel eksemplar **benar-benar tersembunyi**
+      (memakai `v-show` agar fokus mengetik tidak hilang); tombol “Cari eksemplar / Cari anggota”
+      dan “Tutup” untuk beralih/mereset
+- [x] Invarian URL: hanya `?member=` **atau** `?code=`, tidak pernah keduanya — dijaga di klien
+      (`history.replaceState` hanya setelah fetch) dan di server (redirect normalisasi pada `index`,
+      prioritas kode pada `lookup`)
 - [x] Redirect setelah aksi mengikuti konteks: pinjam dari panel anggota → `?member=`,
       pinjam/kembali dari panel eksemplar → `?code=`
 - [x] Pencarian langsung (live lookup): tanpa tombol cari — debounce 350 ms, Enter dari barcode
@@ -520,8 +524,12 @@ Titik nilai tertinggi: **M2 (sirkulasi)** — di sinilah sistem dipakai harian, 
 - [x] `FineCalculator`: denda berjalan & saat pengembalian, dibatasi % harga buku
 - [x] `loans`, `loan_extensions`, `fines`; enum `LoanStatus`, `FineType`
 - [x] Meja sirkulasi: cari anggota (nama/username/NIS) & scan kode eksemplar
-- [x] Fokus satu konteks: memakai anggota menyembunyikan panel eksemplar (dan sebaliknya),
-      dengan tombol beralih “Lihat anggota / Lihat eksemplar” dan “Selesai” untuk mereset
+- [x] Konteks tunggal: memakai anggota membuat kolom & panel eksemplar **benar-benar tersembunyi**
+      (memakai `v-show` agar fokus mengetik tidak hilang); tombol “Cari eksemplar / Cari anggota”
+      dan “Tutup” untuk beralih/mereset
+- [x] Invarian URL: hanya `?member=` **atau** `?code=`, tidak pernah keduanya — dijaga di klien
+      (`history.replaceState` hanya setelah fetch) dan di server (redirect normalisasi pada `index`,
+      prioritas kode pada `lookup`)
 - [x] Redirect setelah aksi mengikuti konteks: pinjam dari panel anggota → `?member=`,
       pinjam/kembali dari panel eksemplar → `?code=`
 - [x] Pencarian langsung (live lookup): tanpa tombol cari — debounce 350 ms, Enter dari barcode
