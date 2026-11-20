@@ -1,7 +1,7 @@
 <script setup>
 import { route } from 'ziggy-js';
 import { reactive } from 'vue';
-import { router } from '@inertiajs/vue3';
+import { router, useForm } from '@inertiajs/vue3';
 import Badge from '@/Components/ui/Badge.vue';
 import Button from '@/Components/ui/Button.vue';
 import Card from '@/Components/ui/Card.vue';
@@ -20,6 +20,7 @@ const props = defineProps({
     counts: { type: Object, default: () => ({}) },
     filters: { type: Object, default: () => ({}) },
     statuses: { type: Array, default: () => [] },
+    sources: { type: Array, default: () => [] },
     suggestedCode: { type: String, default: '' },
 });
 
@@ -34,6 +35,24 @@ function applyFilter() {
         cleanParams({ ...filters }),
         { preserveState: true, replace: true },
     );
+}
+
+const bulkForm = useForm({
+    count: 100,
+    source: 'pembelian',
+    shelf_location: '',
+    price: '',
+});
+
+function submitBulk() {
+    if (! confirm(`Buat ${bulkForm.count} eksemplar sekaligus dengan kode inventaris otomatis?`)) {
+        return;
+    }
+
+    bulkForm.post(route('copies.bulk', props.book.id), {
+        preserveScroll: true,
+        onSuccess: () => bulkForm.reset('count', 'shelf_location', 'price'),
+    });
 }
 
 function destroy(copy) {
@@ -109,9 +128,39 @@ function destroy(copy) {
                 </Card>
             </div>
 
-            <Card title="Tambah eksemplar" description="Kode dibuat otomatis bila dikosongkan.">
-                <CopyForm :book="book" :suggested-code="suggestedCode" />
-            </Card>
+            <div class="space-y-6">
+                <Card title="Tambah eksemplar" description="Kode dibuat otomatis bila dikosongkan.">
+                    <CopyForm :book="book" :suggested-code="suggestedCode" />
+                </Card>
+
+                <Card title="Buat banyak eksemplar" description="Kode inventaris dibuat berurutan otomatis.">
+                    <form class="space-y-4" @submit.prevent="submitBulk">
+                        <div class="grid gap-4 sm:grid-cols-2">
+                            <Input v-model="bulkForm.count" name="count" type="number" label="Jumlah eksemplar"
+                                   :error="bulkForm.errors.count" min="1" max="500" required
+                                   hint="Maksimal 500 sekali buat." />
+                            <Input v-model="bulkForm.price" name="price" type="number" label="Harga per buku (Rp)"
+                                   :error="bulkForm.errors.price" min="0" placeholder="opsional" />
+                        </div>
+
+                        <Select v-model="bulkForm.source" name="source" label="Sumber perolehan" :error="bulkForm.errors.source" required>
+                            <option v-for="source in sources" :key="source.value" :value="source.value">{{ source.label }}</option>
+                        </Select>
+
+                        <Input v-model="bulkForm.shelf_location" name="shelf_location" label="Lokasi rak"
+                               :error="bulkForm.errors.shelf_location" maxlength="50" placeholder="cth. RAK BUKU PAKET" />
+
+                        <p class="text-xs leading-relaxed text-slate-500">
+                            Kode dimulai dari <span class="font-mono font-medium text-slate-700">{{ suggestedCode }}</span>
+                            dan berlanjut otomatis. Eksemplar berstatus tersedia.
+                        </p>
+
+                        <Button type="submit" class="w-full" :disabled="bulkForm.processing">
+                            Buat {{ bulkForm.count || 0 }} eksemplar
+                        </Button>
+                    </form>
+                </Card>
+            </div>
         </div>
     </AppLayout>
 </template>

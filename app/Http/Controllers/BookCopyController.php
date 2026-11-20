@@ -51,6 +51,10 @@ class BookCopyController extends Controller
                 fn (CopyStatus $status): array => ['value' => $status->value, 'label' => $status->label()],
                 CopyStatus::cases(),
             ),
+            'sources' => array_map(
+                fn (BookSource $source): array => ['value' => $source->value, 'label' => $source->label()],
+                BookSource::cases(),
+            ),
             'suggestedCode' => $this->codes->nextUnique($book->category),
         ]);
     }
@@ -67,6 +71,46 @@ class BookCopyController extends Controller
 
         return redirect()->route('copies.index', $book)
             ->with('status', 'Eksemplar '.$copy->inventory_code.' berhasil ditambahkan.');
+    }
+
+    public function bulkStore(Request $request, Book $book): RedirectResponse
+    {
+        $data = $request->validate([
+            'count' => ['required', 'integer', 'min:1', 'max:500'],
+            'source' => ['required', Rule::in(BookSource::values())],
+            'acquired_at' => ['nullable', 'date'],
+            'price' => ['nullable', 'integer', 'min:0', 'max:100000000'],
+            'shelf_location' => ['nullable', 'string', 'max:50'],
+        ], [
+            'count.required' => 'Jumlah eksemplar wajib diisi.',
+            'count.max' => 'Maksimal 500 eksemplar sekali buat.',
+        ]);
+
+        $count = (int) $data['count'];
+        $codes = $this->codes->many($book->category, $count);
+        $now = now();
+        $rows = array_map(fn (string $code): array => [
+            'book_id' => $book->id,
+            'inventory_code' => $code,
+            'source' => $data['source'],
+            'acquired_at' => $data['acquired_at'] ?? $now->toDateString(),
+            'price' => $data['price'] ?? null,
+            'shelf_location' => $data['shelf_location'] ?? null,
+            'status' => CopyStatus::Tersedia->value,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ], $codes);
+
+        foreach (array_chunk($rows, 100) as $chunk) {
+            $book->copies()->insert($chunk);
+        }
+
+        $total = $book->copies()->count();
+        $lastPage = max(1, (int) ceil($total / 25));
+
+        return redirect()
+            ->route('copies.index', ['book' => $book->id, 'page' => $lastPage])
+            ->with('status', $count.' eksemplar dibuat otomatis ('.$codes[0].'–'.$codes[$count - 1].').');
     }
 
     public function edit(Book $book, BookCopy $copy): Response

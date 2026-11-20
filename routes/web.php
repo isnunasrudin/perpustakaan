@@ -72,6 +72,7 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
         Route::prefix('buku/{book}/eksemplar')->name('copies.')->group(function () {
             Route::get('/', [BookCopyController::class, 'index'])->name('index');
             Route::post('/', [BookCopyController::class, 'store'])->name('store');
+            Route::post('massal', [BookCopyController::class, 'bulkStore'])->name('bulk');
             Route::get('{copy}/edit', [BookCopyController::class, 'edit'])->name('edit');
             Route::put('{copy}', [BookCopyController::class, 'update'])->name('update');
             Route::delete('{copy}', [BookCopyController::class, 'destroy'])->name('destroy');

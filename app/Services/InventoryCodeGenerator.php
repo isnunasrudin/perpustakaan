@@ -18,34 +18,55 @@ class InventoryCodeGenerator
     public function next(?Category $category = null, ?int $year = null): string
     {
         $year ??= (int) now()->year;
+        $padding = $this->padding();
+        $prefix = $this->prefix($category, $year, $padding);
 
-        $format = (string) setting('inventory.code_format', '{tahun2}-{urut}');
-        $padding = max(1, (int) setting('inventory.code_padding', 4));
+        return $this->formatCode($prefix, $this->lastNumber($prefix, $padding) + 1, $padding);
+    }
 
-        $template = str_replace(
-            ['{kategori}', '{tahun2}', '{tahun}'],
-            [$category?->code ?? '', str_pad((string) ($year % 100), 2, '0', STR_PAD_LEFT), (string) $year],
-            $format,
-        );
+    /**
+     * Buat beberapa kode sekaligus dengan satu kali pemindaian database.
+     * Dipakai untuk pembuatan eksemplar massal agar tetap cepat.
+     *
+     * @return array<int, string>
+     */
+    public function many(?Category $category, int $count, ?int $year = null): array
+    {
+        $count = max(1, $count);
+        $year ??= (int) now()->year;
+        $padding = $this->padding();
+        $prefix = $this->prefix($category, $year, $padding);
 
-        $prefix = str_replace('{urut}', '', $template);
-
-        // Hanya kode yang benar-benar mengikuti format ini yang dihitung,
-        // supaya kode warisan SLiMS (mis. 2601172) tidak menggeser urutan.
-        $lastNumber = 0;
-
-        BookCopy::withTrashed()
+        $existing = BookCopy::withTrashed()
             ->where('inventory_code', 'like', $prefix.'%')
             ->pluck('inventory_code')
-            ->each(function (string $code) use ($prefix, $padding, &$lastNumber): void {
-                $tail = substr($code, strlen($prefix));
+            ->all();
 
-                if (strlen($tail) === $padding && ctype_digit($tail)) {
-                    $lastNumber = max($lastNumber, (int) $tail);
-                }
-            });
+        $existing = array_flip($existing);
+        $last = 0;
 
-        return $prefix.str_pad((string) ($lastNumber + 1), $padding, '0', STR_PAD_LEFT);
+        foreach ($existing as $code => $index) {
+            $tail = substr((string) $code, strlen($prefix));
+
+            if (strlen($tail) === $padding && ctype_digit($tail)) {
+                $last = max($last, (int) $tail);
+            }
+        }
+
+        $codes = [];
+        $number = $last;
+
+        while (count($codes) < $count) {
+            $number++;
+            $code = $this->formatCode($prefix, $number, $padding);
+
+            if (! isset($existing[$code])) {
+                $codes[] = $code;
+                $existing[$code] = true;
+            }
+        }
+
+        return $codes;
     }
 
     /**
@@ -61,6 +82,49 @@ class InventoryCodeGenerator
         }
 
         return $code;
+    }
+
+    private function padding(): int
+    {
+        return max(1, (int) setting('inventory.code_padding', 4));
+    }
+
+    private function prefix(?Category $category, int $year, int $padding): string
+    {
+        $format = (string) setting('inventory.code_format', '{tahun2}-{urut}');
+
+        $template = str_replace(
+            ['{kategori}', '{tahun2}', '{tahun}'],
+            [$category?->code ?? '', str_pad((string) ($year % 100), 2, '0', STR_PAD_LEFT), (string) $year],
+            $format,
+        );
+
+        return str_replace('{urut}', '', $template);
+    }
+
+    private function lastNumber(string $prefix, int $padding): int
+    {
+        // Hanya kode yang benar-benar mengikuti format ini yang dihitung,
+        // supaya kode warisan SLiMS (mis. 2601172) tidak menggeser urutan.
+        $last = 0;
+
+        BookCopy::withTrashed()
+            ->where('inventory_code', 'like', $prefix.'%')
+            ->pluck('inventory_code')
+            ->each(function (string $code) use ($prefix, $padding, &$last): void {
+                $tail = substr($code, strlen($prefix));
+
+                if (strlen($tail) === $padding && ctype_digit($tail)) {
+                    $last = max($last, (int) $tail);
+                }
+            });
+
+        return $last;
+    }
+
+    private function formatCode(string $prefix, int $number, int $padding): string
+    {
+        return $prefix.str_pad((string) $number, $padding, '0', STR_PAD_LEFT);
     }
 
     protected function exists(string $code): bool
