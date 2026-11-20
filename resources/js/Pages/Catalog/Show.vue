@@ -42,7 +42,7 @@ defineProps({
                         </div>
 
                         <dl class="mt-4 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
-                            <div class="flex justify-between gap-3"><dt class="text-slate-500">Penerbit</dt><dd class="text-slate-800">{{ book.publisher || '—' }}</dd></div>
+                            <div class="flex justify-between gap-3"><dt class="text-slate-500">Penerbit</dt><dd class="text-slate-800">{{ book.publisher_name || '—' }}</dd></div>
                             <div class="flex justify-between gap-3"><dt class="text-slate-500">Tahun</dt><dd class="text-slate-800">{{ book.published_year || '—' }}</dd></div>
                             <div class="flex justify-between gap-3"><dt class="text-slate-500">ISBN</dt><dd class="text-slate-800">{{ book.isbn || '—' }}</dd></div>
                             <div class="flex justify-between gap-3"><dt class="text-slate-500">Bahasa</dt><dd class="text-slate-800">{{ book.language || '—' }}</dd></div>

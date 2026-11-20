@@ -13,6 +13,7 @@ use App\Models\Category;
 use App\Models\Classroom;
 use App\Models\Loan;
 use App\Models\Major;
+use App\Models\Publisher;
 use App\Models\User;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Carbon;
@@ -36,6 +37,11 @@ class SlimsImporter
 
     private ?int $placeholderBookId = null;
 
+    private bool $writing = true;
+
+    /** @var array<string, int> */
+    private array $publisherCache = [];
+
     public function __construct(private readonly CollationParser $collation)
     {
         $this->db = DB::connection('slims');
@@ -48,6 +54,7 @@ class SlimsImporter
     public function run(array $options = []): array
     {
         $write = ! ($options['dry_run'] ?? false);
+        $this->writing = $write;
         $only = $options['only'] ?? ['books', 'copies', 'members', 'loans'];
         $limit = $options['limit'] ?? null;
         $includeHidden = (bool) ($options['include_hidden'] ?? false);
@@ -235,7 +242,7 @@ class SlimsImporter
         return [
             'slims_biblio_id' => $row->biblio_id,
             'title' => Str::limit(trim((string) $row->title), 255, ''),
-            'publisher' => Str::limit(trim((string) ($row->publisher_name ?? '')), 255, ''),
+            'publisher_id' => $this->publisherId($row->publisher_name),
             '_author_names' => $authorNames,
             'publish_place' => Str::limit((string) ($row->place_name ?? ''), 100, ''),
             'published_year' => $this->year($row->publish_year),
@@ -255,6 +262,21 @@ class SlimsImporter
             'created_at' => now(),
             'updated_at' => now(),
         ];
+    }
+
+    private function publisherId(?string $name): ?int
+    {
+        $name = Str::limit(trim((string) $name), 255, '');
+
+        if ($name === '') {
+            return null;
+        }
+
+        if (! $this->writing) {
+            return Publisher::query()->where('name', $name)->value('id');
+        }
+
+        return $this->publisherCache[$name] ??= Publisher::query()->firstOrCreate(['name' => $name])->id;
     }
 
     private function year(?string $value): ?int

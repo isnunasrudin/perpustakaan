@@ -61,7 +61,7 @@ function destroy() {
                         <div>
                             <dt class="text-slate-500">Penerbit</dt>
                             <dd class="font-medium text-slate-800">
-                                {{ book.publisher || '—' }}<span v-if="book.publish_place">, {{ book.publish_place }}</span>
+                                {{ book.publisher_name || '—' }}<span v-if="book.publish_place">, {{ book.publish_place }}</span>
                             </dd>
                         </div>
                         <div>

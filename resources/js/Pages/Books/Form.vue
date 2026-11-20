@@ -17,6 +17,7 @@ const props = defineProps({
     gmds: { type: Array, default: () => [] },
     illustrations: { type: Array, default: () => [] },
     authorOptions: { type: Array, default: () => [] },
+    publisherOptions: { type: Array, default: () => [] },
 });
 
 const editing = Boolean(props.book);
@@ -146,7 +147,13 @@ function submit() {
                             <p v-if="form.errors.authors" class="text-sm text-rose-600">{{ form.errors.authors }}</p>
                         </div>
 
-                        <Input v-model="form.publisher" name="publisher" label="Penerbit" :error="form.errors.publisher" maxlength="255" />
+                        <div>
+                            <Input v-model="form.publisher" name="publisher" label="Penerbit" :error="form.errors.publisher"
+                                   maxlength="255" list="publisher-options" placeholder="Pilih atau ketik penerbit…" />
+                            <datalist id="publisher-options">
+                                <option v-for="publisher in publisherOptions" :key="publisher" :value="publisher"></option>
+                            </datalist>
+                        </div>
                         <Input v-model="form.publish_place" name="publish_place" label="Tempat terbit"
                                :error="form.errors.publish_place" maxlength="100" placeholder="cth. Jakarta" />
                         <Input v-model="form.published_year" name="published_year" type="number" label="Tahun terbit" :error="form.errors.published_year"

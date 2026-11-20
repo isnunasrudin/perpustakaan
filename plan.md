@@ -115,13 +115,15 @@ master data penting memakai `SoftDeletes`, uang bertipe `unsignedInteger` (rupia
   (`must_change_password`).
 
 ### 4.3 Katalog
-- **`books`** (bibliografi/judul) — `title`, `publisher` (teks tunggal), **`publish_place`** (tempat terbit),
+- **`books`** (bibliografi/judul) — `title`, `publisher_id`, **`publish_place`** (tempat terbit),
   `published_year`, `isbn` (nullable), `category_id`, **`gmd`** (bentuk/media, default `teks`), `ddc_code` (nullable),
   **`call_number`** (no. panggil, otomatis), `language`, `pages`,
   **kolasi terstruktur**: `preliminary_pages` (mis. `xii`), `illustration` (`ilus.`, `peta`, `foto`, …),
   `size_cm`, `accompanying` (materi pendamping) — kolasi (`xii, 320 hlm. : ilus. ; 24 cm + 1 CD-ROM`)
   dirangkai otomatis oleh accessor `collation`, sehingga jumlah halaman tidak diduplikasi,
   `synopsis`, `cover_path`, `edition`, `series`, `created_by`.
+- **`publishers`** — master penerbit, relasi **one-to-many** ke buku (`books.publisher_id`).
+  Form memakai input dengan datalist: pilih penerbit yang ada atau ketik nama baru (dibuat otomatis).
 - **`authors`** + pivot **`book_author`** — **pengarang many-to-many** (satu buku boleh lebih dari
   satu pengarang). Form buku memakai input chip dengan datalist: pilih pengarang yang ada atau
   ketik nama baru. Nomor panggil memakai pengarang pertama. Importer SLiMS mengambil seluruh

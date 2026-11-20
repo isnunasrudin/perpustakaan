@@ -7,6 +7,7 @@ use App\Enums\Gmd;
 use App\Models\Author;
 use App\Models\Book;
 use App\Models\Category;
+use App\Models\Publisher;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -22,7 +23,7 @@ class BookController extends Controller
         $availability = (string) $request->query('availability', '');
 
         $books = Book::query()
-            ->with(['category', 'authors'])
+            ->with(['category', 'authors', 'publisher'])
             ->withCount([
                 'copies',
                 'copies as available_copies_count' => fn ($query) => $query->where('status', CopyStatus::Tersedia->value),
@@ -52,6 +53,7 @@ class BookController extends Controller
             'gmds' => Gmd::options(),
             'illustrations' => Book::ILLUSTRATIONS,
             'authorOptions' => $this->authorOptions(),
+            'publisherOptions' => $this->publisherOptions(),
         ]);
     }
 
@@ -67,6 +69,8 @@ class BookController extends Controller
         $authors = $this->authorNames($data);
         unset($data['authors']);
 
+        $data['publisher_id'] = $this->resolvePublisher($data);
+
         $book = Book::query()->create($data);
         $this->syncAuthors($book, $authors);
 
@@ -79,6 +83,7 @@ class BookController extends Controller
         $book->load([
             'category',
             'authors',
+            'publisher',
             'creator',
             'copies' => fn ($query) => $query->orderBy('inventory_code'),
         ]);
@@ -93,11 +98,12 @@ class BookController extends Controller
     public function edit(Book $book): Response
     {
         return Inertia::render('Books/Form', [
-            'book' => $book->load('authors'),
+            'book' => $book->load(['authors', 'publisher']),
             'categories' => Category::query()->orderBy('code')->get(['id', 'code', 'name']),
             'gmds' => Gmd::options(),
             'illustrations' => Book::ILLUSTRATIONS,
             'authorOptions' => $this->authorOptions(),
+            'publisherOptions' => $this->publisherOptions(),
         ]);
     }
 
@@ -115,6 +121,8 @@ class BookController extends Controller
 
         $authors = $this->authorNames($data);
         unset($data['authors']);
+
+        $data['publisher_id'] = $this->resolvePublisher($data);
 
         $book->update($data);
         $this->syncAuthors($book, $authors);
@@ -143,6 +151,25 @@ class BookController extends Controller
     private function authorOptions(): array
     {
         return Author::query()->orderBy('name')->pluck('name')->all();
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function publisherOptions(): array
+    {
+        return Publisher::query()->orderBy('name')->pluck('name')->all();
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private function resolvePublisher(array &$data): ?int
+    {
+        $name = trim((string) ($data['publisher'] ?? ''));
+        unset($data['publisher']);
+
+        return $name !== '' ? Publisher::query()->firstOrCreate(['name' => $name])->id : null;
     }
 
     /**
