@@ -7,6 +7,7 @@ const props = defineProps({
     size: { type: String, default: 'md' },
     href: { type: String, default: null },
     type: { type: String, default: 'button' },
+    download: { type: Boolean, default: false },
 });
 
 const variants = {
@@ -23,6 +24,14 @@ const sizes = {
     lg: 'h-11 px-5 text-sm',
 };
 
+const tag = computed(() => {
+    if (! props.href) {
+        return 'button';
+    }
+
+    return props.download ? 'a' : Link;
+});
+
 const classes = computed(() => [
     'inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg font-medium whitespace-nowrap transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:pointer-events-none disabled:opacity-45',
     variants[props.variant] ?? variants.primary,
@@ -31,7 +40,8 @@ const classes = computed(() => [
 </script>
 
 <template>
-    <component :is="href ? Link : 'button'" :href="href ?? undefined" :type="href ? undefined : type" :class="classes">
+    <component :is="tag" :href="href ?? undefined" :type="href ? undefined : type"
+               :download="download ? '' : undefined" :class="classes">
         <slot />
     </component>
 </template>

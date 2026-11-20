@@ -97,8 +97,8 @@ function useThisMonth() {
                     <p class="max-w-xl text-xs leading-relaxed text-slate-500">{{ activeType?.description }}</p>
                     <div class="flex flex-wrap items-center gap-2">
                         <Button type="submit">Terapkan</Button>
-                        <Button variant="secondary" :href="exportUrl">CSV</Button>
-                        <Button variant="secondary" :href="pdfUrl">PDF</Button>
+                        <Button variant="secondary" :href="exportUrl" download>CSV</Button>
+                        <Button variant="secondary" :href="pdfUrl" download>PDF</Button>
                     </div>
                 </div>
             </form>

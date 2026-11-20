@@ -86,7 +86,7 @@ function submitImport() {
                         <p v-if="importForm.errors.file" class="mt-1 text-sm text-rose-600">{{ importForm.errors.file }}</p>
                     </div>
                     <Button type="submit" :disabled="importForm.processing">Impor</Button>
-                    <Button :href="route('books.import.template')" variant="secondary">Unduh template</Button>
+                    <Button :href="route('books.import.template')" variant="secondary" download>Unduh template</Button>
                 </form>
             </div>
         </div>
