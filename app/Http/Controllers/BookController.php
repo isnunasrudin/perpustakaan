@@ -10,6 +10,7 @@ use App\Models\Category;
 use App\Models\Publisher;
 use App\Services\BookImportService;
 use App\Services\ImportTemplateService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -86,6 +87,17 @@ class BookController extends Controller
         return response()
             ->download($templates->book(), 'template-impor-buku.xlsx')
             ->deleteFileAfterSend(true);
+    }
+
+    public function preview(Request $request, BookImportService $import): JsonResponse
+    {
+        $request->validate([
+            'file' => ['required', 'file', 'mimes:csv,txt,xlsx,xls', 'max:10240'],
+        ], [
+            'file.mimes' => 'Berkas harus berformat CSV, XLSX, atau XLS.',
+        ]);
+
+        return response()->json($import->preview($request->file('file')));
     }
 
     public function import(Request $request, BookImportService $import): RedirectResponse

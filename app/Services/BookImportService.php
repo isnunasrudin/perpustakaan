@@ -32,29 +32,7 @@ class BookImportService
             return ['created' => 0, 'skipped' => 0, 'copies' => 0, 'errors' => ['Berkas tidak berisi data yang dapat dibaca.']];
         }
 
-        $aliases = [
-            'judul' => 'title', 'title' => 'title',
-            'pengarang' => 'authors', 'penulis' => 'authors', 'author' => 'authors', 'authors' => 'authors',
-            'penerbit' => 'publisher', 'publisher' => 'publisher',
-            'tempat_terbit' => 'publish_place', 'kota' => 'publish_place', 'publish_place' => 'publish_place',
-            'tahun' => 'published_year', 'tahun_terbit' => 'published_year', 'year' => 'published_year',
-            'isbn' => 'isbn',
-            'kategori' => 'category', 'category' => 'category', 'kode_kategori' => 'category',
-            'gmd' => 'gmd', 'bentuk' => 'gmd', 'media' => 'gmd',
-            'ddc' => 'ddc_code', 'kode_ddc' => 'ddc_code', 'ddc_code' => 'ddc_code', 'klasifikasi' => 'ddc_code',
-            'bahasa' => 'language', 'language' => 'language',
-            'halaman' => 'pages', 'jumlah_halaman' => 'pages', 'pages' => 'pages',
-            'halaman_pendahuluan' => 'preliminary_pages', 'preliminary_pages' => 'preliminary_pages',
-            'ilustrasi' => 'illustration', 'illustration' => 'illustration',
-            'ukuran' => 'size_cm', 'ukuran_cm' => 'size_cm', 'size_cm' => 'size_cm',
-            'materi_pendamping' => 'accompanying', 'accompanying' => 'accompanying',
-            'catatan_kolasi' => 'collation_note', 'collation_note' => 'collation_note',
-            'kolasi' => 'collation', 'collation' => 'collation',
-            'edisi' => 'edition', 'edition' => 'edition',
-            'seri' => 'series', 'series' => 'series',
-            'sinopsis' => 'synopsis', 'synopsis' => 'synopsis', 'catatan' => 'synopsis',
-            'jumlah_eksemplar' => 'copies_count', 'eksemplar' => 'copies_count', 'copies' => 'copies_count',
-        ];
+        $aliases = $this->aliases();
 
         $header = array_shift($matrix);
         $columns = array_map(fn (string $column): ?string => $aliases[strtolower(trim($column))] ?? null, $header);
@@ -200,6 +178,113 @@ class BookImportService
         if ($illustration !== null) {
             $row['illustration'] = $illustration;
         }
+    }
+
+    /**
+     * @return array<int, array{line: int, primary: string, secondary: string, meta: string, status: string, message: string}>
+     */
+    public function preview(UploadedFile $file): array
+    {
+        $matrix = $this->reader->matrix($file);
+        $rows = [];
+        $summary = ['total' => 0, 'valid' => 0, 'skipped' => 0, 'error' => 0];
+
+        if ($matrix === []) {
+            return ['summary' => $summary, 'rows' => [], 'truncated' => false];
+        }
+
+        $aliases = $this->aliases();
+        $header = array_shift($matrix);
+        $columns = array_map(fn (string $column): ?string => $aliases[strtolower(trim($column))] ?? null, $header);
+        $line = 1;
+
+        foreach (array_slice($matrix, 0, 2000) as $cells) {
+            $line++;
+            $row = [];
+
+            foreach ($columns as $position => $column) {
+                if ($column !== null) {
+                    $row[$column] = trim((string) ($cells[$position] ?? ''));
+                }
+            }
+
+            $title = $row['title'] ?? '';
+
+            if ($title === '' && implode('', $row) === '') {
+                continue;
+            }
+
+            $summary['total']++;
+            $status = 'valid';
+            $message = 'Siap diimpor.';
+            $this->applyCollation($row);
+
+            $category = $this->category($row['category'] ?? '');
+            $isbn = $row['isbn'] ?? '';
+            $year = $this->integer($row['published_year'] ?? null, 1000, 2100);
+            $copies = (int) $this->integer($row['copies_count'] ?? null, 0, 200);
+
+            if ($title === '') {
+                $status = 'error';
+                $message = 'Judul wajib diisi.';
+            } elseif (str_starts_with(mb_strtolower($title), 'contoh')) {
+                $status = 'skipped';
+                $message = 'Baris contoh template — otomatis dilewati.';
+            } elseif ($this->isDuplicate($title, $isbn, $year)) {
+                $status = 'skipped';
+                $message = 'Sudah ada di katalog (ISBN atau judul + tahun sama).';
+            } elseif (! $category instanceof Category) {
+                $status = 'error';
+                $message = 'Kategori "'.($row['category'] ?? '').'" tidak ditemukan.';
+            }
+
+            $summary[$status === 'skipped' ? 'skipped' : ($status === 'error' ? 'error' : 'valid')]++;
+
+            $rows[] = [
+                'line' => $line,
+                'primary' => $title !== '' ? $title : '—',
+                'secondary' => $this->text($row['authors'] ?? null) ?? 'Tanpa pengarang',
+                'meta' => ($category?->code ?? ($row['category'] ?? '—')).' · '.$copies.' eksemplar',
+                'status' => $status,
+                'message' => $message,
+            ];
+        }
+
+        return [
+            'summary' => $summary,
+            'rows' => array_slice($rows, 0, 100),
+            'truncated' => count($rows) > 100,
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function aliases(): array
+    {
+        return [
+            'judul' => 'title', 'title' => 'title',
+            'pengarang' => 'authors', 'penulis' => 'authors', 'author' => 'authors', 'authors' => 'authors',
+            'penerbit' => 'publisher', 'publisher' => 'publisher',
+            'tempat_terbit' => 'publish_place', 'kota' => 'publish_place', 'publish_place' => 'publish_place',
+            'tahun' => 'published_year', 'tahun_terbit' => 'published_year', 'year' => 'published_year',
+            'isbn' => 'isbn',
+            'kategori' => 'category', 'category' => 'category', 'kode_kategori' => 'category',
+            'gmd' => 'gmd', 'bentuk' => 'gmd', 'media' => 'gmd',
+            'ddc' => 'ddc_code', 'kode_ddc' => 'ddc_code', 'ddc_code' => 'ddc_code', 'klasifikasi' => 'ddc_code',
+            'bahasa' => 'language', 'language' => 'language',
+            'halaman' => 'pages', 'jumlah_halaman' => 'pages', 'pages' => 'pages',
+            'halaman_pendahuluan' => 'preliminary_pages', 'preliminary_pages' => 'preliminary_pages',
+            'ilustrasi' => 'illustration', 'illustration' => 'illustration',
+            'ukuran' => 'size_cm', 'ukuran_cm' => 'size_cm', 'size_cm' => 'size_cm',
+            'materi_pendamping' => 'accompanying', 'accompanying' => 'accompanying',
+            'catatan_kolasi' => 'collation_note', 'collation_note' => 'collation_note',
+            'kolasi' => 'collation', 'collation' => 'collation',
+            'edisi' => 'edition', 'edition' => 'edition',
+            'seri' => 'series', 'series' => 'series',
+            'sinopsis' => 'synopsis', 'synopsis' => 'synopsis', 'catatan' => 'synopsis',
+            'jumlah_eksemplar' => 'copies_count', 'eksemplar' => 'copies_count', 'copies' => 'copies_count',
+        ];
     }
 
     private function isDuplicate(string $title, string $isbn, ?int $year): bool

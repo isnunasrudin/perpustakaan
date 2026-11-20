@@ -63,6 +63,7 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
             ->except('show');
 
         Route::get('buku/impor/template', [BookController::class, 'importTemplate'])->name('books.import.template');
+        Route::post('buku/impor/preview', [BookController::class, 'preview'])->name('books.import.preview');
         Route::post('buku/impor', [BookController::class, 'import'])->name('books.import');
 
         Route::resource('buku', BookController::class)
@@ -84,6 +85,7 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
             ->except('show');
 
         Route::get('anggota/impor/template', [MemberController::class, 'importTemplate'])->name('members.import.template');
+        Route::post('anggota/impor/preview', [MemberController::class, 'preview'])->name('members.import.preview');
         Route::post('anggota/impor', [MemberController::class, 'import'])->name('members.import');
         Route::patch('anggota/{member}/aktif', [MemberController::class, 'toggleActive'])->name('members.toggle-active');
         Route::post('anggota/{member}/reset-sandi', [MemberController::class, 'resetPassword'])->name('members.reset-password');

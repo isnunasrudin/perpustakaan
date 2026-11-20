@@ -9,6 +9,7 @@ use App\Models\Major;
 use App\Models\User;
 use App\Services\ImportTemplateService;
 use App\Services\SpreadsheetReader;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -156,6 +157,78 @@ class MemberController extends Controller
         return response()
             ->download($templates->member(), 'template-impor-anggota.xlsx')
             ->deleteFileAfterSend(true);
+    }
+
+    public function preview(Request $request, SpreadsheetReader $reader): JsonResponse
+    {
+        $request->validate([
+            'file' => ['required', 'file', 'mimes:csv,txt,xlsx,xls', 'max:10240'],
+        ], [
+            'file.mimes' => 'Berkas harus berformat CSV, XLSX, atau XLS.',
+        ]);
+
+        $rows = $this->readSpreadsheet($request->file('file'), $reader);
+        $items = [];
+        $summary = ['total' => 0, 'valid' => 0, 'skipped' => 0, 'error' => 0];
+
+        foreach ($rows as $index => $row) {
+            $line = $index + 2;
+            $username = trim((string) ($row['username'] ?? ''));
+            $name = trim((string) ($row['name'] ?? ''));
+
+            if ($name === '' && $username === '' && implode('', $row) === '') {
+                continue;
+            }
+
+            $summary['total']++;
+            $status = 'valid';
+            $message = 'Siap diimpor.';
+            $role = Role::tryFrom(strtolower(trim((string) ($row['role'] ?? 'siswa')))) ?? Role::Siswa;
+            $classroom = filled($row['class'] ?? null)
+                ? Classroom::query()->where('name', 'like', trim((string) $row['class']))->first()
+                : null;
+            $major = filled($row['major'] ?? null)
+                ? Major::query()->where('code', strtoupper(trim((string) $row['major'])))
+                    ->orWhere('name', 'like', trim((string) $row['major']))->first()
+                : null;
+
+            if (str_starts_with(mb_strtolower($name), 'contoh')) {
+                $status = 'skipped';
+                $message = 'Baris contoh template — otomatis dilewati.';
+            } elseif ($username === '' || $name === '') {
+                $status = 'error';
+                $message = 'Kolom nama dan username wajib diisi.';
+            } elseif (User::withTrashed()
+                ->where('username', $username)
+                ->when(filled($row['nis_nip'] ?? null), fn ($query) => $query->orWhere('nis_nip', $row['nis_nip']))
+                ->exists()) {
+                $status = 'skipped';
+                $message = 'Username/NIS sudah terdaftar.';
+            } elseif ($role === Role::Siswa && filled($row['class'] ?? null) && ! $classroom) {
+                $message = 'Kelas "'.trim((string) $row['class']).'" tidak ditemukan — diimpor tanpa kelas.';
+            }
+
+            if ($status !== 'error') {
+                $summary[$status === 'skipped' ? 'skipped' : 'valid']++;
+            } else {
+                $summary['error']++;
+            }
+
+            $items[] = [
+                'line' => $line,
+                'primary' => $name !== '' ? $name : '—',
+                'secondary' => $username !== '' ? $username : '—',
+                'meta' => $role->value.' · '.($classroom?->name ?? ($major?->code ?? 'tanpa kelas/jurusan')),
+                'status' => $status,
+                'message' => $message,
+            ];
+        }
+
+        return response()->json([
+            'summary' => $summary,
+            'rows' => array_slice($items, 0, 100),
+            'truncated' => count($items) > 100,
+        ]);
     }
 
     public function import(Request $request, SpreadsheetReader $reader): RedirectResponse

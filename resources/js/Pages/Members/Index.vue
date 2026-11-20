@@ -1,6 +1,6 @@
 <script setup>
 import { route } from 'ziggy-js';
-import { computed, reactive } from 'vue';
+import { computed, reactive, ref } from 'vue';
 import { router, useForm } from '@inertiajs/vue3';
 import Badge from '@/Components/ui/Badge.vue';
 import Button from '@/Components/ui/Button.vue';
@@ -8,6 +8,7 @@ import Card from '@/Components/ui/Card.vue';
 import Dropdown from '@/Components/Dropdown.vue';
 import Empty from '@/Components/ui/Empty.vue';
 import Icon from '@/Components/ui/Icon.vue';
+import ImportPreview from '@/Components/ImportPreview.vue';
 import Input from '@/Components/ui/Input.vue';
 import PageHeader from '@/Components/ui/PageHeader.vue';
 import Pagination from '@/Components/ui/Pagination.vue';
@@ -31,6 +32,10 @@ const filters = reactive({
 });
 
 const importForm = useForm({ file: null });
+const fileInput = ref(null);
+const preview = ref(null);
+const previewLoading = ref(false);
+const previewError = ref('');
 
 const currentYear = new Date().getFullYear();
 const yearOptions = Array.from({ length: 26 }, (_, index) => currentYear + 1 - index);
@@ -71,10 +76,59 @@ function applyFilter() {
 
 function pickFile(event) {
     importForm.file = event.target.files?.[0] ?? null;
+    preview.value = null;
+    previewError.value = '';
+}
+
+async function loadPreview() {
+    if (! importForm.file) {
+        previewError.value = 'Pilih berkas Excel/CSV terlebih dahulu.';
+
+        return;
+    }
+
+    previewLoading.value = true;
+    previewError.value = '';
+
+    try {
+        const body = new FormData();
+        body.append('file', importForm.file);
+
+        const response = await fetch(route('members.import.preview'), {
+            method: 'POST',
+            headers: {
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content ?? '',
+                Accept: 'application/json',
+            },
+            body,
+        });
+
+        if (! response.ok) {
+            const data = await response.json().catch(() => null);
+            throw new Error(data?.message ?? data?.errors?.file?.[0] ?? 'Gagal membaca berkas.');
+        }
+
+        preview.value = await response.json();
+    } catch (error) {
+        previewError.value = error.message;
+    } finally {
+        previewLoading.value = false;
+    }
 }
 
 function submitImport() {
-    importForm.post(route('members.import'), { forceFormData: true, preserveScroll: true });
+    importForm.post(route('members.import'), {
+        forceFormData: true,
+        preserveScroll: true,
+        onSuccess: () => {
+            importForm.reset();
+            preview.value = null;
+
+            if (fileInput.value) {
+                fileInput.value.value = '';
+            }
+        },
+    });
 }
 
 function resetPassword(member) {
@@ -126,13 +180,19 @@ function destroy(member) {
                     <form class="mt-4 flex flex-wrap items-end gap-3" @submit.prevent="submitImport">
                         <div class="min-w-56 flex-1">
                             <label for="member-file" class="block text-sm font-medium text-slate-700">Berkas Excel / CSV</label>
-                            <input id="member-file" type="file" accept=".csv,.xlsx,.xls,text/csv" @change="pickFile"
+                            <input id="member-file" ref="fileInput" type="file" accept=".csv,.xlsx,.xls,text/csv" @change="pickFile"
                                    class="mt-1.5 block w-full cursor-pointer rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-600 file:mr-3 file:rounded-md file:border-0 file:bg-slate-100 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-slate-700 hover:file:bg-slate-200">
                             <p v-if="importForm.errors.file" class="mt-1 text-sm text-rose-600">{{ importForm.errors.file }}</p>
                         </div>
-                        <Button type="submit" :disabled="importForm.processing">Impor</Button>
+                        <Button type="button" variant="secondary" :disabled="previewLoading || ! importForm.file" @click="loadPreview">
+                            {{ previewLoading ? 'Membaca…' : 'Pratinjau' }}
+                        </Button>
+                        <Button type="submit" :disabled="importForm.processing || ! importForm.file">Impor</Button>
                         <Button :href="route('members.import.template')" variant="secondary" download>Unduh template</Button>
                     </form>
+
+                    <p v-if="previewError" class="mt-2 text-sm text-rose-600">{{ previewError }}</p>
+                    <ImportPreview v-if="preview" :preview="preview" noun="anggota" />
                 </div>
             </div>
 
