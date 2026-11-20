@@ -149,7 +149,8 @@ function submit() {
                                :error="form.errors.publish_place" maxlength="100" placeholder="cth. Jakarta" />
                         <Input v-model="form.published_year" name="published_year" type="number" label="Tahun terbit" :error="form.errors.published_year"
                                min="1900" :max="new Date().getFullYear() + 1" />
-                        <Input v-model="form.isbn" name="isbn" label="ISBN" :error="form.errors.isbn" maxlength="30" />
+                        <Input v-model="form.isbn" name="isbn" label="ISBN" :error="form.errors.isbn" maxlength="35"
+                               hint="Boleh memakai strip, contoh: 978-602-1234-56-7." />
                         <Input v-model="form.language" name="language" label="Bahasa" :error="form.errors.language" maxlength="30" />
                     </div>
 

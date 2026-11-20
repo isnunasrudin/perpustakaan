@@ -116,12 +116,21 @@ class Book extends Model
             return $query;
         }
 
-        return $query->where(function (Builder $query) use ($term): void {
+        $isbnTerm = strtoupper((string) preg_replace('/[^0-9Xx]/', '', $term));
+
+        return $query->where(function (Builder $query) use ($term, $isbnTerm): void {
             $query->where('title', 'like', "%{$term}%")
                 ->orWhereHas('authors', fn (Builder $query) => $query->where('name', 'like', "%{$term}%"))
                 ->orWhereHas('publisher', fn (Builder $query) => $query->where('name', 'like', "%{$term}%"))
                 ->orWhere('isbn', 'like', "%{$term}%")
                 ->orWhere('ddc_code', 'like', "%{$term}%");
+
+            if ($isbnTerm !== '') {
+                $query->orWhereRaw(
+                    "replace(replace(replace(upper(isbn), '-', ''), ' ', ''), '.', '') like ?",
+                    ['%'.$isbnTerm.'%'],
+                );
+            }
         });
     }
 

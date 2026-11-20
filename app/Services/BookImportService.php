@@ -289,7 +289,11 @@ class BookImportService
 
     private function isDuplicate(string $title, string $isbn, ?int $year): bool
     {
-        if ($isbn !== '' && Book::withTrashed()->where('isbn', $isbn)->exists()) {
+        $isbn = strtoupper((string) preg_replace('/[^0-9Xx]/', '', $isbn));
+
+        if ($isbn !== '' && Book::withTrashed()
+            ->whereRaw("replace(replace(replace(upper(isbn), '-', ''), ' ', ''), '.', '') = ?", [$isbn])
+            ->exists()) {
             return true;
         }
 

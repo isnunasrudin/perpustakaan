@@ -122,7 +122,7 @@ master data penting memakai `SoftDeletes`, uang bertipe `unsignedInteger` (rupia
 
 ### 4.3 Katalog
 - **`books`** (bibliografi/judul) — `title`, `publisher_id`, **`publish_place`** (tempat terbit),
-  `published_year`, `isbn` (nullable), `category_id`, **`gmd`** (bentuk/media, default `teks`), `ddc_code` (nullable),
+  `published_year`, `isbn` (nullable; boleh memakai strip, pencarian & deteksi duplikat menormalkan strip/spasi/titik), `category_id`, **`gmd`** (bentuk/media, default `teks`), `ddc_code` (nullable),
   **`call_number`** (no. panggil, otomatis), `language`, `pages`,
   **kolasi terstruktur**: `preliminary_pages` (mis. `xii`), `illustration` (`ilus.`, `peta`, `foto`, …),
   `collation_note` (`bibl.`, `ind.`, `glos.`, `lamp.`), `size_cm`, `accompanying` (materi pendamping) —

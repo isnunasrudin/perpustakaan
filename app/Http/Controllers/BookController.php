@@ -249,7 +249,7 @@ class BookController extends Controller
      */
     private function validated(Request $request, ?Book $book = null): array
     {
-        return $request->validate([
+        $data = $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'authors' => ['nullable', 'array', 'max:10'],
             'authors.*' => ['string', 'max:255', 'distinct'],
@@ -261,7 +261,7 @@ class BookController extends Controller
             'size_cm' => ['nullable', 'integer', 'min:1', 'max:100'],
             'accompanying' => ['nullable', 'string', 'max:100'],
             'published_year' => ['nullable', 'integer', 'min:1900', 'max:'.((int) date('Y') + 1)],
-            'isbn' => ['nullable', 'string', 'max:30'],
+            'isbn' => ['nullable', 'string', 'max:35'],
             'category_id' => ['required', 'integer', 'exists:categories,id'],
             'gmd' => ['required', 'in:'.implode(',', Gmd::values())],
             'ddc_code' => ['nullable', 'string', 'max:20'],
@@ -272,5 +272,9 @@ class BookController extends Controller
             'series' => ['nullable', 'string', 'max:100'],
             'cover' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ]);
+
+        $data['isbn'] = filled($data['isbn'] ?? null) ? trim((string) $data['isbn']) : null;
+
+        return $data;
     }
 }

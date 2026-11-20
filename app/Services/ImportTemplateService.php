@@ -46,7 +46,7 @@ class ImportTemplateService
             'Nama penerbit. Penerbit baru akan dibuat otomatis.',
             'Kota/tempat terbit, contoh: Malang.',
             'Empat digit, contoh: 2026.',
-            'ISBN tanpa spasi. Duplikat ISBN akan dilewati.',
+            'ISBN boleh memakai strip. Duplikat ISBN (tanpa/tanpa strip) dilewati.',
             'Wajib. Isi kode kategori (lihat sheet Referensi).',
             'Bentuk/media. Pilih dari daftar, default teks.',
             'Kode DDC, contoh: 813.6. Opsional.',
@@ -75,7 +75,7 @@ class ImportTemplateService
         // Contoh baris pertama data — diabaikan otomatis saat impor.
         $example = [
             'Contoh: Laskar Pelangi', 'Contoh: Andrea Hirata', 'Contoh: Bentang Pustaka', 'Yogyakarta',
-            '2005', '9789793062792', '800', 'Teks', '813.6', 'Indonesia',
+            '2005', '978-979-3062-79-2', '800', 'Teks', '813.6', 'Indonesia',
             'xii, 529 hlm. : ilus., bibl. ; 21 cm', '', '', 'Kisah sepuluh anak Belitung.', '3',
         ];
         $sheet->fromArray($example, null, 'A2');
