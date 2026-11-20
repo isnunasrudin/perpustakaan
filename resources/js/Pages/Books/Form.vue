@@ -16,34 +16,34 @@ const props = defineProps({
     categories: { type: Array, default: () => [] },
     gmds: { type: Array, default: () => [] },
     illustrations: { type: Array, default: () => [] },
-    publisherOptions: { type: Array, default: () => [] },
+    authorOptions: { type: Array, default: () => [] },
 });
 
 const editing = Boolean(props.book);
 const preview = ref(props.book?.cover_url ?? null);
-const publisherDraft = ref('');
+const authorDraft = ref('');
 
-function addPublisher() {
-    const name = publisherDraft.value.trim();
+function addAuthor() {
+    const name = authorDraft.value.trim();
 
-    if (name === '' || form.publishers.includes(name)) {
-        publisherDraft.value = '';
+    if (name === '' || form.authors.includes(name)) {
+        authorDraft.value = '';
 
         return;
     }
 
-    form.publishers.push(name);
-    publisherDraft.value = '';
+    form.authors.push(name);
+    authorDraft.value = '';
 }
 
-function removePublisher(index) {
-    form.publishers.splice(index, 1);
+function removeAuthor(index) {
+    form.authors.splice(index, 1);
 }
 
 const form = useForm({
     title: props.book?.title ?? '',
-    author: props.book?.author ?? '',
-    publishers: props.book?.publishers?.map((publisher) => publisher.name) ?? [],
+    authors: props.book?.authors?.map((author) => author.name) ?? [],
+    publisher: props.book?.publisher ?? '',
     publish_place: props.book?.publish_place ?? '',
     published_year: props.book?.published_year ?? '',
     isbn: props.book?.isbn ?? '',
@@ -89,7 +89,7 @@ const collationPreview = computed(() => {
 });
 
 const callNumberPreview = computed(() =>
-    callNumber(form.ddc_code || categoryCode.value, form.author, form.title),
+    callNumber(form.ddc_code || categoryCode.value, form.authors.join('; '), form.title),
 );
 
 const callNumberChanged = computed(() =>
@@ -115,7 +115,7 @@ function submit() {
 <template>
     <AppLayout :title="editing ? `Ubah buku — ${book.title}` : 'Tambah buku'">
         <PageHeader :title="editing ? `Ubah buku — ${book.title}` : 'Tambah buku'"
-                    :description="editing ? book.author : 'Catat data bibliografi terlebih dahulu, eksemplar fisik ditambahkan setelahnya.'" />
+                    :description="editing ? book.author_names : 'Catat data bibliografi terlebih dahulu, eksemplar fisik ditambahkan setelahnya.'" />
 
         <Card>
             <form class="grid gap-6 lg:grid-cols-3" @submit.prevent="submit">
@@ -123,29 +123,30 @@ function submit() {
                     <Input v-model="form.title" name="title" label="Judul" :error="form.errors.title" required maxlength="255" />
 
                     <div class="grid gap-4 sm:grid-cols-2">
-                        <Input v-model="form.author" name="author" label="Pengarang" :error="form.errors.author" maxlength="255" />
                         <div class="space-y-1.5">
-                            <label class="block text-sm font-medium text-slate-700">Penerbit</label>
+                            <label class="block text-sm font-medium text-slate-700">Pengarang</label>
                             <div class="flex flex-wrap items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2 py-2 shadow-sm focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-500/30">
-                                <span v-for="(publisher, index) in form.publishers" :key="publisher"
+                                <span v-for="(author, index) in form.authors" :key="author"
                                       class="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-800 ring-1 ring-brand-200">
-                                    {{ publisher }}
+                                    {{ author }}
                                     <button type="button" class="text-brand-500 hover:text-brand-800"
-                                            :aria-label="`Hapus ${publisher}`" @click="removePublisher(index)">&#10005;</button>
+                                            :aria-label="`Hapus ${author}`" @click="removeAuthor(index)">&#10005;</button>
                                 </span>
 
-                                <input v-model="publisherDraft" list="publisher-options" type="text"
+                                <input v-model="authorDraft" list="author-options" type="text"
                                        placeholder="Ketik/pilih lalu Enter…"
                                        class="min-w-40 flex-1 border-0 bg-transparent p-0 text-sm outline-none placeholder:text-slate-400"
-                                       @keydown.enter.prevent="addPublisher">
+                                       @keydown.enter.prevent="addAuthor">
 
-                                <datalist id="publisher-options">
-                                    <option v-for="publisher in publisherOptions" :key="publisher" :value="publisher"></option>
+                                <datalist id="author-options">
+                                    <option v-for="author in authorOptions" :key="author" :value="author"></option>
                                 </datalist>
                             </div>
-                            <p class="text-xs text-slate-500">Bisa lebih dari satu penerbit — pilih dari daftar atau ketik nama baru lalu Enter.</p>
-                            <p v-if="form.errors.publishers" class="text-sm text-rose-600">{{ form.errors.publishers }}</p>
+                            <p class="text-xs text-slate-500">Bisa lebih dari satu pengarang — pilih dari daftar atau ketik nama baru lalu Enter.</p>
+                            <p v-if="form.errors.authors" class="text-sm text-rose-600">{{ form.errors.authors }}</p>
                         </div>
+
+                        <Input v-model="form.publisher" name="publisher" label="Penerbit" :error="form.errors.publisher" maxlength="255" />
                         <Input v-model="form.publish_place" name="publish_place" label="Tempat terbit"
                                :error="form.errors.publish_place" maxlength="100" placeholder="cth. Jakarta" />
                         <Input v-model="form.published_year" name="published_year" type="number" label="Tahun terbit" :error="form.errors.published_year"

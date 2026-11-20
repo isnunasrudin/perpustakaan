@@ -74,7 +74,7 @@ function apply() {
                 <span class="flex min-w-0 flex-1 flex-col justify-between">
                     <span>
                         <span class="line-clamp-2 block text-sm font-semibold text-slate-900 group-hover:text-brand-700">{{ book.title }}</span>
-                        <span class="mt-1 block truncate text-xs text-slate-500">{{ book.author || 'Tanpa pengarang' }}</span>
+                        <span class="mt-1 block truncate text-xs text-slate-500">{{ book.author_names || 'Tanpa pengarang' }}</span>
                         <span class="mt-1 block text-xs text-slate-400">{{ book.category?.code }} · {{ book.published_year || '—' }}</span>
                     </span>
 

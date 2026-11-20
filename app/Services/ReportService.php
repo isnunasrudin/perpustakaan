@@ -181,10 +181,12 @@ class ReportService
         $query = DB::table('loans')
             ->join('book_copies', 'loans.book_copy_id', '=', 'book_copies.id')
             ->join('books', 'book_copies.book_id', '=', 'books.id')
+            ->leftJoin('book_author', 'book_author.book_id', '=', 'books.id')
+            ->leftJoin('authors', 'authors.id', '=', 'book_author.author_id')
             ->whereNull('books.deleted_at')
             ->whereBetween('loans.borrowed_at', [$from->copy()->startOfDay(), $to->copy()->endOfDay()])
-            ->groupBy('books.id', 'books.title', 'books.author')
-            ->selectRaw('books.title as title, books.author as author, count(*) as total')
+            ->groupBy('books.id', 'books.title')
+            ->selectRaw("books.title as title, group_concat(authors.name, '; ') as author, count(*) as total")
             ->orderByDesc('total');
 
         $total = (int) DB::query()->fromSub($query, 'r')->sum('r.total');

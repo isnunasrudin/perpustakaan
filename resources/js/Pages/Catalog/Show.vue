@@ -31,7 +31,7 @@ defineProps({
 
                     <div class="min-w-0">
                         <h1 class="text-xl font-semibold tracking-tight text-slate-900">{{ book.title }}</h1>
-                        <p class="mt-1 text-sm text-slate-600">{{ book.author || 'Tanpa pengarang' }}</p>
+                        <p class="mt-1 text-sm text-slate-600">{{ book.author_names || 'Tanpa pengarang' }}</p>
 
                         <div class="mt-3 flex flex-wrap items-center gap-2">
                             <Badge :variant="book.available_copies_count > 0 ? 'success' : 'warning'">
@@ -42,7 +42,7 @@ defineProps({
                         </div>
 
                         <dl class="mt-4 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
-                            <div class="flex justify-between gap-3"><dt class="text-slate-500">Penerbit</dt><dd class="text-slate-800">{{ book.publisher_names || '—' }}</dd></div>
+                            <div class="flex justify-between gap-3"><dt class="text-slate-500">Penerbit</dt><dd class="text-slate-800">{{ book.publisher || '—' }}</dd></div>
                             <div class="flex justify-between gap-3"><dt class="text-slate-500">Tahun</dt><dd class="text-slate-800">{{ book.published_year || '—' }}</dd></div>
                             <div class="flex justify-between gap-3"><dt class="text-slate-500">ISBN</dt><dd class="text-slate-800">{{ book.isbn || '—' }}</dd></div>
                             <div class="flex justify-between gap-3"><dt class="text-slate-500">Bahasa</dt><dd class="text-slate-800">{{ book.language || '—' }}</dd></div>

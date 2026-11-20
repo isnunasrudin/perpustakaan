@@ -6,13 +6,13 @@ use App\Enums\CopyStatus;
 use App\Enums\Gmd;
 use App\Enums\LoanStatus;
 use App\Enums\Role;
+use App\Models\Author;
 use App\Models\Book;
 use App\Models\BookCopy;
 use App\Models\Category;
 use App\Models\Classroom;
 use App\Models\Loan;
 use App\Models\Major;
-use App\Models\Publisher;
 use App\Models\User;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Carbon;
@@ -161,14 +161,14 @@ class SlimsImporter
      */
     private function flushBooks(array $rows): void
     {
-        $publishers = [];
+        $authors = [];
 
         foreach ($rows as $index => $row) {
-            $name = $row['_publisher_name'] ?? null;
-            unset($rows[$index]['_publisher_name']);
+            $names = $row['_author_names'] ?? [];
+            unset($rows[$index]['_author_names']);
 
-            if (filled($name)) {
-                $publishers[$row['slims_biblio_id']] = $name;
+            if ($names !== []) {
+                $authors[$row['slims_biblio_id']] = $names;
             }
         }
 
@@ -180,36 +180,38 @@ class SlimsImporter
             Book::$generateCallNumber = true;
         }
 
-        if ($publishers === []) {
+        if ($authors === []) {
             return;
         }
 
         $ids = Book::query()
-            ->whereIn('slims_biblio_id', array_keys($publishers))
+            ->whereIn('slims_biblio_id', array_keys($authors))
             ->pluck('id', 'slims_biblio_id');
 
         $pivot = [];
         $now = now();
 
-        foreach ($publishers as $biblioId => $name) {
+        foreach ($authors as $biblioId => $names) {
             $bookId = $ids[$biblioId] ?? null;
 
             if ($bookId === null) {
                 continue;
             }
 
-            $publisherId = Publisher::query()->firstOrCreate(['name' => $name])->id;
+            foreach (array_unique($names) as $name) {
+                $authorId = Author::query()->firstOrCreate(['name' => $name])->id;
 
-            $pivot[] = [
-                'book_id' => $bookId,
-                'publisher_id' => $publisherId,
-                'created_at' => $now,
-                'updated_at' => $now,
-            ];
+                $pivot[] = [
+                    'book_id' => $bookId,
+                    'author_id' => $authorId,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ];
+            }
         }
 
         if ($pivot !== []) {
-            DB::table('book_publisher')->insertOrIgnore($pivot);
+            DB::table('book_author')->insertOrIgnore($pivot);
         }
     }
 
@@ -227,13 +229,14 @@ class SlimsImporter
         $categoryCode = $dominant[$row->biblio_id] ?? $this->ddcCategoryCode($classification);
         $categoryId = $categories[$categoryCode] ?? $categories['000'];
 
-        $callNumber = $this->callNumber($row->call_number, $classification, $authors[$row->biblio_id] ?? '', (string) $row->title);
+        $authorNames = $authors[$row->biblio_id] ?? [];
+        $callNumber = $this->callNumber($row->call_number, $classification, implode('; ', $authorNames), (string) $row->title);
 
         return [
             'slims_biblio_id' => $row->biblio_id,
             'title' => Str::limit(trim((string) $row->title), 255, ''),
-            'author' => Str::limit($authors[$row->biblio_id] ?? '', 255, ''),
-            '_publisher_name' => Str::limit(trim((string) ($row->publisher_name ?? '')), 255, ''),
+            'publisher' => Str::limit(trim((string) ($row->publisher_name ?? '')), 255, ''),
+            '_author_names' => $authorNames,
             'publish_place' => Str::limit((string) ($row->place_name ?? ''), 100, ''),
             'published_year' => $this->year($row->publish_year),
             'isbn' => Str::limit(trim((string) $row->isbn_issn), 30, ''),
@@ -358,7 +361,7 @@ class SlimsImporter
     }
 
     /**
-     * @return array<int, string>
+     * @return array<int, array<int, string>>
      */
     private function authorMap(): array
     {
@@ -377,9 +380,7 @@ class SlimsImporter
                 continue;
             }
 
-            $map[$row->biblio_id] = isset($map[$row->biblio_id])
-                ? $map[$row->biblio_id].'; '.$name
-                : $name;
+            $map[$row->biblio_id][] = $name;
         }
 
         return $map;

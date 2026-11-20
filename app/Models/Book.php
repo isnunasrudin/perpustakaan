@@ -16,7 +16,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 #[Fillable([
-    'slims_biblio_id', 'title', 'author', 'publish_place', 'published_year', 'isbn', 'category_id', 'gmd',
+    'slims_biblio_id', 'title', 'publisher', 'publish_place', 'published_year', 'isbn', 'category_id', 'gmd',
     'ddc_code', 'call_number', 'language', 'pages', 'preliminary_pages', 'illustration', 'size_cm',
     'accompanying', 'synopsis', 'cover_path', 'edition', 'series', 'created_by',
 ])]
@@ -28,7 +28,7 @@ class Book extends Model
     /**
      * @var array<int, string>
      */
-    protected $appends = ['cover_url', 'gmd_label', 'collation', 'publisher_names'];
+    protected $appends = ['cover_url', 'gmd_label', 'collation', 'author_names'];
 
     /**
      * Pilihan ilustrasi untuk kolasi (nilai = tampilan).
@@ -64,7 +64,7 @@ class Book extends Model
 
             $book->call_number = app(CallNumberGenerator::class)->generate(
                 $book->ddc_code ?: $categoryCode,
-                $book->author,
+                $book->author_names,
                 $book->title,
             );
         });
@@ -88,9 +88,9 @@ class Book extends Model
         return $this->belongsTo(Category::class);
     }
 
-    public function publishers(): BelongsToMany
+    public function authors(): BelongsToMany
     {
-        return $this->belongsToMany(Publisher::class, 'book_publisher');
+        return $this->belongsToMany(Author::class, 'book_author');
     }
 
     public function copies(): HasMany
@@ -113,7 +113,7 @@ class Book extends Model
 
         return $query->where(function (Builder $query) use ($term): void {
             $query->where('title', 'like', "%{$term}%")
-                ->orWhere('author', 'like', "%{$term}%")
+                ->orWhereHas('authors', fn (Builder $query) => $query->where('name', 'like', "%{$term}%"))
                 ->orWhere('publisher', 'like', "%{$term}%")
                 ->orWhere('isbn', 'like', "%{$term}%")
                 ->orWhere('ddc_code', 'like', "%{$term}%");
@@ -125,13 +125,13 @@ class Book extends Model
         return $this->coverUrl();
     }
 
-    public function getPublisherNamesAttribute(): string
+    public function getAuthorNamesAttribute(): string
     {
-        $publishers = $this->relationLoaded('publishers')
-            ? $this->publishers
-            : $this->publishers()->orderBy('name')->get();
+        $authors = $this->relationLoaded('authors')
+            ? $this->authors
+            : $this->authors()->orderBy('name')->get();
 
-        return $publishers->pluck('name')->implode(', ');
+        return $authors->pluck('name')->implode('; ');
     }
 
     public function getGmdLabelAttribute(): string

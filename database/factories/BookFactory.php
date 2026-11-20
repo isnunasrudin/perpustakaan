@@ -18,7 +18,6 @@ class BookFactory extends Factory
     {
         return [
             'title' => ucfirst(fake()->unique()->sentence(4)),
-            'author' => fake()->name(),
             'publisher' => fake()->company(),
             'published_year' => fake()->numberBetween(2005, (int) date('Y')),
             'isbn' => fake()->optional()->isbn13(),

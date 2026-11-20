@@ -19,7 +19,7 @@ class RecalculateCallNumbers extends Command
             ->with('category:id,code')
             ->chunkById(200, function ($books) use (&$count): void {
                 foreach ($books as $book) {
-                    $book->saveQuietly();
+                    $book->save();
                     $count++;
                 }
             });

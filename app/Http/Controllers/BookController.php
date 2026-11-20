@@ -4,9 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Enums\CopyStatus;
 use App\Enums\Gmd;
+use App\Models\Author;
 use App\Models\Book;
 use App\Models\Category;
-use App\Models\Publisher;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -22,7 +22,7 @@ class BookController extends Controller
         $availability = (string) $request->query('availability', '');
 
         $books = Book::query()
-            ->with(['category', 'publishers'])
+            ->with(['category', 'authors'])
             ->withCount([
                 'copies',
                 'copies as available_copies_count' => fn ($query) => $query->where('status', CopyStatus::Tersedia->value),
@@ -51,7 +51,7 @@ class BookController extends Controller
             'categories' => Category::query()->orderBy('code')->get(['id', 'code', 'name']),
             'gmds' => Gmd::options(),
             'illustrations' => Book::ILLUSTRATIONS,
-            'publisherOptions' => $this->publisherOptions(),
+            'authorOptions' => $this->authorOptions(),
         ]);
     }
 
@@ -64,11 +64,11 @@ class BookController extends Controller
             $data['cover_path'] = $request->file('cover')->store('covers', 'public');
         }
 
-        $publishers = $this->publisherNames($data);
-        unset($data['publishers']);
+        $authors = $this->authorNames($data);
+        unset($data['authors']);
 
         $book = Book::query()->create($data);
-        $this->syncPublishers($book, $publishers);
+        $this->syncAuthors($book, $authors);
 
         return redirect()->route('books.show', $book)
             ->with('status', 'Buku "'.$book->title.'" berhasil ditambahkan. Silakan tambahkan eksemplar fisiknya.');
@@ -78,7 +78,7 @@ class BookController extends Controller
     {
         $book->load([
             'category',
-            'publishers',
+            'authors',
             'creator',
             'copies' => fn ($query) => $query->orderBy('inventory_code'),
         ]);
@@ -93,11 +93,11 @@ class BookController extends Controller
     public function edit(Book $book): Response
     {
         return Inertia::render('Books/Form', [
-            'book' => $book->load('publishers'),
+            'book' => $book->load('authors'),
             'categories' => Category::query()->orderBy('code')->get(['id', 'code', 'name']),
             'gmds' => Gmd::options(),
             'illustrations' => Book::ILLUSTRATIONS,
-            'publisherOptions' => $this->publisherOptions(),
+            'authorOptions' => $this->authorOptions(),
         ]);
     }
 
@@ -113,11 +113,11 @@ class BookController extends Controller
             $data['cover_path'] = $request->file('cover')->store('covers', 'public');
         }
 
-        $publishers = $this->publisherNames($data);
-        unset($data['publishers']);
+        $authors = $this->authorNames($data);
+        unset($data['authors']);
 
         $book->update($data);
-        $this->syncPublishers($book, $publishers);
+        $this->syncAuthors($book, $authors);
 
         return redirect()->route('books.show', $book)
             ->with('status', 'Buku "'.$book->title.'" berhasil diperbarui.');
@@ -140,18 +140,18 @@ class BookController extends Controller
     /**
      * @return array<int, string>
      */
-    private function publisherOptions(): array
+    private function authorOptions(): array
     {
-        return Publisher::query()->orderBy('name')->pluck('name')->all();
+        return Author::query()->orderBy('name')->pluck('name')->all();
     }
 
     /**
      * @param  array<string, mixed>  $data
      * @return array<int, string>
      */
-    private function publisherNames(array $data): array
+    private function authorNames(array $data): array
     {
-        return collect($data['publishers'] ?? [])
+        return collect($data['authors'] ?? [])
             ->map(fn ($name): string => trim((string) $name))
             ->filter()
             ->unique()
@@ -162,12 +162,16 @@ class BookController extends Controller
     /**
      * @param  array<int, string>  $names
      */
-    private function syncPublishers(Book $book, array $names): void
+    private function syncAuthors(Book $book, array $names): void
     {
         $ids = collect($names)
-            ->map(fn (string $name): int => Publisher::query()->firstOrCreate(['name' => $name])->id);
+            ->map(fn (string $name): int => Author::query()->firstOrCreate(['name' => $name])->id);
 
-        $book->publishers()->sync($ids->all());
+        $book->authors()->sync($ids->all());
+
+        // Nomor panggil memakai nama pengarang yang baru (saving event dijalankan).
+        $book->load('authors');
+        $book->save();
     }
 
     /**
@@ -177,9 +181,9 @@ class BookController extends Controller
     {
         return $request->validate([
             'title' => ['required', 'string', 'max:255'],
-            'author' => ['nullable', 'string', 'max:255'],
-            'publishers' => ['nullable', 'array', 'max:10'],
-            'publishers.*' => ['string', 'max:255', 'distinct'],
+            'authors' => ['nullable', 'array', 'max:10'],
+            'authors.*' => ['string', 'max:255', 'distinct'],
+            'publisher' => ['nullable', 'string', 'max:255'],
             'publish_place' => ['nullable', 'string', 'max:100'],
             'preliminary_pages' => ['nullable', 'string', 'max:20'],
             'illustration' => ['nullable', 'in:'.implode(',', Book::ILLUSTRATIONS)],

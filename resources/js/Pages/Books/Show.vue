@@ -23,7 +23,7 @@ function destroy() {
 
 <template>
     <AppLayout :title="book.title">
-        <PageHeader :title="book.title" :description="book.author || 'Tanpa pengarang'">
+        <PageHeader :title="book.title" :description="book.author_names || 'Tanpa pengarang'">
             <template #actions>
                 <Button :href="route('books.index')" variant="secondary">Kembali</Button>
                 <Button :href="route('books.edit', book.id)" variant="secondary">Ubah data</Button>
@@ -61,7 +61,7 @@ function destroy() {
                         <div>
                             <dt class="text-slate-500">Penerbit</dt>
                             <dd class="font-medium text-slate-800">
-                                {{ book.publisher_names || '—' }}<span v-if="book.publish_place">, {{ book.publish_place }}</span>
+                                {{ book.publisher || '—' }}<span v-if="book.publish_place">, {{ book.publish_place }}</span>
                             </dd>
                         </div>
                         <div>
