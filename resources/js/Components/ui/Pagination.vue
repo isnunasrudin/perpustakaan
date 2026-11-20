@@ -11,13 +11,13 @@ defineProps({
         <template v-for="(link, index) in links" :key="index">
             <Link v-if="link.url" :href="link.url" preserve-scroll
                   :class="[
-                      'rounded-lg px-3 py-1.5 text-sm transition',
+                      'inline-flex h-9 min-w-9 items-center justify-center rounded-lg px-3 text-[13px] transition',
                       link.active
-                          ? 'bg-brand-700 font-medium text-white'
+                          ? 'bg-brand-800 font-medium text-parchment'
                           : 'text-slate-600 hover:bg-slate-100',
                   ]"
                   v-html="link.label" />
-            <span v-else class="cursor-not-allowed rounded-lg px-3 py-1.5 text-sm text-slate-300"
+            <span v-else class="inline-flex h-9 min-w-9 cursor-not-allowed items-center justify-center rounded-lg px-3 text-[13px] text-slate-300"
                   v-html="link.label" />
         </template>
     </nav>

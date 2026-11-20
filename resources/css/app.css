@@ -15,22 +15,84 @@
 @theme {
     --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-display: 'Newsreader', ui-serif, Georgia, 'Times New Roman', serif;
 
-    --color-brand-50: oklch(97% 0.014 254.604);
-    --color-brand-100: oklch(93.2% 0.032 255.585);
-    --color-brand-200: oklch(88.2% 0.059 254.128);
-    --color-brand-300: oklch(80.9% 0.105 251.813);
-    --color-brand-400: oklch(70.7% 0.165 254.624);
-    --color-brand-500: oklch(62.3% 0.214 259.815);
-    --color-brand-600: oklch(54.6% 0.245 262.881);
-    --color-brand-700: oklch(48.8% 0.243 264.376);
-    --color-brand-800: oklch(42.4% 0.199 265.638);
-    --color-brand-900: oklch(37.9% 0.146 265.522);
-    --color-brand-950: oklch(28.2% 0.091 267.935);
+    /* Kertas hangat sebagai kanvas utama */
+    --color-canvas: #f6f3ea;
+    --color-parchment: #fbf9f3;
+
+    /* Netral hangat (batu) menggantikan slate biru */
+    --color-slate-50: #faf8f2;
+    --color-slate-100: #f3efe5;
+    --color-slate-200: #e6e0d2;
+    --color-slate-300: #d3cab8;
+    --color-slate-400: #a79c88;
+    --color-slate-500: #7b7262;
+    --color-slate-600: #5c5446;
+    --color-slate-700: #453f34;
+    --color-slate-800: #2e2a23;
+    --color-slate-900: #1c1915;
+    --color-slate-950: #100e0b;
+
+    /* Hijau tinta perpustakaan */
+    --color-brand-50: #eef4f0;
+    --color-brand-100: #dbe9e2;
+    --color-brand-200: #bad4c7;
+    --color-brand-300: #8fb7a5;
+    --color-brand-400: #639582;
+    --color-brand-500: #457a68;
+    --color-brand-600: #346253;
+    --color-brand-700: #2a4f43;
+    --color-brand-800: #223f37;
+    --color-brand-900: #1a322c;
+    --color-brand-950: #0f201b;
+
+    /* Aksen kuning tua (kertas tua / cap emas) */
+    --color-accent-50: #fbf5e7;
+    --color-accent-100: #f6e8c6;
+    --color-accent-200: #edd18e;
+    --color-accent-300: #e2b45a;
+    --color-accent-400: #d49a35;
+    --color-accent-500: #c1842a;
+    --color-accent-600: #a5691f;
+    --color-accent-700: #85511b;
+    --color-accent-800: #6b411a;
+    --color-accent-900: #593719;
 }
 
 [v-cloak] {
     display: none !important;
+}
+
+@layer base {
+    html {
+        -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+        background-color: var(--color-canvas);
+        color: var(--color-slate-800);
+        font-feature-settings: 'cv11', 'ss01';
+        -webkit-font-smoothing: antialiased;
+        text-rendering: optimizeLegibility;
+    }
+
+    ::selection {
+        background-color: var(--color-brand-200);
+        color: var(--color-brand-950);
+    }
+
+    :focus-visible {
+        outline: 2px solid var(--color-brand-600);
+        outline-offset: 2px;
+    }
+}
+
+/* Aksen tipis pada sidebar gelap */
+.app-sidebar {
+    background-image:
+        radial-gradient(120% 60% at 0% 0%, rgba(193, 132, 42, 0.16), transparent 60%),
+        radial-gradient(90% 50% at 100% 100%, rgba(99, 149, 130, 0.14), transparent 65%);
 }
 
 /* Barcode hasil generator (picqer) */
@@ -89,8 +151,3 @@
     }
 }
 
-/* Fokus keyboard yang jelas di seluruh aplikasi */
-:focus-visible {
-    outline: 2px solid oklch(48.8% 0.243 264.376);
-    outline-offset: 2px;
-}

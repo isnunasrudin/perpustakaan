@@ -14,21 +14,21 @@ const props = defineProps({
     tone: { type: String, default: 'brand' },
 });
 
-const palette = ['#1d4ed8', '#0ea5e9', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#14b8a6', '#f97316', '#64748b', '#ec4899'];
+const palette = ['#223f37', '#457a68', '#c1842a', '#8fb7a5', '#a5691f', '#5c5446', '#d49a35', '#639582', '#d3cab8', '#1a322c'];
 
 const canvas = ref(null);
 let chart = null;
 
 function colors() {
     if (props.tone === 'emerald') {
-        return '#10b981';
+        return '#457a68';
     }
 
     if (props.tone === 'amber') {
-        return '#f59e0b';
+        return '#c1842a';
     }
 
-    return '#1d4ed8';
+    return '#2a4f43';
 }
 
 function config() {

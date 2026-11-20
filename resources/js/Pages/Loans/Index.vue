@@ -55,9 +55,9 @@ function applyFilter() {
         </PageHeader>
 
         <section class="mb-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <div v-for="card in cards" :key="card.key" class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-                <p class="text-sm text-slate-500">{{ card.label }}</p>
-                <p class="mt-1 text-2xl font-semibold" :class="card.variant">{{ summary[card.key] ?? 0 }}</p>
+            <div v-for="card in cards" :key="card.key" class="rounded-2xl border border-slate-200/90 bg-parchment p-5 shadow-[0_1px_2px_rgba(28,25,21,0.04)]">
+                <p class="text-[10px] font-semibold tracking-[0.16em] text-slate-500 uppercase">{{ card.label }}</p>
+                <p class="font-display mt-3 text-3xl leading-none font-medium" :class="card.variant">{{ summary[card.key] ?? 0 }}</p>
             </div>
         </section>
 

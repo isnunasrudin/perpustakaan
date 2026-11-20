@@ -21,6 +21,36 @@ const flash = computed(() => page.props.flash ?? {});
 const errorList = computed(() => Object.values(page.props.errors ?? {}).flat());
 const importErrors = computed(() => flash.value.import_errors ?? []);
 
+const today = new Date().toLocaleDateString('id-ID', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+});
+
+const groupLabels = {
+    Ringkasan: ['Dashboard'],
+    Koleksi: ['Katalog', 'Buku', 'Kategori'],
+    Keanggotaan: ['Anggota', 'Alumni', 'Jurusan', 'Kelas'],
+    Layanan: ['Sirkulasi', 'Pinjaman', 'Denda', 'Laporan', 'Riwayat saya'],
+    Sistem: ['Aturan pinjam', 'Log aktivitas', 'Pengaturan'],
+};
+
+const navGroups = computed(() =>
+    Object.entries(groupLabels)
+        .map(([label, labels]) => ({
+            label,
+            items: nav.value.filter((item) => labels.includes(item.label)),
+        }))
+        .filter((group) => group.items.length > 0),
+);
+
+const ungrouped = computed(() => {
+    const known = Object.values(groupLabels).flat();
+
+    return nav.value.filter((item) => !known.includes(item.label));
+});
+
 function logout() {
     router.post(route('logout'));
 }
@@ -30,76 +60,108 @@ function logout() {
     <Head :title="title" />
 
     <a href="#main"
-       class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-brand-700 focus:px-4 focus:py-2 focus:text-sm focus:text-white">
+       class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-brand-800 focus:px-4 focus:py-2 focus:text-sm focus:text-white">
         Lewati ke konten
     </a>
 
     <div class="lg:flex">
         <!-- Overlay sidebar (layar kecil) -->
         <div class="contents">
-            <div v-show="shell.open" class="fixed inset-0 z-30 bg-slate-900/50 lg:hidden" @click="shell.open = false"></div>
+            <div v-show="shell.open" class="fixed inset-0 z-30 bg-slate-950/40 backdrop-blur-sm lg:hidden" @click="shell.open = false"></div>
         </div>
 
         <!-- Sidebar -->
         <div class="contents">
             <aside :class="shell.open ? 'translate-x-0' : '-translate-x-full'"
-                   class="app-sidebar fixed inset-y-0 left-0 z-40 flex w-72 flex-col bg-brand-900 text-brand-100 transition-transform duration-200 lg:static lg:translate-x-0">
-                <div class="flex items-center gap-3 px-5 py-5">
-                    <div class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-white/10 text-sm font-bold text-white ring-1 ring-white/20">
-                        SIP
+                   class="app-sidebar fixed inset-y-0 left-0 z-40 flex w-72 flex-col bg-brand-950 text-brand-100 transition-transform duration-200 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0">
+                <div class="flex items-center gap-3 px-5 pt-6 pb-5">
+                    <div class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-accent-400/15 text-accent-200 ring-1 ring-accent-300/25">
+                        <Icon name="book" class="size-6" />
                     </div>
                     <div class="min-w-0">
-                        <p class="truncate text-sm font-semibold text-white">{{ app.name }}</p>
-                        <p class="truncate text-xs text-brand-300">{{ app.school }}</p>
+                        <p class="font-display truncate text-[17px] leading-tight font-medium text-parchment">SIP Perpustakaan</p>
+                        <p class="mt-1 truncate text-[10px] font-medium tracking-[0.16em] text-brand-300/80 uppercase">{{ app.school }}</p>
                     </div>
-                    <button type="button" class="ml-auto rounded p-1 text-brand-200 hover:bg-white/10 hover:text-white lg:hidden"
+                    <button type="button" class="ml-auto rounded-lg p-1.5 text-brand-200 hover:bg-white/10 hover:text-white lg:hidden"
                             aria-label="Tutup menu" @click="shell.open = false">
                         <Icon name="close" />
                     </button>
                 </div>
 
-                <nav class="flex-1 space-y-1 overflow-y-auto px-3 pb-6" aria-label="Navigasi utama">
-                    <Link v-for="item in nav" :key="item.url" :href="item.url"
-                          :aria-current="item.active ? 'page' : undefined"
-                          :class="[
-                              'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition',
-                              item.active ? 'bg-white/10 text-white shadow-sm' : 'text-brand-200 hover:bg-white/5 hover:text-white',
-                          ]">
-                        <Icon :name="item.icon" class="size-5 shrink-0" />
-                        <span>{{ item.label }}</span>
-                    </Link>
+                <nav class="flex-1 overflow-y-auto px-3 pb-10" aria-label="Navigasi utama">
+                    <template v-for="group in navGroups" :key="group.label">
+                        <p class="px-3 pt-3.5 pb-1 text-[10px] font-semibold tracking-[0.18em] text-brand-400/90 uppercase">
+                            {{ group.label }}
+                        </p>
+
+                        <div class="space-y-0.5">
+                            <Link v-for="item in group.items" :key="item.url" :href="item.url"
+                                  :aria-current="item.active ? 'page' : undefined"
+                                  :class="[
+                                      'group relative flex items-center gap-3 rounded-lg px-3 py-1.5 text-[13px] transition',
+                                      item.active
+                                          ? 'bg-white/[0.08] font-medium text-parchment ring-1 ring-white/10'
+                                          : 'text-brand-200/90 hover:bg-white/[0.04] hover:text-white',
+                                  ]">
+                                <span v-if="item.active" class="absolute left-0 h-4 w-0.5 rounded-full bg-accent-400"></span>
+                                <Icon :name="item.icon" :class="['size-[18px] shrink-0', item.active ? 'text-accent-200' : 'text-brand-400']" />
+                                <span class="truncate">{{ item.label }}</span>
+                            </Link>
+                        </div>
+                    </template>
+
+                    <template v-if="ungrouped.length">
+                        <p class="px-3 pt-3.5 pb-1 text-[10px] font-semibold tracking-[0.18em] text-brand-400/90 uppercase">Lainnya</p>
+                        <div class="space-y-0.5">
+                            <Link v-for="item in ungrouped" :key="item.url" :href="item.url"
+                                  :aria-current="item.active ? 'page' : undefined"
+                                  :class="[
+                                      'relative flex items-center gap-3 rounded-lg px-3 py-1.5 text-[13px] transition',
+                                      item.active ? 'bg-white/[0.08] font-medium text-parchment' : 'text-brand-200/90 hover:bg-white/[0.04] hover:text-white',
+                                  ]">
+                                <Icon :name="item.icon" class="size-[18px] shrink-0 text-brand-400" />
+                                <span class="truncate">{{ item.label }}</span>
+                            </Link>
+                        </div>
+                    </template>
                 </nav>
 
-                <div class="border-t border-white/10 px-5 py-4 text-xs text-brand-300">
-                    <p>Tahun ajaran</p>
-                    <p class="font-medium text-brand-100">{{ app.academicYear }}</p>
+                <div class="mx-4 mb-4 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-2.5">
+                    <p class="text-[10px] font-medium tracking-[0.16em] text-brand-400 uppercase">Tahun ajaran</p>
+                    <p class="font-display mt-0.5 text-base text-parchment">{{ app.academicYear }}</p>
                 </div>
             </aside>
         </div>
 
         <!-- Konten -->
         <div class="flex min-h-screen w-full flex-col lg:min-w-0">
-            <header class="app-header sticky top-0 z-20 border-b border-slate-200 bg-white/90 backdrop-blur">
-                <div class="flex h-16 items-center gap-3 px-4 sm:px-6 lg:px-8">
+            <header class="app-header sticky top-0 z-20 border-b border-slate-200/80 bg-canvas/85 backdrop-blur">
+                <div class="flex h-[68px] items-center gap-3 px-4 sm:px-6 lg:px-10">
                     <button type="button" class="rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden"
                             aria-label="Buka menu" @click="shell.open = true">
                         <Icon name="menu" />
                     </button>
 
                     <div class="min-w-0 flex-1">
-                        <h1 class="truncate text-base font-semibold text-slate-900">{{ title ?? 'Dashboard' }}</h1>
+                        <p class="truncate text-[13px] text-slate-500">
+                            <span class="text-slate-400">Perpustakaan</span>
+                            <span class="mx-1.5 text-slate-300">/</span>
+                            <span class="font-medium text-slate-800">{{ title ?? 'Dashboard' }}</span>
+                        </p>
                     </div>
 
-                    <Dropdown v-if="user" width="w-56">
+                    <p class="mr-2 hidden text-xs text-slate-500 xl:block">{{ today }}</p>
+
+                    <Dropdown v-if="user" width="w-60">
                         <template #trigger="{ toggle }">
-                            <button type="button" class="flex items-center gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-slate-100"
+                            <button type="button" class="flex items-center gap-2 rounded-full py-1 pr-2 pl-1 text-left transition hover:bg-slate-100"
                                     @click="toggle">
-                                <span class="flex size-9 items-center justify-center rounded-full bg-brand-100 text-sm font-semibold text-brand-800">
+                                <span class="flex size-9 items-center justify-center rounded-full bg-brand-800 text-xs font-semibold text-parchment">
                                     {{ user.initials }}
                                 </span>
                                 <span class="hidden min-w-0 sm:block">
-                                    <span class="block truncate text-sm font-medium text-slate-900">{{ user.name }}</span>
-                                    <span class="block truncate text-xs text-slate-500">{{ user.role_label }}</span>
+                                    <span class="block max-w-40 truncate text-sm font-medium text-slate-900">{{ user.name }}</span>
+                                    <span class="block truncate text-[11px] text-slate-500">{{ user.role_label }}</span>
                                 </span>
                                 <Icon name="chevron-down" class="size-4 text-slate-400" />
                             </button>
@@ -125,7 +187,7 @@ function logout() {
                 </div>
             </header>
 
-            <main id="main" class="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
+            <main id="main" class="mx-auto w-full max-w-[88rem] flex-1 px-4 py-7 sm:px-6 lg:px-10 lg:py-9">
                 <Alert v-if="flash.status" variant="success" class="no-print mb-5">{{ flash.status }}</Alert>
 
                 <Alert v-if="importErrors.length" variant="warning" class="no-print mb-5">
@@ -145,8 +207,8 @@ function logout() {
                 <slot />
             </main>
 
-            <footer class="app-footer border-t border-slate-200 px-4 py-4 text-center text-xs text-slate-500 sm:px-6 lg:px-8">
-                {{ app.name }} &middot; {{ app.school }}
+            <footer class="app-footer border-t border-slate-200/70 px-4 py-5 text-center text-[11px] tracking-wide text-slate-500 sm:px-6 lg:px-10">
+                {{ app.name }} &middot; {{ app.school }} &middot; Tahun ajaran {{ app.academicYear }}
             </footer>
         </div>
     </div>

@@ -26,7 +26,7 @@ function submit() {
                 description="Gunakan nama pengguna, NIS, atau NIP yang terdaftar di perpustakaan.">
         <Alert v-if="page.props.flash?.status" variant="success" class="mb-5">{{ page.props.flash.status }}</Alert>
 
-        <form class="space-y-5" @submit.prevent="submit">
+        <form class="space-y-4" @submit.prevent="submit">
             <Input v-model="form.username" name="username" label="Nama pengguna / NIS / NIP" :error="form.errors.username"
                    required autofocus autocomplete="username" placeholder="cth. admin atau 0051234567" />
 
@@ -35,7 +35,7 @@ function submit() {
 
             <label class="flex items-center gap-2 text-sm text-slate-600">
                 <input v-model="form.remember" type="checkbox"
-                       class="size-4 rounded border-slate-300 text-brand-700 focus:ring-2 focus:ring-brand-500/40">
+                       class="size-4 rounded border-slate-300 accent-brand-700 focus:ring-2 focus:ring-brand-500/40">
                 Ingat saya di perangkat ini
             </label>
 

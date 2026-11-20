@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from 'vue';
 import { Head, usePage } from '@inertiajs/vue3';
+import Icon from '@/Components/ui/Icon.vue';
 
 defineProps({
     title: { type: String, default: null },
@@ -10,55 +11,82 @@ defineProps({
 
 const page = usePage();
 const app = computed(() => page.props.app ?? { name: 'SIP Perpus', school: '', academicYear: '' });
+
+const highlights = [
+    'Katalog dan inventaris koleksi',
+    'Peminjaman & pengembalian cepat',
+    'Denda, laporan, dan riwayat otomatis',
+];
 </script>
 
 <template>
     <Head :title="title" />
 
-    <div class="grid min-h-screen lg:grid-cols-2">
-        <aside class="relative hidden overflow-hidden bg-brand-900 px-12 py-12 text-brand-100 lg:flex lg:flex-col lg:justify-between">
-            <div class="pointer-events-none absolute -top-24 -right-24 size-96 rounded-full bg-brand-700/40 blur-3xl"></div>
-            <div class="pointer-events-none absolute -bottom-32 -left-24 size-96 rounded-full bg-brand-600/20 blur-3xl"></div>
+    <div class="grid min-h-screen bg-canvas lg:grid-cols-[1.05fr_1fr]">
+        <aside class="relative hidden overflow-hidden bg-brand-950 px-14 py-12 text-brand-100 lg:flex lg:flex-col lg:justify-between">
+            <div class="pointer-events-none absolute inset-0 opacity-70"
+                 style="background-image: radial-gradient(80% 55% at 10% 0%, rgba(193,132,42,.18), transparent 60%), radial-gradient(70% 60% at 100% 100%, rgba(99,149,130,.16), transparent 65%);"></div>
+            <div class="pointer-events-none absolute -top-32 -right-24 size-[26rem] rounded-full border border-white/[0.07]"></div>
+            <div class="pointer-events-none absolute -top-20 -right-12 size-[20rem] rounded-full border border-white/[0.05]"></div>
 
             <div class="relative">
-                <div class="flex size-12 items-center justify-center rounded-xl bg-white/10 text-sm font-bold text-white ring-1 ring-white/20">
-                    SIP
-                </div>
-                <h2 class="mt-6 text-2xl font-semibold text-white">Perpustakaan {{ app.school }}</h2>
-                <p class="mt-2 max-w-sm text-sm text-brand-200">
-                    Sistem informasi pengelolaan koleksi, keanggotaan, dan sirkulasi peminjaman buku.
-                </p>
-            </div>
-
-            <ul class="relative space-y-3 text-sm text-brand-200">
-                <li class="flex items-center gap-2"><span class="size-1.5 rounded-full bg-brand-400"></span> Katalog dan inventaris koleksi</li>
-                <li class="flex items-center gap-2"><span class="size-1.5 rounded-full bg-brand-400"></span> Peminjaman &amp; pengembalian cepat</li>
-                <li class="flex items-center gap-2"><span class="size-1.5 rounded-full bg-brand-400"></span> Denda dan laporan otomatis</li>
-            </ul>
-
-            <p class="relative text-xs text-brand-300">Tahun ajaran {{ app.academicYear }}</p>
-        </aside>
-
-        <main class="flex items-center justify-center px-4 py-10 sm:px-8">
-            <div class="w-full max-w-md">
-                <div class="mb-8 flex items-center gap-3 lg:hidden">
-                    <div class="flex size-10 items-center justify-center rounded-lg bg-brand-900 text-xs font-bold text-white">SIP</div>
+                <div class="flex items-center gap-3">
+                    <div class="flex size-11 items-center justify-center rounded-xl bg-accent-400/15 text-accent-200 ring-1 ring-accent-300/25">
+                        <Icon name="book" class="size-6" />
+                    </div>
                     <div>
-                        <p class="text-sm font-semibold text-slate-900">{{ app.name }}</p>
-                        <p class="text-xs text-slate-500">{{ app.school }}</p>
+                        <p class="font-display text-lg leading-tight text-parchment">SIP Perpustakaan</p>
+                        <p class="text-[10px] font-medium tracking-[0.18em] text-brand-300/80 uppercase">{{ app.school }}</p>
                     </div>
                 </div>
 
-                <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-                    <h1 v-if="heading" class="text-xl font-semibold tracking-tight text-slate-900">{{ heading }}</h1>
-                    <p v-if="description" class="mt-1.5 text-sm text-slate-500">{{ description }}</p>
+                <p class="mt-16 text-[11px] font-semibold tracking-[0.22em] text-accent-300/90 uppercase">Ruang baca sekolah</p>
+                <h2 class="font-display mt-4 max-w-md text-[42px] leading-[1.1] font-medium text-parchment">
+                    Setiap buku punya pembacanya.
+                </h2>
+                <p class="mt-4 max-w-sm text-sm leading-relaxed text-brand-200/90">
+                    Kelola koleksi, keanggotaan, dan sirkulasi perpustakaan dalam satu tempat yang tenang dan tertata.
+                </p>
+            </div>
 
-                    <div :class="heading ? 'mt-6' : ''">
+            <ul class="relative mt-12 space-y-3.5">
+                <li v-for="item in highlights" :key="item" class="flex items-center gap-3 text-sm text-brand-100/90">
+                    <span class="flex size-6 items-center justify-center rounded-full border border-accent-300/30 bg-accent-400/10 text-accent-200">
+                        <Icon name="check" class="size-3.5" />
+                    </span>
+                    {{ item }}
+                </li>
+            </ul>
+
+            <div class="relative mt-12 flex items-end justify-between gap-4 border-t border-white/10 pt-5">
+                <p class="text-[11px] tracking-wide text-brand-300">Tahun ajaran {{ app.academicYear }}</p>
+                <p class="text-[11px] text-brand-400">SMKN 1 Pogalan</p>
+            </div>
+        </aside>
+
+        <main class="flex items-center justify-center px-4 py-10 sm:px-8">
+            <div class="w-full max-w-[420px]">
+                <div class="mb-8 flex items-center gap-3 lg:hidden">
+                    <div class="flex size-10 items-center justify-center rounded-xl bg-brand-900 text-accent-200">
+                        <Icon name="book" class="size-5" />
+                    </div>
+                    <div>
+                        <p class="font-display text-base leading-tight text-slate-900">{{ app.name }}</p>
+                        <p class="text-[11px] tracking-wide text-slate-500">{{ app.school }}</p>
+                    </div>
+                </div>
+
+                <div class="rounded-2xl border border-slate-200/90 bg-parchment p-6 shadow-[0_18px_40px_-24px_rgba(28,25,21,0.35)] sm:p-8">
+                    <p class="text-[10px] font-semibold tracking-[0.2em] text-brand-600 uppercase">Masuk</p>
+                    <h1 v-if="heading" class="font-display mt-2 text-[32px] leading-[1.15] font-medium tracking-tight text-slate-900">{{ heading }}</h1>
+                    <p v-if="description" class="mt-2 text-[13px] leading-relaxed text-slate-500">{{ description }}</p>
+
+                    <div :class="heading ? 'mt-7' : ''">
                         <slot />
                     </div>
                 </div>
 
-                <p class="mt-6 text-center text-xs text-slate-500">
+                <p class="mt-6 text-center text-[11px] tracking-wide text-slate-500">
                     &copy; {{ new Date().getFullYear() }} {{ app.school }}
                 </p>
             </div>

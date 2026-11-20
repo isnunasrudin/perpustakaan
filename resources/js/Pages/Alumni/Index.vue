@@ -62,17 +62,17 @@ function transferClass() {
         <div class="grid gap-6 lg:grid-cols-3">
             <div class="lg:col-span-2">
                 <Card title="Daftar alumni" :padded="false">
-                    <template #actions>
+                    <div class="border-b border-slate-100 px-5 py-3 sm:px-6">
                         <form class="flex flex-wrap items-center gap-2" @submit.prevent="applyFilter">
-                            <Input v-model="filters.q" placeholder="Cari nama / NIS…" aria-label="Cari alumni" class="w-44" />
-                            <Select v-model="filters.class_id" aria-label="Kelas" class="w-36">
+                            <Input v-model="filters.q" placeholder="Cari nama / NIS…" aria-label="Cari alumni" class="w-full sm:w-48" />
+                            <Select v-model="filters.class_id" aria-label="Kelas" class="w-full sm:w-40">
                                 <option value="">Semua kelas</option>
                                 <option v-for="classroom in classrooms" :key="classroom.id" :value="classroom.id">{{ classroom.name }}</option>
                             </Select>
-                            <Input v-model="filters.year" type="number" placeholder="Tahun" aria-label="Tahun lulus" class="w-24" />
+                            <Input v-model="filters.year" type="number" placeholder="Tahun lulus" aria-label="Tahun lulus" class="w-full sm:w-32" />
                             <Button type="submit" variant="secondary" size="sm">Terapkan</Button>
                         </form>
-                    </template>
+                    </div>
 
                     <Empty v-if="alumni.data.length === 0" title="Belum ada alumni"
                            description="Gunakan aksi “Jadikan alumni” pada daftar anggota atau form transfer kelas di samping." />

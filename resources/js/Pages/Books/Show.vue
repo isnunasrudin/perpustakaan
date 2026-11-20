@@ -97,14 +97,14 @@ function destroy() {
 
             <div class="space-y-6">
                 <Card title="Stok">
-                    <dl class="grid grid-cols-2 gap-4 text-center">
-                        <div class="rounded-lg bg-slate-50 p-3">
-                            <dt class="text-xs text-slate-500">Eksemplar</dt>
-                            <dd class="mt-1 text-2xl font-semibold text-slate-900">{{ angka(book.copies_count) }}</dd>
+                    <dl class="grid grid-cols-2 gap-3">
+                        <div class="rounded-xl border border-slate-200/80 bg-canvas px-4 py-3">
+                            <dt class="text-[10px] font-semibold tracking-[0.14em] text-slate-500 uppercase">Eksemplar</dt>
+                            <dd class="font-display mt-2 text-3xl leading-none text-slate-900">{{ angka(book.copies_count) }}</dd>
                         </div>
-                        <div class="rounded-lg bg-emerald-50 p-3">
-                            <dt class="text-xs text-emerald-700">Tersedia</dt>
-                            <dd class="mt-1 text-2xl font-semibold text-emerald-800">{{ angka(book.available_copies_count) }}</dd>
+                        <div class="rounded-xl border border-brand-200/70 bg-brand-50 px-4 py-3">
+                            <dt class="text-[10px] font-semibold tracking-[0.14em] text-brand-700 uppercase">Tersedia</dt>
+                            <dd class="font-display mt-2 text-3xl leading-none text-brand-900">{{ angka(book.available_copies_count) }}</dd>
                         </div>
                     </dl>
 

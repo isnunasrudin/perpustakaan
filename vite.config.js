@@ -14,6 +14,9 @@ export default defineConfig({
                 bunny('Inter', {
                     weights: [400, 500, 600, 700],
                 }),
+                bunny('Newsreader', {
+                    weights: [400, 500, 600],
+                }),
             ],
         }),
         vue({
