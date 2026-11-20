@@ -7,6 +7,7 @@ import Button from '@/Components/ui/Button.vue';
 import Card from '@/Components/ui/Card.vue';
 import Empty from '@/Components/ui/Empty.vue';
 import Icon from '@/Components/ui/Icon.vue';
+import SearchSelect from '@/Components/ui/SearchSelect.vue';
 import PageHeader from '@/Components/ui/PageHeader.vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import { rupiah, tanggal } from '@/lib/format';
@@ -24,6 +25,7 @@ const props = defineProps({
     overdueCount: { type: Number, default: 0 },
     activeLoan: { type: Object, default: null },
     finePreview: { type: Object, default: null },
+    memberOptions: { type: Array, default: () => [] },
 });
 
 const propsState = () => ({
@@ -39,6 +41,7 @@ const propsState = () => ({
     overdueCount: props.overdueCount,
     activeLoan: props.activeLoan,
     finePreview: props.finePreview,
+    memberOptions: props.memberOptions,
 });
 
 const memberQ = ref(props.memberQuery);
@@ -72,6 +75,8 @@ watch(
 
         if (mode.value === '') {
             focusMember();
+        } else if (mode.value === 'member' && props.member) {
+            nextTick(() => memberBorrowCode.value?.focus());
         }
     },
 );
@@ -138,6 +143,10 @@ function focusCode() {
 
 function focusMember() {
     nextTick(() => memberSearch.value?.focus());
+}
+
+function focusCopySubmit() {
+    nextTick(() => document.getElementById('copy-borrow-submit')?.focus());
 }
 
 function resetDesk() {
@@ -281,7 +290,9 @@ async function fetchPanels() {
             return;
         }
 
-        result.value = await response.json();
+        const data = await response.json();
+        data.memberOptions = props.memberOptions;
+        result.value = data;
         replaceUrl();
 
         const firstCandidate = result.value.memberCandidates?.[0];
@@ -308,7 +319,10 @@ function borrowFromMember() {
     borrowForm.member = view.value.member.username;
     borrowForm.post(route('circulation.store'), {
         preserveScroll: true,
-        onSuccess: () => resetDesk(),
+        onSuccess: () => {
+            borrowForm.reset('inventory_code', 'notes');
+            nextTick(() => memberBorrowCode.value?.focus());
+        },
     });
 }
 
@@ -316,7 +330,10 @@ function borrowFromCopy() {
     copyBorrowForm.inventory_code = view.value.copy.inventory_code;
     copyBorrowForm.post(route('circulation.store'), {
         preserveScroll: true,
-        onSuccess: () => resetDesk(),
+        onSuccess: () => {
+            copyBorrowForm.reset('member', 'notes');
+            nextTick(() => memberBorrowCode.value?.focus());
+        },
     });
 }
 
@@ -576,6 +593,7 @@ onMounted(() => {
 
                         <div class="border-t border-slate-200 px-5 py-4">
                             <p class="mb-2 text-sm font-medium text-slate-700">Pinjamkan buku baru</p>
+                            <p class="mb-2 text-xs text-slate-400">Setelah tersimpan, Anda tetap di halaman anggota ini — lanjutkan scan buku berikutnya.</p>
                             <form class="flex flex-wrap items-end gap-2" @submit.prevent="borrowFromMember">
                                 <div class="min-w-48 flex-1">
                                     <input id="member-borrow-code" ref="memberBorrowCode" v-model="borrowForm.inventory_code" placeholder="Scan / ketik kode eksemplar"
@@ -658,17 +676,22 @@ onMounted(() => {
                             <p class="text-sm text-slate-600">Eksemplar tersedia. Masukkan anggota yang akan meminjam.</p>
 
                             <form class="flex flex-wrap items-end gap-2" @submit.prevent="borrowFromCopy">
-                                <div class="min-w-48 flex-1">
-                                    <input id="copy-borrow-member" ref="copyMember" v-model="copyBorrowForm.member" placeholder="Scan kartu / ketik nama anggota" aria-label="Anggota"
-                                           class="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30">
+                                <div class="min-w-56 flex-1">
+                                    <SearchSelect id="copy-borrow-member" ref="copyMember" v-model="copyBorrowForm.member"
+                                                  :options="view.memberOptions"
+                                                  placeholder="Scan kartu / cari nama anggota…"
+                                                  search-placeholder="Cari nama, NIS, atau username…"
+                                                  aria-label="Anggota peminjam"
+                                                  @update:model-value="focusCopySubmit" />
                                 </div>
                                 <div class="min-w-40 flex-1">
                                     <input v-model="copyBorrowForm.notes" placeholder="Catatan (opsional)" aria-label="Catatan"
                                            class="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30">
                                 </div>
-                                <Button type="submit" :disabled="copyBorrowForm.processing">Pinjamkan</Button>
+                                <Button id="copy-borrow-submit" type="submit" :disabled="copyBorrowForm.processing">Pinjamkan</Button>
                             </form>
 
+                            <p class="text-xs text-slate-400">Pilih anggota lewat pencarian; setelah terpilih fokus pindah ke tombol Pinjamkan.</p>
                             <p v-if="copyBorrowForm.errors.member" class="text-sm text-rose-600">{{ copyBorrowForm.errors.member }}</p>
                         </div>
 

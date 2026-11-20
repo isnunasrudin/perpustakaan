@@ -117,6 +117,8 @@ function onClickOutside(event) {
     }
 }
 
+defineExpose({ focus: () => input.value?.focus() });
+
 onMounted(() => document.addEventListener('pointerdown', onClickOutside));
 onBeforeUnmount(() => document.removeEventListener('pointerdown', onClickOutside));
 </script>

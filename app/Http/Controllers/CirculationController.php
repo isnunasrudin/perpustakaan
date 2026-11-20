@@ -34,7 +34,7 @@ class CirculationController extends Controller
             return redirect()->route('circulation.member', ['member' => $request->query('member')]);
         }
 
-        return Inertia::render('Circulation/Index', $this->lookupData());
+        return Inertia::render('Circulation/Index', $this->lookupData(includeMemberOptions: true));
     }
 
     /**
@@ -42,7 +42,7 @@ class CirculationController extends Controller
      */
     public function member(string $member): Response
     {
-        return Inertia::render('Circulation/Index', $this->lookupData(memberQuery: $member, selectMember: true));
+        return Inertia::render('Circulation/Index', $this->lookupData(memberQuery: $member, selectMember: true, includeMemberOptions: true));
     }
 
     /**
@@ -50,7 +50,7 @@ class CirculationController extends Controller
      */
     public function copy(string $code): Response
     {
-        return Inertia::render('Circulation/Index', $this->lookupData(codeQuery: $code));
+        return Inertia::render('Circulation/Index', $this->lookupData(codeQuery: $code, includeMemberOptions: true));
     }
 
     /**
@@ -101,7 +101,7 @@ class CirculationController extends Controller
             return back()->withInput()->withErrors(['circulation' => $exception->getMessage()]);
         }
 
-        return redirect(route('circulation.index'))
+        return redirect(route('circulation.member', ['member' => $member->username]))
             ->with('status', 'Peminjaman '.$loan->code.' tercatat. Jatuh tempo '.formatTanggal($loan->due_at).'.');
     }
 
@@ -173,7 +173,7 @@ class CirculationController extends Controller
      *
      * @return array<string, mixed>
      */
-    private function lookupData(string $memberQuery = '', string $codeQuery = '', bool $selectMember = false): array
+    private function lookupData(string $memberQuery = '', string $codeQuery = '', bool $selectMember = false, bool $includeMemberOptions = false): array
     {
 
         [$member, $memberCandidates] = $memberQuery === ''
@@ -235,7 +235,21 @@ class CirculationController extends Controller
             }
         }
 
+        $memberOptions = $includeMemberOptions
+            ? User::query()
+                ->where('is_active', true)
+                ->orderBy('name')
+                ->get(['name', 'username', 'nis_nip'])
+                ->map(fn (User $user): array => [
+                    'value' => $user->username,
+                    'label' => trim($user->name).' — '.$user->username,
+                ])
+                ->values()
+                ->all()
+            : [];
+
         return [
+            'memberOptions' => $memberOptions,
             'memberQuery' => $memberQuery,
             'codeQuery' => $codeQuery,
             'member' => $member,
