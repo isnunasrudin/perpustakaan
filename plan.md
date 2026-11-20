@@ -502,9 +502,9 @@ class Tailwind yang di-copy antar halaman. Nama komponen harus sama dengan path 
   (kode/nama), GMD, DDC, bahasa, halaman, kolasi, edisi, seri, sinopsis, dan `jumlah_eksemplar`
   (membuat eksemplar otomatis dengan kode inventaris). Duplikat ISBN/judul+tahun dilewati.
 - **Anggota** (`POST /anggota/impor`): nama, username, NIS/NIP, role, kelas, jurusan, telepon, email.
-- **Pratinjau sebelum impor** (`POST /buku/impor/preview`, `/anggota/impor/preview`): membaca berkas
-  tanpa menulis, lalu menampilkan ringkasan (total/siap/dilewati/gagal) dan status per baris
-  (valid, duplikat, baris contoh, atau error beserta alasannya) sebelum tombol Impor diklik.
+- **Pratinjau wajib sebelum impor** (`POST /buku/impor/preview`, `/anggota/impor/preview`): tombol
+  Impor selalu membuka **modal pratinjau** (ringkasan total/siap/dilewati/gagal + status per baris);
+  impor baru berjalan setelah menekan “Impor sekarang”. Bisa dibatalkan/Escape tanpa menulis apa pun.
 - Baris gagal dilaporkan lewat `import_errors` (maksimal 5 ditampilkan).
 - **Template siap pakai** (`/buku/impor/template`, `/anggota/impor/template`): file `.xlsx` ringan
   (±14 KB) dengan **hanya header yang dihias** (isi tidak diwarnai agar berkas tidak membengkak),

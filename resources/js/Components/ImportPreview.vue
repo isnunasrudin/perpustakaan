@@ -4,6 +4,7 @@ import Badge from '@/Components/ui/Badge.vue';
 defineProps({
     preview: { type: Object, required: true },
     noun: { type: String, default: 'baris' },
+    compact: { type: Boolean, default: false },
 });
 
 const status = {
@@ -14,9 +15,9 @@ const status = {
 </script>
 
 <template>
-    <div class="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-white">
+    <div :class="compact ? '' : 'mt-4 overflow-hidden rounded-xl border border-slate-200 bg-white'">
         <div class="flex flex-wrap items-center gap-2 border-b border-slate-200 bg-canvas px-4 py-3">
-            <p class="mr-auto text-sm font-semibold text-slate-800">Pratinjau impor</p>
+            <p v-if="! compact" class="mr-auto text-sm font-semibold text-slate-800">Pratinjau impor</p>
             <Badge variant="neutral">{{ preview.summary.total }} {{ noun }}</Badge>
             <Badge variant="success">{{ preview.summary.valid }} siap</Badge>
             <Badge variant="warning">{{ preview.summary.skipped }} dilewati</Badge>
