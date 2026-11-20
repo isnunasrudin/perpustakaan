@@ -1,7 +1,7 @@
 <script setup>
 import { route } from 'ziggy-js';
 import { reactive } from 'vue';
-import { Link, router } from '@inertiajs/vue3';
+import { Link, router, useForm } from '@inertiajs/vue3';
 import Badge from '@/Components/ui/Badge.vue';
 import Button from '@/Components/ui/Button.vue';
 import Card from '@/Components/ui/Card.vue';
@@ -30,6 +30,23 @@ const filters = reactive({
 function applyFilter() {
     router.get(route('books.index'), cleanParams(filters), { preserveState: true, replace: true });
 }
+
+const importOpen = reactive({ open: false });
+const importForm = useForm({ file: null });
+
+function pickFile(event) {
+    importForm.file = event.target.files?.[0] ?? null;
+}
+
+function submitImport() {
+    importForm.post(route('books.import'), {
+        forceFormData: true,
+        preserveScroll: true,
+        onSuccess: () => {
+            importForm.reset();
+        },
+    });
+}
 </script>
 
 <template>
@@ -39,6 +56,39 @@ function applyFilter() {
                 <Button :href="route('books.create')">Tambah buku</Button>
             </template>
         </PageHeader>
+
+        <div class="mb-5 rounded-xl border border-slate-200 bg-white shadow-sm">
+            <button type="button" class="flex w-full items-center justify-between gap-3 px-5 py-4 text-left"
+                    :aria-expanded="importOpen.open ? 'true' : 'false'" @click="importOpen.open = ! importOpen.open">
+                <span class="text-sm font-semibold text-slate-800">Impor buku dari Excel / CSV</span>
+                <span :class="importOpen.open ? 'rotate-180' : ''" class="transition-transform">
+                    <Icon name="chevron-down" class="size-4 text-slate-400" />
+                </span>
+            </button>
+
+            <div v-show="importOpen.open" class="border-t border-slate-200 px-5 py-4">
+                <p class="text-sm leading-relaxed text-slate-600">
+                    Baris pertama harus berisi nama kolom. Kolom yang dikenali:
+                    <code class="rounded bg-slate-100 px-1 py-0.5 text-xs">judul, pengarang, penerbit, tempat_terbit, tahun_terbit, isbn, kategori, gmd, ddc, bahasa,
+                    halaman, halaman_pendahuluan, ilustrasi, ukuran, materi_pendamping, catatan_kolasi, edisi, seri, sinopsis, jumlah_eksemplar</code>.
+                    Wajib: <code class="rounded bg-slate-100 px-1 py-0.5 text-xs">judul</code> dan
+                    <code class="rounded bg-slate-100 px-1 py-0.5 text-xs">kategori</code> (kode atau nama).
+                    Beberapa pengarang dipisah <code class="rounded bg-slate-100 px-1 py-0.5 text-xs">;</code>.
+                    Kolom <code class="rounded bg-slate-100 px-1 py-0.5 text-xs">jumlah_eksemplar</code> membuat eksemplar otomatis
+                    (sumber Pembelian, kode inventaris berurutan). Maksimal 2.000 baris.
+                </p>
+
+                <form class="mt-4 flex flex-wrap items-end gap-3" @submit.prevent="submitImport">
+                    <div class="min-w-56 flex-1">
+                        <label for="book-file" class="block text-sm font-medium text-slate-700">Berkas Excel / CSV</label>
+                        <input id="book-file" type="file" accept=".csv,.xlsx,.xls,text/csv" @change="pickFile"
+                               class="mt-1.5 block w-full cursor-pointer rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-600 file:mr-3 file:rounded-md file:border-0 file:bg-slate-100 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-slate-700 hover:file:bg-slate-200">
+                        <p v-if="importForm.errors.file" class="mt-1 text-sm text-rose-600">{{ importForm.errors.file }}</p>
+                    </div>
+                    <Button type="submit" variant="secondary" :disabled="importForm.processing">Impor</Button>
+                </form>
+            </div>
+        </div>
 
         <Card :padded="false">
             <template #actions>

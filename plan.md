@@ -493,6 +493,14 @@ class Tailwind yang di-copy antar halaman. Nama komponen harus sama dengan path 
 - **Verifikasi PostgreSQL:** dibuat DB uji, `migrate --seed`, `sip:backup` menghasilkan dump 39 KB
   (20 tabel termasuk `loan_rules`), lalu di-restore ke DB baru → 20 tabel, 2 aturan, user `admin` utuh.
 
+### Impor Excel/CSV buku & anggota — ✅ SELESAI
+- `maatwebsite/excel` 4.x membaca `.xlsx`, `.xls`, dan `.csv` (sheet pertama, maksimal 2.000 baris).
+- **Buku** (`POST /buku/impor`): judul, pengarang (`;`), penerbit, tempat/tahun terbit, ISBN, kategori
+  (kode/nama), GMD, DDC, bahasa, halaman, kolasi, edisi, seri, sinopsis, dan `jumlah_eksemplar`
+  (membuat eksemplar otomatis dengan kode inventaris). Duplikat ISBN/judul+tahun dilewati.
+- **Anggota** (`POST /anggota/impor`): nama, username, NIS/NIP, role, kelas, jurusan, telepon, email.
+- Baris gagal dilaporkan lewat `import_errors` (maksimal 5 ditampilkan).
+
 ### Impor data dari SLiMS 9 (dilakukan sebelum M6) — ✅ SELESAI
 - Command `php artisan sip:import-alumni` — merekonstruksi alumni yang sudah dihapus dari `member`
   SLiMS: nama & ID diambil dari `system_log` (`DELETE member data (Nama) with ID (…)`), kelas dari

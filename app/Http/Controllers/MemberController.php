@@ -7,8 +7,10 @@ use App\Models\ActivityLog;
 use App\Models\Classroom;
 use App\Models\Major;
 use App\Models\User;
+use App\Services\SpreadsheetReader;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -147,13 +149,15 @@ class MemberController extends Controller
             .' (wajib diganti saat login berikutnya).');
     }
 
-    public function import(Request $request): RedirectResponse
+    public function import(Request $request, SpreadsheetReader $reader): RedirectResponse
     {
         $request->validate([
-            'file' => ['required', 'file', 'mimes:csv,txt', 'max:5120'],
+            'file' => ['required', 'file', 'mimes:csv,txt,xlsx,xls', 'max:10240'],
+        ], [
+            'file.mimes' => 'Berkas harus berformat CSV, XLSX, atau XLS.',
         ]);
 
-        $rows = $this->readCsv($request->file('file')->getRealPath());
+        $rows = $this->readSpreadsheet($request->file('file'), $reader);
 
         if ($rows === []) {
             return back()->withErrors(['file' => 'Berkas tidak berisi data yang dapat dibaca.']);
@@ -275,11 +279,11 @@ class MemberController extends Controller
     /**
      * @return array<int, array<string, string|null>>
      */
-    private function readCsv(string $path): array
+    private function readSpreadsheet(UploadedFile $file, SpreadsheetReader $reader): array
     {
-        $handle = fopen($path, 'rb');
+        $matrix = $reader->matrix($file);
 
-        if ($handle === false) {
+        if ($matrix === []) {
             return [];
         }
 
@@ -294,29 +298,15 @@ class MemberController extends Controller
             'email' => 'email',
         ];
 
-        $header = fgetcsv($handle);
-        $rows = [];
-
-        if ($header === false) {
-            fclose($handle);
-
-            return [];
-        }
-
+        $header = array_shift($matrix);
         $columns = array_map(
-            fn ($column): ?string => $aliases[strtolower(trim((string) $column))] ?? null,
+            fn (string $column): ?string => $aliases[strtolower(trim($column))] ?? null,
             $header,
         );
 
-        while (($line = fgetcsv($handle)) !== false) {
-            if (count($rows) >= 2000) {
-                break;
-            }
+        $rows = [];
 
-            if ($line === [null] || $line === []) {
-                continue;
-            }
-
+        foreach (array_slice($matrix, 0, 2000) as $line) {
             $row = [];
 
             foreach ($columns as $position => $column) {
@@ -324,13 +314,11 @@ class MemberController extends Controller
                     continue;
                 }
 
-                $row[$column] = isset($line[$position]) ? trim((string) $line[$position]) : null;
+                $row[$column] = trim((string) ($line[$position] ?? ''));
             }
 
             $rows[] = $row;
         }
-
-        fclose($handle);
 
         return $rows;
     }

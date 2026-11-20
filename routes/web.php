@@ -62,6 +62,8 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
             ->names('categories')
             ->except('show');
 
+        Route::post('buku/impor', [BookController::class, 'import'])->name('books.import');
+
         Route::resource('buku', BookController::class)
             ->parameters(['buku' => 'book'])
             ->names('books');

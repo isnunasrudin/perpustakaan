@@ -8,6 +8,7 @@ use App\Models\Author;
 use App\Models\Book;
 use App\Models\Category;
 use App\Models\Publisher;
+use App\Services\BookImportService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -76,6 +77,27 @@ class BookController extends Controller
 
         return redirect()->route('books.show', $book)
             ->with('status', 'Buku "'.$book->title.'" berhasil ditambahkan. Silakan tambahkan eksemplar fisiknya.');
+    }
+
+    public function import(Request $request, BookImportService $import): RedirectResponse
+    {
+        $request->validate([
+            'file' => ['required', 'file', 'mimes:csv,txt,xlsx,xls', 'max:10240'],
+        ], [
+            'file.mimes' => 'Berkas harus berformat CSV, XLSX, atau XLS.',
+        ]);
+
+        $result = $import->import($request->file('file'), (int) $request->user()->id);
+
+        $message = $result['created'].' buku diimpor, '.$result['copies'].' eksemplar dibuat, '.$result['skipped'].' baris dilewati.';
+
+        if ($result['created'] === 0 && $result['errors'] !== []) {
+            $message = 'Tidak ada buku yang diimpor. '.$result['errors'][0];
+        }
+
+        return back()
+            ->with('status', $message)
+            ->with('import_errors', array_slice($result['errors'], 0, 5));
     }
 
     public function show(Book $book): Response

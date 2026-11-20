@@ -108,7 +108,7 @@ function destroy(member) {
             <div class="rounded-xl border border-slate-200 bg-white shadow-sm">
                 <button type="button" class="flex w-full items-center justify-between gap-3 px-5 py-4 text-left"
                         :aria-expanded="importOpen.open ? 'true' : 'false'" @click="importOpen.open = ! importOpen.open">
-                    <span class="text-sm font-semibold text-slate-800">Impor anggota dari CSV</span>
+                    <span class="text-sm font-semibold text-slate-800">Impor anggota dari Excel / CSV</span>
                     <span :class="importOpen.open ? 'rotate-180' : ''" class="transition-transform">
                         <Icon name="chevron-down" class="size-4 text-slate-400" />
                     </span>
@@ -116,16 +116,17 @@ function destroy(member) {
 
                 <div v-show="importOpen.open" class="border-t border-slate-200 px-5 py-4">
                     <p class="text-sm text-slate-600">
-                        Baris pertama harus berisi nama kolom. Kolom yang dikenali:
+                        Baris pertama harus berisi nama kolom (format Excel .xlsx / .xls atau CSV). Kolom yang dikenali:
                         <code class="rounded bg-slate-100 px-1 py-0.5 text-xs">nama, username, nis_nip, role, kelas, jurusan, telepon, email</code>.
                         Hanya <code class="rounded bg-slate-100 px-1 py-0.5 text-xs">nama</code> dan
                         <code class="rounded bg-slate-100 px-1 py-0.5 text-xs">username</code> yang wajib.
+                        Maksimal 2.000 baris.
                     </p>
 
                     <form class="mt-4 flex flex-wrap items-end gap-3" @submit.prevent="submitImport">
                         <div class="min-w-56 flex-1">
-                            <label for="member-file" class="block text-sm font-medium text-slate-700">Berkas CSV</label>
-                            <input id="member-file" type="file" accept=".csv,text/csv" @change="pickFile"
+                            <label for="member-file" class="block text-sm font-medium text-slate-700">Berkas Excel / CSV</label>
+                            <input id="member-file" type="file" accept=".csv,.xlsx,.xls,text/csv" @change="pickFile"
                                    class="mt-1.5 block w-full cursor-pointer rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-600 file:mr-3 file:rounded-md file:border-0 file:bg-slate-100 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-slate-700 hover:file:bg-slate-200">
                             <p v-if="importForm.errors.file" class="mt-1 text-sm text-rose-600">{{ importForm.errors.file }}</p>
                         </div>
