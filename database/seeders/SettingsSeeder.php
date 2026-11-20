@@ -22,7 +22,7 @@ class SettingsSeeder extends Seeder
             ['key' => 'app.librarian', 'value' => '', 'type' => 'string', 'group' => 'aplikasi', 'label' => 'Nama kepala perpustakaan'],
 
             // Kode inventaris
-            ['key' => 'inventory.code_format', 'value' => '{kategori}-{tahun}-{urut}', 'type' => 'string', 'group' => 'inventaris', 'label' => 'Format kode inventaris'],
+            ['key' => 'inventory.code_format', 'value' => '{tahun2}-{urut}', 'type' => 'string', 'group' => 'inventaris', 'label' => 'Format kode inventaris'],
             ['key' => 'inventory.code_padding', 'value' => 4, 'type' => 'int', 'group' => 'inventaris', 'label' => 'Jumlah digit nomor urut'],
         ];
 

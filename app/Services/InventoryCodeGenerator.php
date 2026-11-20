@@ -9,45 +9,50 @@ use App\Models\Category;
 class InventoryCodeGenerator
 {
     /**
-     * Buat kode inventaris berikutnya untuk sebuah kategori, mengikuti format
-     * pada setting `inventory.code_format`.
+     * Buat kode inventaris berikutnya, mengikuti format pada setting
+     * `inventory.code_format`. Nomor urut otomatis mulai dari 1 lagi setiap
+     * tahun karena prefiks tahun ikut berubah.
      *
-     * Contoh hasil: 600-2026-0001
+     * Contoh hasil: 260001 (tahun 2026, urutan 1)
      */
-    public function next(Category $category, ?int $year = null): string
+    public function next(?Category $category = null, ?int $year = null): string
     {
         $year ??= (int) now()->year;
 
-        $format = (string) setting('inventory.code_format', '{kategori}-{tahun}-{urut}');
+        $format = (string) setting('inventory.code_format', '{tahun2}-{urut}');
         $padding = max(1, (int) setting('inventory.code_padding', 4));
 
         $template = str_replace(
-            ['{kategori}', '{tahun}'],
-            [$category->code, (string) $year],
+            ['{kategori}', '{tahun2}', '{tahun}'],
+            [$category?->code ?? '', str_pad((string) ($year % 100), 2, '0', STR_PAD_LEFT), (string) $year],
             $format,
         );
 
-        $lastCode = BookCopy::withTrashed()
-            ->where('inventory_code', 'like', str_replace('{urut}', '%', $template))
-            ->orderByDesc('inventory_code')
-            ->value('inventory_code');
+        $prefix = str_replace('{urut}', '', $template);
 
-        $lastNumber = $lastCode !== null && preg_match('/(\d+)\s*$/', $lastCode, $matches) === 1
-            ? (int) $matches[1]
-            : 0;
+        // Hanya kode yang benar-benar mengikuti format ini yang dihitung,
+        // supaya kode warisan SLiMS (mis. 2601172) tidak menggeser urutan.
+        $lastNumber = 0;
 
-        return str_replace(
-            '{urut}',
-            str_pad((string) ($lastNumber + 1), $padding, '0', STR_PAD_LEFT),
-            $template,
-        );
+        BookCopy::withTrashed()
+            ->where('inventory_code', 'like', $prefix.'%')
+            ->pluck('inventory_code')
+            ->each(function (string $code) use ($prefix, $padding, &$lastNumber): void {
+                $tail = substr($code, strlen($prefix));
+
+                if (strlen($tail) === $padding && ctype_digit($tail)) {
+                    $lastNumber = max($lastNumber, (int) $tail);
+                }
+            });
+
+        return $prefix.str_pad((string) ($lastNumber + 1), $padding, '0', STR_PAD_LEFT);
     }
 
     /**
      * Buat kode unik; bila terjadi bentrok (mis. dua petugas menyimpan
      * bersamaan), coba nomor berikutnya beberapa kali.
      */
-    public function nextUnique(Category $category, int $attempts = 5): string
+    public function nextUnique(?Category $category = null, int $attempts = 5): string
     {
         $code = $this->next($category);
 

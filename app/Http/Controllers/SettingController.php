@@ -58,7 +58,7 @@ class SettingController extends Controller
                 'rules' => ['nullable', 'string', 'max:100']],
 
             ['key' => 'inventory.code_format', 'group' => 'inventaris', 'label' => 'Format kode inventaris',
-                'hint' => 'Placeholder: {kategori}, {tahun}, {urut}. Wajib memuat {urut}.',
+                'hint' => 'Placeholder: {kategori}, {tahun}, {tahun2}, {urut}. Wajib memuat {urut}. Contoh {tahun2}-{urut} → 260001 (reset tiap tahun).',
                 'type' => 'string', 'input' => 'text', 'rules' => ['required', 'string', 'max:50', 'regex:/\{urut\}/']],
 
             ['key' => 'inventory.code_padding', 'group' => 'inventaris', 'label' => 'Jumlah digit nomor urut',
@@ -81,10 +81,12 @@ class SettingController extends Controller
         $values = Setting::allCached();
         $categories = Category::query()->orderBy('code')->limit(1)->value('code') ?? '600';
 
+        $year = (int) date('Y');
+
         $sampleCode = str_replace(
-            ['{kategori}', '{tahun}', '{urut}'],
-            [$categories, (string) date('Y'), str_pad('1', (int) ($values['inventory.code_padding'] ?? 4), '0', STR_PAD_LEFT)],
-            (string) ($values['inventory.code_format'] ?? '{kategori}-{tahun}-{urut}'),
+            ['{kategori}', '{tahun2}', '{tahun}', '{urut}'],
+            [$categories, str_pad((string) ($year % 100), 2, '0', STR_PAD_LEFT), (string) $year, str_pad('1', (int) ($values['inventory.code_padding'] ?? 4), '0', STR_PAD_LEFT)],
+            (string) ($values['inventory.code_format'] ?? '{tahun2}-{urut}'),
         );
 
         return Inertia::render('Settings/Index', [
