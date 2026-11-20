@@ -69,6 +69,10 @@ watch(
             ? 'copy'
             : (props.memberQuery !== '' ? 'member' : '');
         loading.value = false;
+
+        if (mode.value === '') {
+            focusMember();
+        }
     },
 );
 
@@ -132,6 +136,28 @@ function focusCode() {
     nextTick(() => codeSearch.value?.focus());
 }
 
+function focusMember() {
+    nextTick(() => memberSearch.value?.focus());
+}
+
+function resetDesk() {
+    clearTimeout(timer.value);
+    controller.value?.abort();
+
+    borrowForm.reset();
+    copyBorrowForm.reset();
+    returnForm.reset();
+
+    memberQ.value = '';
+    codeQ.value = '';
+    mode.value = '';
+    result.value = null;
+    loading.value = false;
+    selectFirstOnEnter.value = false;
+
+    focusMember();
+}
+
 function focusContext() {
     const current = view.value;
 
@@ -182,7 +208,7 @@ function finishServing() {
     result.value = null;
     loading.value = false;
     replaceUrl();
-    focusCode();
+    focusMember();
 }
 
 /**
@@ -282,10 +308,7 @@ function borrowFromMember() {
     borrowForm.member = view.value.member.username;
     borrowForm.post(route('circulation.store'), {
         preserveScroll: true,
-        onSuccess: () => {
-            borrowForm.reset('inventory_code', 'notes');
-            focusCode();
-        },
+        onSuccess: () => resetDesk(),
     });
 }
 
@@ -293,29 +316,26 @@ function borrowFromCopy() {
     copyBorrowForm.inventory_code = view.value.copy.inventory_code;
     copyBorrowForm.post(route('circulation.store'), {
         preserveScroll: true,
-        onSuccess: () => {
-            copyBorrowForm.reset('member', 'notes');
-            focusCode();
-        },
+        onSuccess: () => resetDesk(),
     });
 }
 
 function submitReturn() {
     returnForm.post(route('circulation.return', view.value.activeLoan.id), {
         preserveScroll: true,
-        onSuccess: () => focusCode(),
+        onSuccess: () => resetDesk(),
     });
 }
 
 function extend(loan) {
-    router.post(route('circulation.extend', loan.id), {}, { preserveScroll: true, onSuccess: () => focusCode() });
+    router.post(route('circulation.extend', loan.id), {}, { preserveScroll: true, onSuccess: () => resetDesk() });
 }
 
 function markLost() {
     if (confirm('Tandai eksemplar ini hilang? Akan dibuat denda seharga buku.')) {
         router.post(route('circulation.lost', view.value.activeLoan.id), { notes: 'Dilaporkan hilang di meja sirkulasi' }, {
             preserveScroll: true,
-            onSuccess: () => focusCode(),
+            onSuccess: () => resetDesk(),
         });
     }
 }
@@ -323,8 +343,10 @@ function markLost() {
 onMounted(() => {
     if (isExactLookup()) {
         focusContext();
+    } else if (mode.value === 'member' || mode.value === 'copy') {
+        focusContext();
     } else {
-        focusCode();
+        focusMember();
     }
 });
 </script>
@@ -392,7 +414,7 @@ onMounted(() => {
                         </button>
                     </div>
 
-                    <p class="mt-2 text-xs text-slate-400">Kolom ini otomatis aktif saat halaman dibuka, jadi hasil scan langsung terbaca.</p>
+                    <p class="mt-2 text-xs text-slate-400">Fokus awal ada di pencarian anggota; klik kolom ini untuk mulai dari scan buku.</p>
                 </Card>
             </div>
 

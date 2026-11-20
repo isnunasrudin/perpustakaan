@@ -101,11 +101,7 @@ class CirculationController extends Controller
             return back()->withInput()->withErrors(['circulation' => $exception->getMessage()]);
         }
 
-        $redirect = ($data['context'] ?? 'member') === 'copy'
-            ? route('circulation.copy', ['code' => $loan->copy->inventory_code])
-            : route('circulation.member', ['member' => $member->username]);
-
-        return redirect($redirect)
+        return redirect(route('circulation.index'))
             ->with('status', 'Peminjaman '.$loan->code.' tercatat. Jatuh tempo '.formatTanggal($loan->due_at).'.');
     }
 
@@ -140,7 +136,7 @@ class CirculationController extends Controller
             );
         }
 
-        return redirect(route('circulation.copy', ['code' => $result['loan']->copy->inventory_code]))
+        return redirect(route('circulation.index'))
             ->with('status', $message);
     }
 
@@ -152,7 +148,7 @@ class CirculationController extends Controller
             return back()->withErrors(['circulation' => $exception->getMessage()]);
         }
 
-        return redirect(route('circulation.member', ['member' => $updated->borrower->username]))
+        return redirect(route('circulation.index'))
             ->with('status', 'Perpanjangan '.$updated->code.' berhasil. Jatuh tempo baru '.formatTanggal($updated->due_at).'.');
     }
 
@@ -168,9 +164,8 @@ class CirculationController extends Controller
             return back()->withErrors(['circulation' => $exception->getMessage()]);
         }
 
-        return redirect()
-            ->route('loans.show', $result['loan'])
-            ->with('status', 'Eksemplar ditandai hilang. Denda '.formatRupiah($result['fine']->amount).' tercatat atas nama '.$result['loan']->user->name.'.');
+        return redirect(route('circulation.index'))
+            ->with('status', 'Eksemplar ditandai hilang. Denda '.formatRupiah($result['fine']->amount).' tercatat atas nama '.($result['loan']->borrower?->name ?? 'anggota').'.');
     }
 
     /**
