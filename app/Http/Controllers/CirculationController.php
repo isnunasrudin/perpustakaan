@@ -42,7 +42,7 @@ class CirculationController extends Controller
      */
     public function member(string $member): Response
     {
-        return Inertia::render('Circulation/Index', $this->lookupData(memberQuery: $member));
+        return Inertia::render('Circulation/Index', $this->lookupData(memberQuery: $member, selectMember: true));
     }
 
     /**
@@ -178,12 +178,12 @@ class CirculationController extends Controller
      *
      * @return array<string, mixed>
      */
-    private function lookupData(string $memberQuery = '', string $codeQuery = ''): array
+    private function lookupData(string $memberQuery = '', string $codeQuery = '', bool $selectMember = false): array
     {
 
         [$member, $memberCandidates] = $memberQuery === ''
             ? [null, collect()]
-            : $this->resolveMember($memberQuery);
+            : $this->resolveMember($memberQuery, $selectMember);
 
         [$copy, $copyCandidates] = $codeQuery === ''
             ? [null, collect()]
@@ -259,26 +259,31 @@ class CirculationController extends Controller
     /**
      * @return array{0: User|null, 1: Collection<int, User>}
      */
-    private function resolveMember(string $query): array
+    private function resolveMember(string $query, bool $selectExact = true): array
     {
-        $exact = User::query()
-            ->where(fn ($builder) => $builder->where('username', $query)->orWhere('nis_nip', $query))
-            ->first();
+        if ($selectExact) {
+            $exact = User::query()
+                ->where(fn ($builder) => $builder->where('username', $query)->orWhere('nis_nip', $query))
+                ->first();
 
-        if ($exact) {
-            return [$exact, collect()];
+            if ($exact) {
+                return [$exact, collect()];
+            }
         }
 
+        // Pencarian bebas selalu menampilkan kandidat — walau hanya satu —
+        // supaya petugas memilih dengan sadar, bukan terpilih otomatis.
         $matches = User::query()
             ->with('classroom')
-            ->where('name', 'like', '%'.$query.'%')
+            ->where(function ($builder) use ($query): void {
+                $builder->where('username', $query)
+                    ->orWhere('nis_nip', $query)
+                    ->orWhere('name', 'like', '%'.$query.'%');
+            })
+            ->orderByRaw('case when username = ? or nis_nip = ? then 0 else 1 end', [$query, $query])
             ->orderBy('name')
             ->limit(6)
             ->get();
-
-        if ($matches->count() === 1) {
-            return [$matches->first(), collect()];
-        }
 
         return [null, $matches];
     }

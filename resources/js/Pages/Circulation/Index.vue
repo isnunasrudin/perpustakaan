@@ -45,6 +45,7 @@ const memberQ = ref(props.memberQuery);
 const codeQ = ref(props.codeQuery);
 const loading = ref(false);
 const result = ref(null);
+const selectFirstOnEnter = ref(false);
 
 const codeSearch = ref(null);
 const memberSearch = ref(null);
@@ -93,8 +94,14 @@ function selectMember(username) {
     memberQ.value = username;
     codeQ.value = '';
     mode.value = 'member';
-    replaceUrl();
-    schedule();
+    result.value = null;
+
+    router.get(route('circulation.member', { member: username }), {}, {
+        preserveScroll: true,
+        preserveState: true,
+        replace: true,
+        onSuccess: () => nextTick(() => memberBorrowCode.value?.focus()),
+    });
 }
 
 function selectCopy(code) {
@@ -202,13 +209,22 @@ function schedule() {
     timer.value = setTimeout(fetchPanels, 350);
 }
 
-function submitNow() {
+function submitNow(selectFirst = false) {
     clearTimeout(timer.value);
+    selectFirstOnEnter.value = selectFirst;
     fetchPanels();
+}
+
+function takeSelectOnEnter() {
+    const value = selectFirstOnEnter.value;
+    selectFirstOnEnter.value = false;
+
+    return value;
 }
 
 async function fetchPanels() {
     controller.value?.abort();
+    const shouldSelectFirst = takeSelectOnEnter();
 
     const hasQuery = mode.value === 'member'
         ? memberQ.value.trim() !== ''
@@ -241,6 +257,14 @@ async function fetchPanels() {
 
         result.value = await response.json();
         replaceUrl();
+
+        const firstCandidate = result.value.memberCandidates?.[0];
+
+        if (shouldSelectFirst && mode.value === 'member' && firstCandidate) {
+            selectMember(firstCandidate.username);
+
+            return;
+        }
 
         if (isExactLookup()) {
             focusContext();
@@ -331,7 +355,7 @@ onMounted(() => {
                         <input id="member-search" ref="memberSearch" :value="memberQ" type="text" autocomplete="off" spellcheck="false"
                                placeholder="cth. siswa1 atau 0051234567" aria-label="Cari anggota"
                                class="block w-full rounded-lg border border-slate-300 py-2 pr-10 pl-9 text-sm text-slate-900 shadow-sm outline-none placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30"
-                               @input="onMemberInput" @keydown.enter.prevent="submitNow">
+                               @input="onMemberInput" @keydown.enter.prevent="submitNow(true)">
 
                         <button v-if="memberQ !== ''" type="button"
                                 class="absolute inset-y-0 right-2 my-auto flex size-6 items-center justify-center rounded text-slate-400 hover:bg-slate-100 hover:text-slate-600"
@@ -395,7 +419,9 @@ onMounted(() => {
                         </div>
                     </Card>
 
-                    <Card v-if="mode === 'member' && view.memberCandidates.length" title="Beberapa anggota cocok" description="Pilih salah satu untuk melanjutkan.">
+                    <Card v-if="mode === 'member' && view.memberCandidates.length"
+                          :title="view.memberCandidates.length === 1 ? '1 anggota ditemukan' : `${view.memberCandidates.length} anggota cocok`"
+                          description="Pilih anggota untuk melanjutkan — tidak ada yang dipilih otomatis.">
                         <div class="grid gap-2 sm:grid-cols-2">
                             <button v-for="candidate in view.memberCandidates" :key="candidate.id" type="button"
                                     class="flex items-center justify-between gap-3 rounded-lg border border-slate-200 px-4 py-3 text-left transition hover:border-brand-300 hover:bg-brand-50/40"
