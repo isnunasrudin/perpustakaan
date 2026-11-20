@@ -46,7 +46,7 @@ function submit() {
 
                 <Checkbox v-model="form.is_active" label="Jurusan aktif (dapat dipilih pada data kelas)" :error="form.errors.is_active" />
 
-                <div class="flex items-center justify-end gap-2 border-t border-slate-100 pt-4">
+                <div class="sticky bottom-0 z-10 -mx-6 -mb-6 flex flex-wrap items-center justify-end gap-2 border-t border-slate-200/80 bg-parchment/95 px-6 py-4 backdrop-blur">
                     <Button :href="route('majors.index')" variant="secondary">Batal</Button>
                     <Button type="submit" :disabled="form.processing">{{ editing ? 'Simpan perubahan' : 'Simpan jurusan' }}</Button>
                 </div>

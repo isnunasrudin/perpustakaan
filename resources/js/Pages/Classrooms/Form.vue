@@ -1,11 +1,13 @@
 <script setup>
 import { route } from 'ziggy-js';
+import { computed } from 'vue';
 import { useForm } from '@inertiajs/vue3';
 import Button from '@/Components/ui/Button.vue';
 import Card from '@/Components/ui/Card.vue';
 import Checkbox from '@/Components/ui/Checkbox.vue';
 import Input from '@/Components/ui/Input.vue';
 import PageHeader from '@/Components/ui/PageHeader.vue';
+import SearchSelect from '@/Components/ui/SearchSelect.vue';
 import Select from '@/Components/ui/Select.vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
 
@@ -15,6 +17,7 @@ const props = defineProps({
 });
 
 const editing = Boolean(props.classroom);
+const majorOptions = computed(() => props.majors.map((major) => ({ value: major.id, label: major.name })));
 
 const form = useForm({
     name: props.classroom?.name ?? '',
@@ -50,14 +53,15 @@ function submit() {
                     </Select>
                 </div>
 
-                <Select v-model="form.major_id" name="major_id" label="Jurusan" :error="form.errors.major_id" required>
+                <SearchSelect v-model="form.major_id" name="major_id" label="Jurusan" :error="form.errors.major_id" required
+                              :options="majorOptions" placeholder="Pilih jurusan…" search-placeholder="Cari jurusan…">
                     <option value="">— pilih jurusan —</option>
                     <option v-for="major in majors" :key="major.id" :value="major.id">{{ major.code }} — {{ major.name }}</option>
-                </Select>
+                </SearchSelect>
 
                 <Checkbox v-model="form.is_active" label="Kelas aktif" :error="form.errors.is_active" />
 
-                <div class="flex items-center justify-end gap-2 border-t border-slate-100 pt-4">
+                <div class="sticky bottom-0 z-10 -mx-6 -mb-6 flex flex-wrap items-center justify-end gap-2 border-t border-slate-200/80 bg-parchment/95 px-6 py-4 backdrop-blur">
                     <Button :href="route('classrooms.index')" variant="secondary">Batal</Button>
                     <Button type="submit" :disabled="form.processing">{{ editing ? 'Simpan perubahan' : 'Simpan kelas' }}</Button>
                 </div>

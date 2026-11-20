@@ -24,7 +24,7 @@ const errorText = computed(() => (Array.isArray(props.error) ? props.error[0] : 
         <select v-model="model" :id="fieldId"
                 :class="[
                     'block w-full rounded-lg border bg-white px-3 py-2 text-sm text-slate-900 shadow-none transition outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30',
-                    errorText ? 'border-rose-400' : 'border-slate-300',
+                    errorText ? 'border-rose-400' : 'border-slate-300 hover:border-slate-400',
                    'h-11',
                 ]"
                 v-bind="$attrs">

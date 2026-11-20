@@ -10,6 +10,7 @@ import Icon from '@/Components/ui/Icon.vue';
 import Input from '@/Components/ui/Input.vue';
 import PageHeader from '@/Components/ui/PageHeader.vue';
 import Pagination from '@/Components/ui/Pagination.vue';
+import SearchSelect from '@/Components/ui/SearchSelect.vue';
 import Select from '@/Components/ui/Select.vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import { cleanParams } from '@/lib/url';
@@ -43,10 +44,10 @@ function applyFilter() {
             <template #actions>
                 <form class="flex flex-wrap items-center gap-2" @submit.prevent="applyFilter">
                     <Input v-model="filters.q" placeholder="Judul, pengarang, ISBN…" aria-label="Cari buku" class="w-52" />
-                    <Select v-model="filters.category_id" aria-label="Kategori" class="w-36">
-                        <option value="">Semua kategori</option>
-                        <option v-for="category in categories" :key="category.id" :value="category.id">{{ category.code }}</option>
-                    </Select>
+                    <SearchSelect v-model="filters.category_id" aria-label="Kategori" class="w-40"
+                                  :options="categories.map((category) => ({ value: category.id, label: `${category.code} — ${category.name}` }))"
+                                  placeholder="Semua kategori" search-placeholder="Cari kategori…">
+                    </SearchSelect>
                     <Select v-model="filters.availability" aria-label="Ketersediaan" class="w-48">
                         <option value="">Semua stok</option>
                         <option value="tersedia">Ada eksemplar tersedia</option>

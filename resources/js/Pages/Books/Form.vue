@@ -7,6 +7,7 @@ import Button from '@/Components/ui/Button.vue';
 import Card from '@/Components/ui/Card.vue';
 import Input from '@/Components/ui/Input.vue';
 import PageHeader from '@/Components/ui/PageHeader.vue';
+import SearchSelect from '@/Components/ui/SearchSelect.vue';
 import Select from '@/Components/ui/Select.vue';
 import Textarea from '@/Components/ui/Textarea.vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
@@ -22,6 +23,13 @@ const props = defineProps({
 
 const editing = Boolean(props.book);
 const preview = ref(props.book?.cover_url ?? null);
+
+const categoryOptions = computed(() =>
+    props.categories.map((category) => ({
+        value: category.id,
+        label: `${category.code} — ${category.name}`,
+    })),
+);
 const authorDraft = ref('');
 
 function addAuthor() {
@@ -166,12 +174,9 @@ function submit() {
                     </div>
 
                     <div class="grid gap-4 sm:grid-cols-3">
-                        <Select v-model="form.category_id" name="category_id" label="Kategori" :error="form.errors.category_id" required>
-                            <option value="">— pilih kategori —</option>
-                            <option v-for="category in categories" :key="category.id" :value="category.id">
-                                {{ category.code }} — {{ category.name }}
-                            </option>
-                        </Select>
+                        <SearchSelect v-model="form.category_id" name="category_id" label="Kategori" required
+                                      :options="categoryOptions" :error="form.errors.category_id"
+                                      placeholder="Pilih kategori…" search-placeholder="Cari kategori…" />
 
                         <Select v-model="form.gmd" name="gmd" label="GMD" :error="form.errors.gmd" required
                                 hint="Bentuk/media koleksi.">
@@ -190,7 +195,7 @@ function submit() {
                                     akan diperbarui saat disimpan
                                 </span>
                             </label>
-                            <div class="flex h-[38px] items-center rounded-lg border border-slate-200 bg-slate-50 px-3 font-mono text-sm font-medium text-slate-700">
+                            <div class="flex h-11 items-center rounded-lg border border-dashed border-slate-300 bg-canvas px-3 font-mono text-sm font-medium text-slate-700">
                                 {{ callNumberPreview || '—' }}
                             </div>
                             <p class="text-xs text-slate-500">
@@ -200,7 +205,7 @@ function submit() {
                         <Input v-model="form.edition" name="edition" label="Edisi" :error="form.errors.edition" maxlength="50" />
                     </div>
 
-                    <div class="grid gap-4 sm:grid-cols-3">
+                    <div class="grid gap-4 sm:grid-cols-2">
                         <Input v-model="form.preliminary_pages" name="preliminary_pages" label="Halaman pendahuluan"
                                :error="form.errors.preliminary_pages" maxlength="20" placeholder="cth. xii"
                                hint="Angka romawi di bagian depan." />
@@ -210,7 +215,7 @@ function submit() {
                                :error="form.errors.size_cm" min="1" max="100" placeholder="cth. 24" />
                     </div>
 
-                    <div class="grid gap-4 sm:grid-cols-3">
+                    <div class="grid gap-4 sm:grid-cols-2">
                         <Select v-model="form.illustration" name="illustration" label="Ilustrasi" :error="form.errors.illustration">
                             <option value="">Tanpa ilustrasi</option>
                             <option v-for="item in illustrations" :key="item" :value="item">{{ item }}</option>
@@ -224,7 +229,7 @@ function submit() {
 
                     <div class="space-y-1.5">
                         <label class="block text-sm font-medium text-slate-700">Kolasi (otomatis)</label>
-                        <div class="flex h-[38px] items-center rounded-lg border border-slate-200 bg-slate-50 px-3 font-mono text-sm text-slate-700">
+                        <div class="flex h-11 items-center rounded-lg border border-dashed border-slate-300 bg-canvas px-3 font-mono text-sm text-slate-700">
                             {{ collationPreview || '—' }}
                         </div>
                         <p class="text-xs text-slate-500">
@@ -237,7 +242,7 @@ function submit() {
                     <Textarea v-model="form.synopsis" name="synopsis" label="Sinopsis / catatan" :error="form.errors.synopsis" :rows="4" />
                 </div>
 
-                <div class="space-y-4">
+                <div class="space-y-4 lg:sticky lg:top-24 lg:self-start">
                     <div class="space-y-2">
                         <p class="text-sm font-medium text-slate-700">Sampul</p>
 
@@ -256,7 +261,7 @@ function submit() {
                     </div>
                 </div>
 
-                <div class="flex items-center justify-end gap-2 border-t border-slate-100 pt-4 lg:col-span-3">
+                <div class="sticky bottom-0 z-10 -mx-6 -mb-6 flex flex-wrap items-center justify-end gap-2 border-t border-slate-200/80 bg-parchment/95 px-6 py-4 backdrop-blur lg:col-span-3">
                     <Button :href="editing ? route('books.show', book.id) : route('books.index')" variant="secondary">Batal</Button>
                     <Button type="submit" :disabled="form.processing">{{ editing ? 'Simpan perubahan' : 'Simpan buku' }}</Button>
                 </div>

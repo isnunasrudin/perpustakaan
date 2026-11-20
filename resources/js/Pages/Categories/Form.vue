@@ -45,7 +45,7 @@ function submit() {
                 <Input v-model="form.description" name="description" label="Keterangan" :error="form.errors.description" maxlength="255"
                        hint="Opsional, misal cakupan DDC." />
 
-                <div class="flex items-center justify-end gap-2 border-t border-slate-100 pt-4">
+                <div class="sticky bottom-0 z-10 -mx-6 -mb-6 flex flex-wrap items-center justify-end gap-2 border-t border-slate-200/80 bg-parchment/95 px-6 py-4 backdrop-blur">
                     <Button :href="route('categories.index')" variant="secondary">Batal</Button>
                     <Button type="submit" :disabled="form.processing">{{ editing ? 'Simpan perubahan' : 'Simpan kategori' }}</Button>
                 </div>

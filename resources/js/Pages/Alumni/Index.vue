@@ -1,6 +1,6 @@
 <script setup>
 import { route } from 'ziggy-js';
-import { reactive } from 'vue';
+import { computed, reactive } from 'vue';
 import { router, useForm } from '@inertiajs/vue3';
 import Badge from '@/Components/ui/Badge.vue';
 import Button from '@/Components/ui/Button.vue';
@@ -9,6 +9,7 @@ import Empty from '@/Components/ui/Empty.vue';
 import Input from '@/Components/ui/Input.vue';
 import PageHeader from '@/Components/ui/PageHeader.vue';
 import Pagination from '@/Components/ui/Pagination.vue';
+import SearchSelect from '@/Components/ui/SearchSelect.vue';
 import Select from '@/Components/ui/Select.vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import { angka, tanggal } from '@/lib/format';
@@ -20,6 +21,8 @@ const props = defineProps({
     filters: { type: Object, default: () => ({}) },
     summary: { type: Object, default: () => ({}) },
 });
+
+const classOptions = computed(() => props.classrooms.map((classroom) => ({ value: classroom.id, label: classroom.name })));
 
 const filters = reactive({
     q: props.filters.q ?? '',
@@ -65,10 +68,8 @@ function transferClass() {
                     <div class="border-b border-slate-100 px-5 py-3 sm:px-6">
                         <form class="flex flex-wrap items-center gap-2" @submit.prevent="applyFilter">
                             <Input v-model="filters.q" placeholder="Cari nama / NIS…" aria-label="Cari alumni" class="w-full sm:w-48" />
-                            <Select v-model="filters.class_id" aria-label="Kelas" class="w-full sm:w-40">
-                                <option value="">Semua kelas</option>
-                                <option v-for="classroom in classrooms" :key="classroom.id" :value="classroom.id">{{ classroom.name }}</option>
-                            </Select>
+                            <SearchSelect v-model="filters.class_id" aria-label="Kelas" :options="classOptions"
+                                          placeholder="Semua kelas" search-placeholder="Cari kelas…" class="w-full sm:w-44" />
                             <Input v-model="filters.year" type="number" placeholder="Tahun lulus" aria-label="Tahun lulus" class="w-full sm:w-32" />
                             <Button type="submit" variant="secondary" size="sm">Terapkan</Button>
                         </form>
@@ -118,10 +119,8 @@ function transferClass() {
             <Card title="Transfer kelas ke alumni"
                   description="Seluruh siswa pada kelas terpilih dipindahkan sekaligus. Anggota yang masih meminjam akan dilewati.">
                 <form class="space-y-4" @submit.prevent="transferClass">
-                    <Select v-model="bulkForm.class_id" label="Kelas" :error="bulkForm.errors.class_id" required>
-                        <option value="">Pilih kelas…</option>
-                        <option v-for="classroom in classrooms" :key="classroom.id" :value="classroom.id">{{ classroom.name }}</option>
-                    </Select>
+                    <SearchSelect v-model="bulkForm.class_id" label="Kelas" :error="bulkForm.errors.class_id" required
+                                  :options="classOptions" placeholder="Pilih kelas…" search-placeholder="Cari kelas…" />
 
                     <Select v-model="bulkForm.graduation_year" label="Tahun lulus"
                             :error="bulkForm.errors.graduation_year">

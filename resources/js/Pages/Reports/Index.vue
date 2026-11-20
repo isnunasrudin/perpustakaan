@@ -83,28 +83,31 @@ function useThisMonth() {
                     description="Pilih jenis laporan dan rentang tanggal. Data dapat diunduh sebagai CSV (dibuka di Excel)." />
 
         <Card class="mb-5">
-            <form class="grid items-end gap-4 md:grid-cols-4" @submit.prevent="apply">
-                <Select v-model="filters.jenis" name="jenis" label="Jenis laporan">
-                    <option v-for="type in types" :key="type.value" :value="type.value">{{ type.label }}</option>
-                </Select>
+            <form @submit.prevent="apply">
+                <div class="grid items-end gap-4 md:grid-cols-3">
+                    <Select v-model="filters.jenis" name="jenis" label="Jenis laporan">
+                        <option v-for="type in types" :key="type.value" :value="type.value">{{ type.label }}</option>
+                    </Select>
 
-                <Input v-model="filters.dari" name="dari" type="date" label="Dari tanggal" />
-                <Input v-model="filters.sampai" name="sampai" type="date" label="Sampai tanggal" />
+                    <Input v-model="filters.dari" name="dari" type="date" label="Dari tanggal" />
+                    <Input v-model="filters.sampai" name="sampai" type="date" label="Sampai tanggal" />
+                </div>
 
-                <div class="flex flex-wrap items-center gap-2">
-                    <Button type="submit">Terapkan</Button>
-                    <Button variant="secondary" :href="exportUrl">Unduh CSV</Button>
-                    <Button variant="secondary" :href="pdfUrl">Unduh PDF</Button>
+                <div class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
+                    <p class="max-w-xl text-xs leading-relaxed text-slate-500">{{ activeType?.description }}</p>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <Button type="submit">Terapkan</Button>
+                        <Button variant="secondary" :href="exportUrl">CSV</Button>
+                        <Button variant="secondary" :href="pdfUrl">PDF</Button>
+                    </div>
                 </div>
             </form>
-
-            <p class="mt-3 text-xs text-slate-500">{{ activeType?.description }}</p>
         </Card>
 
         <section v-if="summary.length" class="mb-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <div v-for="item in summary" :key="item.label" class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-                <p class="text-sm text-slate-500">{{ item.label }}</p>
-                <p class="mt-1 text-2xl font-semibold text-slate-900">{{ item.value }}</p>
+            <div v-for="item in summary" :key="item.label" class="rounded-2xl border border-slate-200/90 bg-parchment p-5 shadow-[0_1px_2px_rgba(28,25,21,0.04)]">
+                <p class="text-[10px] font-semibold tracking-[0.16em] text-slate-500 uppercase">{{ item.label }}</p>
+                <p class="font-display mt-3 text-3xl leading-none font-medium text-slate-900">{{ item.value }}</p>
             </div>
         </section>
 

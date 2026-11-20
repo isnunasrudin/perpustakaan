@@ -1,6 +1,6 @@
 <script setup>
 import { route } from 'ziggy-js';
-import { reactive } from 'vue';
+import { computed, reactive } from 'vue';
 import { router, useForm } from '@inertiajs/vue3';
 import Badge from '@/Components/ui/Badge.vue';
 import Button from '@/Components/ui/Button.vue';
@@ -11,6 +11,7 @@ import Icon from '@/Components/ui/Icon.vue';
 import Input from '@/Components/ui/Input.vue';
 import PageHeader from '@/Components/ui/PageHeader.vue';
 import Pagination from '@/Components/ui/Pagination.vue';
+import SearchSelect from '@/Components/ui/SearchSelect.vue';
 import Select from '@/Components/ui/Select.vue';
 import Textarea from '@/Components/ui/Textarea.vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
@@ -54,6 +55,8 @@ function submitTransfer() {
     });
 }
 const importOpen = reactive({ open: false });
+
+const classOptions = computed(() => props.classrooms.map((classroom) => ({ value: classroom.id, label: classroom.name })));
 
 const roleBadges = {
     admin: 'danger',
@@ -139,10 +142,8 @@ function destroy(member) {
                             <option value="">Semua peran</option>
                             <option v-for="role in roles" :key="role.value" :value="role.value">{{ role.label }}</option>
                         </Select>
-                        <Select v-model="filters.class_id" aria-label="Kelas" class="w-32">
-                            <option value="">Semua kelas</option>
-                            <option v-for="classroom in classrooms" :key="classroom.id" :value="classroom.id">{{ classroom.name }}</option>
-                        </Select>
+                        <SearchSelect v-model="filters.class_id" aria-label="Kelas" :options="classOptions"
+                                      placeholder="Semua kelas" search-placeholder="Cari kelas…" class="w-40" />
                         <Button type="submit" variant="secondary" size="sm">Terapkan</Button>
                     </form>
                 </template>

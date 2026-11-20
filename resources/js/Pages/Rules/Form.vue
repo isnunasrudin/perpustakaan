@@ -6,6 +6,7 @@ import Card from '@/Components/ui/Card.vue';
 import Checkbox from '@/Components/ui/Checkbox.vue';
 import Input from '@/Components/ui/Input.vue';
 import PageHeader from '@/Components/ui/PageHeader.vue';
+import SearchSelect from '@/Components/ui/SearchSelect.vue';
 import Select from '@/Components/ui/Select.vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
 
@@ -27,6 +28,11 @@ const form = useForm({
     fine_max_percent: props.rule?.fine_max_percent ?? 100,
     is_active: props.rule?.is_active ?? true,
 });
+
+const categoryOptions = computed(() => props.categories.map((category) => ({
+    value: category.id,
+    label: `${category.code} — ${category.name}`,
+})));
 
 const isDefault = computed(() => form.category_id === '');
 
@@ -51,12 +57,13 @@ function submit() {
                         <option v-for="role in roles" :key="role.value" :value="role.value">{{ role.label }}</option>
                     </Select>
 
-                    <Select v-model="form.category_id" name="category_id" label="Kategori" :error="form.errors.category_id">
+                    <SearchSelect v-model="form.category_id" name="category_id" label="Kategori" :error="form.errors.category_id"
+                                  :options="categoryOptions" placeholder="Semua kategori…" search-placeholder="Cari kategori…">
                         <option value="">Semua kategori (bawaan)</option>
                         <option v-for="category in categories" :key="category.id" :value="category.id">
                             {{ category.code }} — {{ category.name }}
                         </option>
-                    </Select>
+                    </SearchSelect>
                 </div>
 
                 <p v-if="isDefault" class="rounded-lg bg-brand-50 px-3 py-2 text-xs text-brand-900">
@@ -84,7 +91,7 @@ function submit() {
 
                 <Checkbox v-model="form.is_active" label="Aturan aktif" :error="form.errors.is_active" />
 
-                <div class="flex items-center justify-end gap-2 border-t border-slate-100 pt-4">
+                <div class="sticky bottom-0 z-10 -mx-6 -mb-6 flex flex-wrap items-center justify-end gap-2 border-t border-slate-200/80 bg-parchment/95 px-6 py-4 backdrop-blur">
                     <Button :href="route('rules.index')" variant="secondary">Batal</Button>
                     <Button type="submit" :disabled="form.processing">{{ editing ? 'Simpan perubahan' : 'Simpan aturan' }}</Button>
                 </div>
