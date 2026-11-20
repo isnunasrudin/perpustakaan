@@ -9,11 +9,13 @@ use App\Models\Book;
 use App\Models\Category;
 use App\Models\Publisher;
 use App\Services\BookImportService;
+use App\Services\ImportTemplateService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class BookController extends Controller
 {
@@ -77,6 +79,13 @@ class BookController extends Controller
 
         return redirect()->route('books.show', $book)
             ->with('status', 'Buku "'.$book->title.'" berhasil ditambahkan. Silakan tambahkan eksemplar fisiknya.');
+    }
+
+    public function importTemplate(ImportTemplateService $templates): BinaryFileResponse
+    {
+        return response()
+            ->download($templates->book(), 'template-impor-buku.xlsx')
+            ->deleteFileAfterSend(true);
     }
 
     public function import(Request $request, BookImportService $import): RedirectResponse

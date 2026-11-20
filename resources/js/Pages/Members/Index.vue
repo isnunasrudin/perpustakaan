@@ -130,7 +130,8 @@ function destroy(member) {
                                    class="mt-1.5 block w-full cursor-pointer rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-600 file:mr-3 file:rounded-md file:border-0 file:bg-slate-100 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-slate-700 hover:file:bg-slate-200">
                             <p v-if="importForm.errors.file" class="mt-1 text-sm text-rose-600">{{ importForm.errors.file }}</p>
                         </div>
-                        <Button type="submit" variant="secondary" :disabled="importForm.processing">Impor</Button>
+                        <Button type="submit" :disabled="importForm.processing">Impor</Button>
+                        <Button :href="route('members.import.template')" variant="secondary">Unduh template</Button>
                     </form>
                 </div>
             </div>

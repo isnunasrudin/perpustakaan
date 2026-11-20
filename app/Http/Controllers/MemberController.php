@@ -7,6 +7,7 @@ use App\Models\ActivityLog;
 use App\Models\Classroom;
 use App\Models\Major;
 use App\Models\User;
+use App\Services\ImportTemplateService;
 use App\Services\SpreadsheetReader;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -15,6 +16,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class MemberController extends Controller
 {
@@ -147,6 +149,13 @@ class MemberController extends Controller
 
         return back()->with('status', 'Kata sandi "'.$member->name.'" direset menjadi: '.$password
             .' (wajib diganti saat login berikutnya).');
+    }
+
+    public function importTemplate(ImportTemplateService $templates): BinaryFileResponse
+    {
+        return response()
+            ->download($templates->member(), 'template-impor-anggota.xlsx')
+            ->deleteFileAfterSend(true);
     }
 
     public function import(Request $request, SpreadsheetReader $reader): RedirectResponse

@@ -500,6 +500,10 @@ class Tailwind yang di-copy antar halaman. Nama komponen harus sama dengan path 
   (membuat eksemplar otomatis dengan kode inventaris). Duplikat ISBN/judul+tahun dilewati.
 - **Anggota** (`POST /anggota/impor`): nama, username, NIS/NIP, role, kelas, jurusan, telepon, email.
 - Baris gagal dilaporkan lewat `import_errors` (maksimal 5 ditampilkan).
+- **Template siap pakai** (`/buku/impor/template`, `/anggota/impor/template`): file `.xlsx` dengan header
+  berwarna, komentar per kolom, dropdown validasi (kategori/GMD/ilustrasi/kelas/jurusan/role),
+  sheet **Referensi**, sheet **Petunjuk** + contoh baris, freeze pane, autofilter, dan format teks
+  untuk NIS/ISBN agar angka nol di depan tidak hilang.
 
 ### Impor data dari SLiMS 9 (dilakukan sebelum M6) — ✅ SELESAI
 - Command `php artisan sip:import-alumni` — merekonstruksi alumni yang sudah dihapus dari `member`
