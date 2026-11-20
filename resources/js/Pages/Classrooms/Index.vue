@@ -1,6 +1,6 @@
 <script setup>
 import { route } from 'ziggy-js';
-import { reactive } from 'vue';
+import { computed, reactive } from 'vue';
 import { router } from '@inertiajs/vue3';
 import Badge from '@/Components/ui/Badge.vue';
 import Button from '@/Components/ui/Button.vue';
@@ -9,7 +9,7 @@ import Empty from '@/Components/ui/Empty.vue';
 import Input from '@/Components/ui/Input.vue';
 import PageHeader from '@/Components/ui/PageHeader.vue';
 import Pagination from '@/Components/ui/Pagination.vue';
-import Select from '@/Components/ui/Select.vue';
+import SearchSelect from '@/Components/ui/SearchSelect.vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import { cleanParams } from '@/lib/url';
 
@@ -18,6 +18,8 @@ const props = defineProps({
     majors: { type: Array, default: () => [] },
     filters: { type: Object, default: () => ({}) },
 });
+
+const majorOptions = computed(() => props.majors.map((major) => ({ value: major.id, label: `${major.code} — ${major.name}` })));
 
 const filters = reactive({
     q: props.filters.q ?? '',
@@ -47,10 +49,8 @@ function destroy(classroom) {
             <template #actions>
                 <form class="flex flex-wrap items-center gap-2" @submit.prevent="applyFilter">
                     <Input v-model="filters.q" placeholder="Cari nama kelas…" aria-label="Cari kelas" class="w-40" />
-                    <Select v-model="filters.major_id" aria-label="Filter jurusan" class="w-40">
-                        <option value="">Semua jurusan</option>
-                        <option v-for="major in majors" :key="major.id" :value="major.id">{{ major.code }}</option>
-                    </Select>
+                    <SearchSelect v-model="filters.major_id" aria-label="Filter jurusan" :options="majorOptions"
+                                  placeholder="Semua jurusan" search-placeholder="Cari jurusan…" class="w-44" />
                     <Button type="submit" variant="secondary" size="sm">Terapkan</Button>
                 </form>
             </template>

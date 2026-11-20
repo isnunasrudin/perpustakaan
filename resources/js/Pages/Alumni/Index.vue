@@ -122,10 +122,9 @@ function transferClass() {
                     <SearchSelect v-model="bulkForm.class_id" label="Kelas" :error="bulkForm.errors.class_id" required
                                   :options="classOptions" placeholder="Pilih kelas…" search-placeholder="Cari kelas…" />
 
-                    <Select v-model="bulkForm.graduation_year" label="Tahun lulus"
-                            :error="bulkForm.errors.graduation_year">
-                        <option v-for="year in yearOptions" :key="year" :value="year">{{ year }}</option>
-                    </Select>
+                    <SearchSelect v-model="bulkForm.graduation_year" label="Tahun lulus"
+                                  :options="yearOptions" :error="bulkForm.errors.graduation_year"
+                                  search-placeholder="Cari tahun…" />
 
                     <Button type="submit" variant="primary" :disabled="bulkForm.processing">Pindahkan ke alumni</Button>
                     <p class="text-xs text-slate-500">

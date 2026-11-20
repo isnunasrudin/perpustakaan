@@ -15,6 +15,9 @@ const props = defineProps({
     searchPlaceholder: { type: String, default: 'Cari…' },
     id: { type: String, default: null },
     required: { type: Boolean, default: false },
+    creatable: { type: Boolean, default: false },
+    createLabel: { type: String, default: 'Gunakan' },
+    limit: { type: Number, default: 100 },
 });
 
 const fallbackId = useId();
@@ -30,9 +33,15 @@ const normalized = computed(() =>
     ),
 );
 
-const selectedLabel = computed(
-    () => normalized.value.find((option) => String(option.value) === String(model.value))?.label ?? '',
-);
+const selectedLabel = computed(() => {
+    const match = normalized.value.find((option) => String(option.value) === String(model.value));
+
+    if (match) {
+        return match.label;
+    }
+
+    return props.creatable && model.value ? String(model.value) : '';
+});
 
 const open = ref(false);
 const query = ref('');
@@ -52,6 +61,16 @@ const filtered = computed(() => {
 
 const displayValue = computed(() => (open.value ? query.value : selectedLabel.value));
 
+const visible = computed(() => filtered.value.slice(0, props.limit));
+
+const canCreate = computed(() => {
+    const term = query.value.trim();
+
+    return props.creatable
+        && term !== ''
+        && !normalized.value.some((option) => option.label.toLocaleLowerCase('id-ID') === term.toLocaleLowerCase('id-ID'));
+});
+
 function show() {
     if (open.value) {
         return;
@@ -59,7 +78,7 @@ function show() {
 
     open.value = true;
     query.value = '';
-    activeIndex.value = normalized.value.findIndex((option) => String(option.value) === String(model.value));
+    activeIndex.value = visible.value.findIndex((option) => String(option.value) === String(model.value));
 }
 
 function hide() {
@@ -74,6 +93,16 @@ function choose(option) {
     nextTick(() => input.value?.blur());
 }
 
+function chooseCustom() {
+    if (! canCreate.value) {
+        return;
+    }
+
+    model.value = query.value.trim();
+    hide();
+    nextTick(() => input.value?.blur());
+}
+
 function clear() {
     model.value = '';
     hide();
@@ -83,22 +112,25 @@ function clear() {
 function onInput(event) {
     query.value = event.target.value;
     open.value = true;
-    activeIndex.value = filtered.value.length > 0 ? 0 : -1;
+    activeIndex.value = visible.value.length > 0 ? 0 : -1;
 }
 
 function onKeydown(event) {
     if (event.key === 'ArrowDown') {
         event.preventDefault();
         show();
-        activeIndex.value = Math.min(activeIndex.value + 1, filtered.value.length - 1);
+        activeIndex.value = Math.min(activeIndex.value + 1, visible.value.length - 1);
     } else if (event.key === 'ArrowUp') {
         event.preventDefault();
         show();
         activeIndex.value = Math.max(activeIndex.value - 1, 0);
     } else if (event.key === 'Enter') {
-        if (open.value && filtered.value[activeIndex.value]) {
+        if (open.value && visible.value[activeIndex.value]) {
             event.preventDefault();
-            choose(filtered.value[activeIndex.value]);
+            choose(visible.value[activeIndex.value]);
+        } else if (open.value && canCreate.value) {
+            event.preventDefault();
+            chooseCustom();
         }
     } else if (event.key === 'Escape') {
         event.preventDefault();
@@ -164,7 +196,14 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onClickOutside
                     Tidak ada pilihan yang cocok.
                 </li>
 
-                <li v-for="(option, index) in filtered" :id="`${listId}-${index}`" :key="`${option.value}-${index}`"
+                <li v-if="canCreate" role="option" :aria-selected="false"
+                    class="flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-[13px] font-medium text-brand-800 transition hover:bg-brand-50"
+                    @pointerdown.prevent="chooseCustom">
+                    <span class="flex size-5 items-center justify-center rounded-full bg-brand-100 text-brand-700">+</span>
+                    {{ createLabel }} “{{ query.trim() }}”
+                </li>
+
+                <li v-for="(option, index) in visible" :id="`${listId}-${index}`" :key="`${option.value}-${index}`"
                     role="option" :aria-selected="String(option.value) === String(model)"
                     :class="[
                         'flex cursor-pointer items-center justify-between gap-2 rounded-lg px-3 py-2 text-[13px] transition',
@@ -175,6 +214,10 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onClickOutside
                     <Icon v-if="String(option.value) === String(model)" name="check" class="size-4 shrink-0 text-brand-600" />
                 </li>
             </ul>
+
+            <p v-if="filtered.length > visible.length" class="border-t border-slate-100 px-3 py-2 text-[11px] text-slate-500">
+                Menampilkan {{ visible.length }} dari {{ filtered.length }} — ketik untuk mempersempit.
+            </p>
         </div>
 
         <p v-if="hint" class="mt-1.5 text-xs leading-relaxed text-slate-500">{{ hint }}</p>

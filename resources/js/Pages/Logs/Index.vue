@@ -1,5 +1,5 @@
 <script setup>
-import { reactive } from 'vue';
+import { computed, reactive } from 'vue';
 import { router } from '@inertiajs/vue3';
 import Badge from '@/Components/ui/Badge.vue';
 import Button from '@/Components/ui/Button.vue';
@@ -8,7 +8,7 @@ import Empty from '@/Components/ui/Empty.vue';
 import Input from '@/Components/ui/Input.vue';
 import PageHeader from '@/Components/ui/PageHeader.vue';
 import Pagination from '@/Components/ui/Pagination.vue';
-import Select from '@/Components/ui/Select.vue';
+import SearchSelect from '@/Components/ui/SearchSelect.vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import { tanggalWaktu } from '@/lib/format';
 import { cleanParams } from '@/lib/url';
@@ -19,6 +19,8 @@ const props = defineProps({
     actions: { type: Array, default: () => [] },
     filters: { type: Object, default: () => ({}) },
 });
+
+const userOptions = computed(() => props.users.map((user) => ({ value: user.id, label: `${user.name} — ${user.username}` })));
 
 const filters = reactive({
     q: props.filters.q ?? '',
@@ -44,10 +46,8 @@ function apply() {
             <form class="grid items-end gap-3 md:grid-cols-3 lg:grid-cols-6" @submit.prevent="apply">
                 <Input v-model="filters.q" name="q" label="Cari deskripsi" placeholder="cth. anggota, buku…" class="lg:col-span-2" />
 
-                <Select v-model="filters.user_id" name="user_id" label="Pengguna">
-                    <option value="">Semua pengguna</option>
-                    <option v-for="user in users" :key="user.id" :value="user.id">{{ user.name }}</option>
-                </Select>
+                <SearchSelect v-model="filters.user_id" name="user_id" label="Pengguna" :options="userOptions"
+                              placeholder="Semua pengguna" search-placeholder="Cari pengguna…" />
 
                 <Select v-model="filters.action" name="action" label="Aksi">
                     <option value="">Semua aksi</option>

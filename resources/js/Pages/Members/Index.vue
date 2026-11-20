@@ -224,10 +224,9 @@ function destroy(member) {
                 <p class="mt-1 text-sm text-slate-600">{{ transferTarget.member.name }} · {{ transferTarget.member.nis_nip || transferTarget.member.username }}</p>
 
                 <form class="mt-4 space-y-4" @submit.prevent="submitTransfer">
-                    <Select v-model="transferForm.graduation_year" label="Tahun lulus"
-                            :error="transferForm.errors.graduation_year">
-                        <option v-for="year in yearOptions" :key="year" :value="year">{{ year }}</option>
-                    </Select>
+                    <SearchSelect v-model="transferForm.graduation_year" label="Tahun lulus"
+                                  :options="yearOptions" :error="transferForm.errors.graduation_year"
+                                  search-placeholder="Cari tahun…" />
 
                     <Textarea v-model="transferForm.notes" label="Catatan (opsional)"
                               :error="transferForm.errors.notes" rows="2" placeholder="cth. lulus 2026" />

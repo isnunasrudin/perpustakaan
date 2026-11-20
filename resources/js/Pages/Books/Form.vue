@@ -7,6 +7,7 @@ import Button from '@/Components/ui/Button.vue';
 import Card from '@/Components/ui/Card.vue';
 import Input from '@/Components/ui/Input.vue';
 import PageHeader from '@/Components/ui/PageHeader.vue';
+import SearchMultiSelect from '@/Components/ui/SearchMultiSelect.vue';
 import SearchSelect from '@/Components/ui/SearchSelect.vue';
 import Select from '@/Components/ui/Select.vue';
 import Textarea from '@/Components/ui/Textarea.vue';
@@ -135,36 +136,15 @@ function submit() {
                     <Input v-model="form.title" name="title" label="Judul" :error="form.errors.title" required maxlength="255" />
 
                     <div class="grid gap-4 sm:grid-cols-2">
-                        <div class="space-y-1.5">
-                            <label class="block text-sm font-medium text-slate-700">Pengarang</label>
-                            <div class="flex flex-wrap items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2 py-2 shadow-sm focus-within:border-brand-500 focus-within:ring-2 focus-within:ring-brand-500/30">
-                                <span v-for="(author, index) in form.authors" :key="author"
-                                      class="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-800 ring-1 ring-brand-200">
-                                    {{ author }}
-                                    <button type="button" class="text-brand-500 hover:text-brand-800"
-                                            :aria-label="`Hapus ${author}`" @click="removeAuthor(index)">&#10005;</button>
-                                </span>
-
-                                <input v-model="authorDraft" list="author-options" type="text"
-                                       placeholder="Ketik/pilih lalu Enter…"
-                                       class="min-w-40 flex-1 border-0 bg-transparent p-0 text-sm outline-none placeholder:text-slate-400"
-                                       @keydown.enter.prevent="addAuthor">
-
-                                <datalist id="author-options">
-                                    <option v-for="author in authorOptions" :key="author" :value="author"></option>
-                                </datalist>
-                            </div>
-                            <p class="text-xs text-slate-500">Bisa lebih dari satu pengarang — pilih dari daftar atau ketik nama baru lalu Enter.</p>
-                            <p v-if="form.errors.authors" class="text-sm text-rose-600">{{ form.errors.authors }}</p>
-                        </div>
-
-                        <div>
-                            <Input v-model="form.publisher" name="publisher" label="Penerbit" :error="form.errors.publisher"
-                                   maxlength="255" list="publisher-options" placeholder="Pilih atau ketik penerbit…" />
-                            <datalist id="publisher-options">
-                                <option v-for="publisher in publisherOptions" :key="publisher" :value="publisher"></option>
-                            </datalist>
-                        </div>
+                        <SearchMultiSelect v-model="form.authors" label="Pengarang" :options="authorOptions"
+                                           :error="form.errors.authors"
+                                           hint="Bisa lebih dari satu — pilih dari daftar atau ketik nama baru lalu Enter."
+                                           placeholder="Pilih atau ketik pengarang…"
+                                           search-placeholder="Cari atau ketik pengarang baru…" />
+                        <SearchSelect v-model="form.publisher" name="publisher" label="Penerbit"
+                                      :options="publisherOptions" :error="form.errors.publisher"
+                                      creatable create-label="Gunakan penerbit"
+                                      placeholder="Cari atau ketik penerbit…" search-placeholder="Cari penerbit…" />
                         <Input v-model="form.publish_place" name="publish_place" label="Tempat terbit"
                                :error="form.errors.publish_place" maxlength="100" placeholder="cth. Jakarta" />
                         <Input v-model="form.published_year" name="published_year" type="number" label="Tahun terbit" :error="form.errors.published_year"
@@ -216,10 +196,10 @@ function submit() {
                     </div>
 
                     <div class="grid gap-4 sm:grid-cols-2">
-                        <Select v-model="form.illustration" name="illustration" label="Ilustrasi" :error="form.errors.illustration">
-                            <option value="">Tanpa ilustrasi</option>
-                            <option v-for="item in illustrations" :key="item" :value="item">{{ item }}</option>
-                        </Select>
+                        <SearchSelect v-model="form.illustration" name="illustration" label="Ilustrasi"
+                                      :options="[{ value: '', label: 'Tanpa ilustrasi' }, ...illustrations.map((item) => ({ value: item, label: item }))]"
+                                      :error="form.errors.illustration" placeholder="Tanpa ilustrasi"
+                                      search-placeholder="Cari jenis ilustrasi…" />
                         <Input v-model="form.collation_note" name="collation_note" label="Catatan kolasi"
                                :error="form.errors.collation_note" maxlength="100" placeholder="cth. bibl., ind."
                                hint="Daftar pustaka, indeks, glosarium." />

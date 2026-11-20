@@ -3,7 +3,7 @@ import { computed, reactive } from 'vue';
 import { router, usePage } from '@inertiajs/vue3';
 import Button from '@/Components/ui/Button.vue';
 import Card from '@/Components/ui/Card.vue';
-import Select from '@/Components/ui/Select.vue';
+import SearchSelect from '@/Components/ui/SearchSelect.vue';
 import PageHeader from '@/Components/ui/PageHeader.vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import { cleanParams } from '@/lib/url';
@@ -15,6 +15,8 @@ const props = defineProps({
     truncated: { type: Boolean, default: false },
     limit: { type: Number, default: 240 },
 });
+
+const classOptions = computed(() => props.classrooms.map((classroom) => ({ value: classroom.id, label: classroom.name })));
 
 const page = usePage();
 const app = computed(() => page.props.app ?? {});
@@ -55,10 +57,8 @@ function print() {
                         <option value="guru">Guru / Karyawan</option>
                     </Select>
 
-                    <Select v-model="filters.class_id" name="class_id" label="Kelas">
-                        <option value="">Semua kelas</option>
-                        <option v-for="classroom in classrooms" :key="classroom.id" :value="classroom.id">{{ classroom.name }}</option>
-                    </Select>
+                    <SearchSelect v-model="filters.class_id" name="class_id" label="Kelas" :options="classOptions"
+                                  placeholder="Semua kelas" search-placeholder="Cari kelas…" />
 
                     <div><Button type="submit">Tampilkan</Button></div>
                 </form>

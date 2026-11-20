@@ -1,5 +1,5 @@
 <script setup>
-import { reactive } from 'vue';
+import { computed, reactive } from 'vue';
 import { Link, router } from '@inertiajs/vue3';
 import Badge from '@/Components/ui/Badge.vue';
 import Button from '@/Components/ui/Button.vue';
@@ -7,7 +7,7 @@ import Empty from '@/Components/ui/Empty.vue';
 import Icon from '@/Components/ui/Icon.vue';
 import Input from '@/Components/ui/Input.vue';
 import Pagination from '@/Components/ui/Pagination.vue';
-import Select from '@/Components/ui/Select.vue';
+import SearchSelect from '@/Components/ui/SearchSelect.vue';
 import PublicLayout from '@/Layouts/PublicLayout.vue';
 import { cleanParams } from '@/lib/url';
 
@@ -16,6 +16,8 @@ const props = defineProps({
     categories: { type: Array, default: () => [] },
     filters: { type: Object, default: () => ({}) },
 });
+
+const categoryOptions = computed(() => props.categories.map((category) => ({ value: category.id, label: `${category.code} — ${category.name}` })));
 
 const filters = reactive({
     q: props.filters.q ?? '',
@@ -42,12 +44,8 @@ function apply() {
         <form class="mb-6 grid gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-4" @submit.prevent="apply">
             <Input v-model="filters.q" name="q" label="Cari" placeholder="Judul, pengarang, ISBN…" class="sm:col-span-2" />
 
-            <Select v-model="filters.category_id" name="category_id" label="Kategori">
-                <option value="">Semua kategori</option>
-                <option v-for="category in categories" :key="category.id" :value="category.id">
-                    {{ category.code }} — {{ category.name }}
-                </option>
-            </Select>
+            <SearchSelect v-model="filters.category_id" name="category_id" label="Kategori" :options="categoryOptions"
+                          placeholder="Semua kategori" search-placeholder="Cari kategori…" />
 
             <div class="flex items-end gap-2">
                 <label class="flex flex-1 items-center gap-2 text-sm text-slate-600">
