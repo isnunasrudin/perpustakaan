@@ -20,7 +20,8 @@ class FineFactory extends Factory
     {
         return [
             'loan_id' => Loan::factory(),
-            'user_id' => User::factory(),
+            'borrower_type' => User::class,
+            'borrower_id' => User::factory(),
             'type' => FineType::Terlambat,
             'amount' => fake()->numberBetween(1, 12) * 500,
             'paid_amount' => 0,

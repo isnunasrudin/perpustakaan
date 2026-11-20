@@ -89,10 +89,10 @@ class FineCalculator
 
     private function ruleFor(Loan $loan): LoanRule
     {
-        $loan->loadMissing(['user', 'copy.book']);
+        $loan->loadMissing(['borrower', 'copy.book']);
 
         return LoanRule::for(
-            $loan->user?->role ?? Role::Siswa,
+            $loan->borrower?->role ?? Role::Siswa,
             $loan->copy?->book?->category_id,
         );
     }

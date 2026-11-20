@@ -11,9 +11,10 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
 
 #[Fillable([
-    'slims_loan_id', 'code', 'book_copy_id', 'user_id', 'borrowed_at', 'due_at', 'returned_at',
+    'slims_loan_id', 'code', 'book_copy_id', 'borrower_type', 'borrower_id', 'borrowed_at', 'due_at', 'returned_at',
     'extensions_count', 'status', 'borrowed_by', 'returned_to', 'notes',
 ])]
 class Loan extends Model
@@ -45,9 +46,9 @@ class Loan extends Model
         return $this->belongsTo(BookCopy::class, 'book_copy_id');
     }
 
-    public function user(): BelongsTo
+    public function borrower(): MorphTo
     {
-        return $this->belongsTo(User::class);
+        return $this->morphTo();
     }
 
     public function borrowedBy(): BelongsTo
@@ -90,7 +91,7 @@ class Loan extends Model
 
     public function isOverdue(): bool
     {
-        return $this->isActive() && $this->due_at->lt(now()->startOfDay());
+        return $this->isActive() && $this->due_at !== null && $this->due_at->lt(now()->startOfDay());
     }
 
     /**
@@ -98,6 +99,10 @@ class Loan extends Model
      */
     public function daysRemaining(): int
     {
+        if ($this->due_at === null) {
+            return 0;
+        }
+
         return (int) now()->startOfDay()->diffInDays($this->due_at->copy()->startOfDay(), false);
     }
 

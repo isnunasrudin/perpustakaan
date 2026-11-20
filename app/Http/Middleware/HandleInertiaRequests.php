@@ -74,6 +74,7 @@ class HandleInertiaRequests extends Middleware
             ['route' => 'majors.index', 'label' => 'Jurusan', 'icon' => 'building', 'roles' => $staff],
             ['route' => 'classrooms.index', 'label' => 'Kelas', 'icon' => 'grid', 'roles' => $staff],
             ['route' => 'members.index', 'label' => 'Anggota', 'icon' => 'users', 'roles' => $staff],
+            ['route' => 'alumni.index', 'label' => 'Alumni', 'icon' => 'users', 'roles' => $staff],
             ['route' => 'circulation.index', 'label' => 'Sirkulasi', 'icon' => 'swap', 'roles' => $staff],
             ['route' => 'loans.index', 'label' => 'Pinjaman', 'icon' => 'list', 'roles' => $staff],
             ['route' => 'fines.index', 'label' => 'Denda', 'icon' => 'cash', 'roles' => $staff],

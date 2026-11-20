@@ -43,8 +43,8 @@ function markLost() {
                     <dl class="grid gap-x-6 gap-y-4 text-sm sm:grid-cols-2">
                         <div>
                             <dt class="text-slate-500">Anggota</dt>
-                            <dd class="font-medium text-slate-900">{{ loan.user?.name }}</dd>
-                            <dd class="text-xs text-slate-500">{{ loan.user?.username }}<span v-if="loan.user?.classroom"> &middot; {{ loan.user.classroom.name }}</span></dd>
+                            <dd class="font-medium text-slate-900">{{ loan.borrower?.name }}</dd>
+                            <dd class="text-xs text-slate-500">{{ loan.borrower?.username }}<span v-if="loan.borrower?.classroom"> &middot; {{ loan.borrower.classroom.name }}</span></dd>
                         </div>
                         <div>
                             <dt class="text-slate-500">Eksemplar</dt>
@@ -116,7 +116,7 @@ function markLost() {
                             </li>
                         </ul>
                         <div class="border-t border-slate-200 px-5 py-3 text-right">
-                            <Button :href="route('fines.index', { q: loan.user?.username })" variant="secondary" size="sm">Kelola denda</Button>
+                            <Button :href="route('fines.index', { q: loan.borrower?.username })" variant="secondary" size="sm">Kelola denda</Button>
                         </div>
                     </template>
                 </Card>

@@ -35,7 +35,8 @@ class CirculationService
             $loan = Loan::query()->create([
                 'code' => $this->nextCode(),
                 'book_copy_id' => $locked->id,
-                'user_id' => $member->id,
+                'borrower_type' => $member::class,
+                'borrower_id' => $member->id,
                 'borrowed_at' => now(),
                 'due_at' => now()->addDays(max(1, $rule->loan_days)),
                 'status' => LoanStatus::Dipinjam,
@@ -45,7 +46,7 @@ class CirculationService
 
             $locked->update(['status' => CopyStatus::Dipinjam]);
 
-            return $loan->load(['copy.book', 'user']);
+            return $loan->load(['copy.book', 'borrower']);
         });
     }
 
@@ -63,7 +64,7 @@ class CirculationService
     ): array {
         return DB::transaction(function () use ($loan, $officer, $payFine, $waiveReason, $notes): array {
             /** @var Loan $locked */
-            $locked = Loan::query()->with(['copy.book.category', 'user'])->lockForUpdate()->findOrFail($loan->getKey());
+            $locked = Loan::query()->with(['copy.book.category', 'borrower'])->lockForUpdate()->findOrFail($loan->getKey());
 
             if (! $locked->isActive()) {
                 throw new CirculationException('Pinjaman '.$locked->code.' sudah tidak aktif (status: '.$locked->status->label().').');
@@ -88,7 +89,8 @@ class CirculationService
             if ($amount > 0) {
                 $fine = Fine::query()->create([
                     'loan_id' => $locked->id,
-                    'user_id' => $locked->user_id,
+                    'borrower_type' => $locked->borrower_type,
+                    'borrower_id' => $locked->borrower_id,
                     'type' => FineType::Terlambat,
                     'amount' => $amount,
                     'paid_amount' => 0,
@@ -114,7 +116,7 @@ class CirculationService
     {
         return DB::transaction(function () use ($loan, $officer): Loan {
             /** @var Loan $locked */
-            $locked = Loan::query()->with(['copy.book.category', 'user'])->lockForUpdate()->findOrFail($loan->getKey());
+            $locked = Loan::query()->with(['copy.book.category', 'borrower'])->lockForUpdate()->findOrFail($loan->getKey());
 
             if (! $locked->isActive()) {
                 throw new CirculationException('Pinjaman '.$locked->code.' sudah tidak aktif sehingga tidak dapat diperpanjang.');
@@ -124,7 +126,7 @@ class CirculationService
                 throw new CirculationException('Pinjaman '.$locked->code.' sudah melewati jatuh tempo. Selesaikan pengembalian (dan denda) terlebih dahulu.');
             }
 
-            $rule = LoanRule::for($locked->user->role, $locked->copy->book?->category_id);
+            $rule = LoanRule::for($locked->borrower?->role, $locked->copy->book?->category_id);
 
             $max = max(0, $rule->max_extensions);
 
@@ -162,7 +164,7 @@ class CirculationService
     {
         return DB::transaction(function () use ($loan, $officer, $notes): array {
             /** @var Loan $locked */
-            $locked = Loan::query()->with(['copy.book.category', 'user'])->lockForUpdate()->findOrFail($loan->getKey());
+            $locked = Loan::query()->with(['copy.book.category', 'borrower'])->lockForUpdate()->findOrFail($loan->getKey());
 
             if (! $locked->isActive()) {
                 throw new CirculationException('Pinjaman '.$locked->code.' sudah tidak aktif.');
@@ -184,7 +186,8 @@ class CirculationService
 
             $fine = Fine::query()->create([
                 'loan_id' => $locked->id,
-                'user_id' => $locked->user_id,
+                'borrower_type' => $locked->borrower_type,
+                'borrower_id' => $locked->borrower_id,
                 'type' => FineType::Hilang,
                 'amount' => (int) ($locked->copy->price ?? 0),
                 'paid_amount' => 0,

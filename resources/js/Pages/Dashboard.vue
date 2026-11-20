@@ -55,7 +55,7 @@ const badges = {
 
                 <ul class="mt-3 space-y-1 text-sm text-rose-900">
                     <li v-for="loan in overdueLoans" :key="loan.id" class="truncate">
-                        {{ loan.user?.name }} — {{ loan.copy?.book?.title }}
+                        {{ loan.borrower?.name }} — {{ loan.copy?.book?.title }}
                         <span class="font-mono text-xs text-rose-700">({{ loan.copy?.inventory_code }})</span>
                     </li>
                 </ul>

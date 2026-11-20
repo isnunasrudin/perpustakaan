@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\ActivityLogController;
+use App\Http\Controllers\AlumniController;
 use App\Http\Controllers\BookController;
 use App\Http\Controllers\BookCopyController;
 use App\Http\Controllers\BookLabelController;
@@ -81,6 +82,11 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
         Route::post('anggota/impor', [MemberController::class, 'import'])->name('members.import');
         Route::patch('anggota/{member}/aktif', [MemberController::class, 'toggleActive'])->name('members.toggle-active');
         Route::post('anggota/{member}/reset-sandi', [MemberController::class, 'resetPassword'])->name('members.reset-password');
+        Route::post('anggota/{member}/alumni', [AlumniController::class, 'transfer'])->name('alumni.transfer');
+
+        Route::get('alumni', [AlumniController::class, 'index'])->name('alumni.index');
+        Route::post('alumni/transfer-kelas', [AlumniController::class, 'bulk'])->name('alumni.bulk');
+        Route::get('alumni/{alumnus}', [AlumniController::class, 'show'])->name('alumni.show');
 
         Route::get('sirkulasi', [CirculationController::class, 'index'])->name('circulation.index');
         Route::get('sirkulasi/cari', [CirculationController::class, 'lookup'])->name('circulation.lookup');

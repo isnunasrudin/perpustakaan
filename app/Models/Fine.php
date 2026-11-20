@@ -9,9 +9,10 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
 
 #[Fillable([
-    'loan_id', 'user_id', 'type', 'amount', 'paid_amount',
+    'loan_id', 'borrower_type', 'borrower_id', 'type', 'amount', 'paid_amount',
     'paid_at', 'waived_reason', 'processed_by',
 ])]
 class Fine extends Model
@@ -42,9 +43,9 @@ class Fine extends Model
         return $this->belongsTo(Loan::class);
     }
 
-    public function user(): BelongsTo
+    public function borrower(): MorphTo
     {
-        return $this->belongsTo(User::class);
+        return $this->morphTo();
     }
 
     public function processedBy(): BelongsTo

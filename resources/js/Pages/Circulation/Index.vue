@@ -480,7 +480,7 @@ function markLost() {
                                 <p class="font-medium text-slate-800">Sedang dipinjam</p>
                                 <p class="mt-1 text-slate-600">
                                     {{ view.activeLoan.user?.name }}
-                                    <span v-if="view.activeLoan.user?.classroom"> &middot; {{ view.activeLoan.user.classroom.name }}</span>
+                                    <span v-if="view.activeLoan.borrower?.classroom"> &middot; {{ view.activeLoan.user.classroom.name }}</span>
                                     &middot; dipinjam {{ tanggal(view.activeLoan.borrowed_at, 'short') }}
                                 </p>
                                 <p class="mt-1 text-slate-600">

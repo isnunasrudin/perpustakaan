@@ -76,7 +76,7 @@ class ReportService
     private function circulationReport(CarbonInterface $from, CarbonInterface $to, ?int $perPage): array
     {
         $query = Loan::query()
-            ->with(['user:id,name,username,nis_nip', 'copy:id,inventory_code,book_id', 'copy.book:id,title'])
+            ->with(['borrower', 'copy:id,inventory_code,book_id', 'copy.book:id,title'])
             ->whereBetween('borrowed_at', [$from->copy()->startOfDay(), $to->copy()->endOfDay()])
             ->orderBy('borrowed_at');
 
@@ -85,8 +85,8 @@ class ReportService
         $rows = $this->rows($query, $perPage, fn (Loan $loan): array => [
             'code' => $loan->code,
             'borrowed_at' => formatTanggal($loan->borrowed_at, 'short'),
-            'member' => $loan->user?->name ?? '—',
-            'nis_nip' => $loan->user?->nis_nip ?: ($loan->user?->username ?? '—'),
+            'member' => $loan->borrower?->name ?? '—',
+            'nis_nip' => $loan->borrower?->nis_nip ?: ($loan->borrower?->username ?? '—'),
             'title' => $loan->copy?->book?->title ?? '—',
             'inventory_code' => $loan->copy?->inventory_code ?? '—',
             'due_at' => formatTanggal($loan->due_at, 'short'),
@@ -123,7 +123,7 @@ class ReportService
     private function lateReport(CarbonInterface $from, CarbonInterface $to, ?int $perPage): array
     {
         $query = Loan::query()
-            ->with(['user:id,name,username,nis_nip,class_id', 'user.classroom:id,name', 'copy:id,inventory_code,book_id', 'copy.book:id,title'])
+            ->with(['borrower', 'borrower.classroom', 'copy:id,inventory_code,book_id', 'copy.book:id,title'])
             ->where('borrowed_at', '<=', $to->copy()->endOfDay())
             ->where('due_at', '<', $to->copy()->endOfDay())
             ->where(function (Builder $query) use ($to): void {
@@ -141,8 +141,8 @@ class ReportService
 
             return [
                 'code' => $loan->code,
-                'member' => $loan->user?->name ?? '—',
-                'classroom' => $loan->user?->classroom?->name ?? '—',
+                'member' => $loan->borrower?->name ?? '—',
+                'classroom' => $loan->borrower?->classroom?->name ?? ($loan->borrower?->classroom_name ?? '—'),
                 'title' => $loan->copy?->book?->title ?? '—',
                 'due_at' => formatTanggal($loan->due_at, 'short'),
                 'returned_at' => $loan->returned_at ? formatTanggal($loan->returned_at, 'short') : 'Belum kembali',
@@ -275,7 +275,7 @@ class ReportService
     private function finesReport(CarbonInterface $from, CarbonInterface $to, ?int $perPage): array
     {
         $query = Fine::query()
-            ->with(['user:id,name,username,nis_nip', 'loan:id,code'])
+            ->with(['borrower', 'loan:id,code'])
             ->whereBetween('created_at', [$from->copy()->startOfDay(), $to->copy()->endOfDay()])
             ->orderBy('created_at');
 
@@ -283,7 +283,7 @@ class ReportService
 
         $rows = $this->rows($query, $perPage, fn (Fine $fine): array => [
             'created_at' => formatTanggal($fine->created_at, 'short'),
-            'member' => $fine->user?->name ?? '—',
+            'member' => $fine->borrower?->name ?? '—',
             'loan' => $fine->loan?->code ?? '—',
             'type' => $fine->type->label(),
             'amount' => formatRupiah($fine->amount),

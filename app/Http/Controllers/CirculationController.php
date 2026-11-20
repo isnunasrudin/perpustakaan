@@ -152,7 +152,7 @@ class CirculationController extends Controller
             return back()->withErrors(['circulation' => $exception->getMessage()]);
         }
 
-        return redirect(route('circulation.member', ['member' => $updated->user->username]))
+        return redirect(route('circulation.member', ['member' => $updated->borrower->username]))
             ->with('status', 'Perpanjangan '.$updated->code.' berhasil. Jatuh tempo baru '.formatTanggal($updated->due_at).'.');
     }
 
@@ -232,7 +232,7 @@ class CirculationController extends Controller
 
             $activeLoan = $copy->loans()
                 ->active()
-                ->with(['user.classroom', 'borrowedBy'])
+                ->with(['borrower.classroom', 'borrowedBy'])
                 ->first();
 
             if ($activeLoan) {

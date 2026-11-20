@@ -47,7 +47,7 @@ class DashboardController extends Controller
 
         $overdueLoans = Loan::query()
             ->overdue()
-            ->with(['user:id,name', 'copy:id,inventory_code', 'copy.book:id,title'])
+            ->with(['borrower', 'copy:id,inventory_code', 'copy.book:id,title'])
             ->orderBy('due_at')
             ->limit(5)
             ->get();

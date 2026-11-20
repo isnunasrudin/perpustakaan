@@ -18,7 +18,7 @@ class LoanController extends Controller
         $status = (string) $request->query('status', 'aktif');
 
         $loans = Loan::query()
-            ->with(['user', 'copy.book'])
+            ->with(['borrower', 'copy.book'])
             ->when($status === 'aktif', fn ($query) => $query->active())
             ->when($status === 'terlambat', fn ($query) => $query->overdue())
             ->when($status === 'dikembalikan', fn ($query) => $query->where('status', 'dikembalikan'))
@@ -26,7 +26,7 @@ class LoanController extends Controller
             ->when($search !== '', function ($query) use ($search): void {
                 $query->where(function ($query) use ($search): void {
                     $query->where('code', 'like', "%{$search}%")
-                        ->orWhereHas('user', function ($query) use ($search): void {
+                        ->orWhereHas('borrower', function ($query) use ($search): void {
                             $query->where('name', 'like', "%{$search}%")
                                 ->orWhere('username', 'like', "%{$search}%")
                                 ->orWhere('nis_nip', 'like', "%{$search}%");
@@ -56,8 +56,8 @@ class LoanController extends Controller
     public function show(Loan $loan): Response
     {
         $loan->load([
-            'user.classroom',
-            'user.major',
+            'borrower.classroom',
+            'borrower.major',
             'copy.book.category',
             'borrowedBy',
             'returnedTo',

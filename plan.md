@@ -111,6 +111,12 @@ master data penting memakai `SoftDeletes`, uang bertipe `unsignedInteger` (rupia
   `major_id` (nullable, untuk guru), `phone`, `photo_path`, `can_borrow` (bool), `is_active`,
   `last_login_at`.
   Login memakai `username` (NIS/NIP lebih mudah diingat siswa daripada email).
+- **`alumni`** — arsip identitas anggota yang sudah lulus/berhenti: `slims_member_id`, `name`,
+  `username`, `nis_nip`, `class_id`, `major_id`, `classroom_name` (untuk data lama), `graduation_year`,
+  `transferred_at`, `notes`. Pinjaman & denda memakai relasi **polimorfik `borrower`**
+  (`User` atau `Alumnus`), sehingga saat anggota dipindahkan ke alumni: identitas disalin,
+  seluruh riwayat dialihkan, lalu baris user **dihapus permanen** tanpa kehilangan riwayat.
+  Transfer tersedia per anggota dan per kelas (massal). Alumni tidak bisa login/meminjam.
   **Tidak ada registrasi publik.** Password awal = tanggal lahir / NIS, wajib ganti saat login pertama
   (`must_change_password`).
 
@@ -141,14 +147,15 @@ master data penting memakai `SoftDeletes`, uang bertipe `unsignedInteger` (rupia
   **Satu baris = satu buku fisik.** Ini kunci akurasi inventaris.
 
 ### 4.4 Sirkulasi
-- **`loans`** — `code` (no. transaksi, mis. `PJM-20250101-0001`), `book_copy_id`, `user_id`,
+- **`loans`** — `code` (no. transaksi, mis. `PJM-20250101-0001`), `book_copy_id`,
+  `borrower_type`/`borrower_id` (polimorfik: `User` atau `Alumnus`),
   `borrowed_at`, `due_at`, `returned_at` (nullable), `extensions_count`,
   `status` (`dipinjam|dikembalikan|hilang`), `borrowed_by` (petugas), `returned_to` (petugas), `notes`.
   Status `terlambat` **tidak disimpan** — dihitung dari `due_at < now()` (accessor + query scope)
   agar tidak perlu cron untuk mengubah status.
 - **`loan_extensions`** — `loan_id`, `previous_due_at`, `new_due_at`, `approved_by`, `created_at`
   (jejak audit perpanjangan).
-- **`fines`** — `loan_id`, `user_id`, `type` (`terlambat|rusak|hilang`), `amount`, `paid_amount`
+- **`fines`** — `loan_id`, `borrower_type`/`borrower_id`, `type` (`terlambat|rusak|hilang`), `amount`, `paid_amount`
   (default 0, mendukung bayar sebagian), `paid_at`, `waived_reason`, `processed_by`.
 
 ### 4.5 Pendukung
@@ -487,6 +494,10 @@ class Tailwind yang di-copy antar halaman. Nama komponen harus sama dengan path 
   (20 tabel termasuk `loan_rules`), lalu di-restore ke DB baru → 20 tabel, 2 aturan, user `admin` utuh.
 
 ### Impor data dari SLiMS 9 (dilakukan sebelum M6) — ✅ SELESAI
+- Command `php artisan sip:import-alumni` — merekonstruksi alumni yang sudah dihapus dari `member`
+  SLiMS: nama & ID diambil dari `system_log` (`DELETE member data (Nama) with ID (…)`), kelas dari
+  `loan_history`, riwayat pinjaman dari `loan` yang eksemplarnya masih ada
+  (`--with-loans`, idempotent lewat `slims_loan_id`). Hasil: 7.983 alumni, 289.162 riwayat pinjaman.
 - Command `php artisan sip:import-slims` (koneksi `slims` via `SLIMS_DB_*`, idempotent lewat kolom
   `slims_biblio_id` / `slims_item_id` / `slims_member_id` / `slims_loan_id`, mendukung `--dry-run`,
   `--only=`, `--loans=active|history|all`, `--limit=`, `--fast-hash`)
@@ -529,7 +540,7 @@ class Tailwind yang di-copy antar halaman. Nama komponen harus sama dengan path 
 ## 9. Kebutuhan Non-Fungsional
 
 - **Performa:** semua daftar memakai pagination server-side; index pada `inventory_code`, `username`,
-  `nis_nip`, `loans(status, due_at)`, `loans(user_id, returned_at)`, `book_copies(book_id, status)`.
+  `nis_nip`, `loans(status, due_at)`, `loans(borrower_type, borrower_id)`, `book_copies(book_id, status)`.
   Target: daftar 20 baris < 300 ms pada 1.500 anggota / 5.000 eksemplar.
 - **Keamanan:** CSRF (default), password bcrypt, rate limit login (5/menit), middleware role di semua
   rute staf, Policy pada setiap aksi mutasi, validasi upload (mime + ukuran), tidak ada registrasi publik,

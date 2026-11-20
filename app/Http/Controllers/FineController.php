@@ -27,13 +27,13 @@ class FineController extends Controller
         $type = (string) $request->query('type', '');
 
         $fines = Fine::query()
-            ->with(['user', 'loan.copy.book', 'processedBy'])
+            ->with(['borrower', 'loan.copy.book', 'processedBy'])
             ->when($status === 'belum', fn ($query) => $query->unpaid())
             ->when($status === 'lunas', fn ($query) => $query->whereColumn('paid_amount', '>=', 'amount'))
             ->when($type !== '', fn ($query) => $query->where('type', $type))
             ->when($search !== '', function ($query) use ($search): void {
                 $query->where(function ($query) use ($search): void {
-                    $query->whereHas('user', function ($query) use ($search): void {
+                    $query->whereHas('borrower', function ($query) use ($search): void {
                         $query->where('name', 'like', "%{$search}%")
                             ->orWhere('username', 'like', "%{$search}%")
                             ->orWhere('nis_nip', 'like', "%{$search}%");
@@ -56,7 +56,7 @@ class FineController extends Controller
         // Denda berjalan: pinjaman aktif yang sudah lewat jatuh tempo (belum dicatat sebagai denda).
         $accruing = Loan::query()
             ->overdue()
-            ->with(['user:id,name,username', 'copy:id,inventory_code,book_id,price', 'copy.book:id,title'])
+            ->with(['borrower', 'copy:id,inventory_code,book_id,price', 'copy.book:id,title'])
             ->orderBy('due_at')
             ->paginate(15, ['*'], 'accruing_page')
             ->withQueryString()
@@ -66,8 +66,8 @@ class FineController extends Controller
                 return [
                     'id' => $loan->id,
                     'code' => $loan->code,
-                    'member' => $loan->user?->name,
-                    'username' => $loan->user?->username,
+                    'member' => $loan->borrower?->name,
+                    'username' => $loan->borrower?->username,
                     'title' => $loan->copy?->book?->title,
                     'inventory_code' => $loan->copy?->inventory_code,
                     'due_at' => $loan->due_at?->toIso8601String(),
@@ -80,15 +80,15 @@ class FineController extends Controller
         $accruingSummary = Cache::remember('fines.accruing.summary', now()->addMinute(), function (): array {
             $loans = Loan::query()
                 ->overdue()
-                ->with(['user:id,role', 'copy:id,price', 'copy.book:id,category_id'])
-                ->get(['id', 'user_id', 'book_copy_id', 'due_at']);
+                ->with(['borrower', 'copy:id,price', 'copy.book:id,category_id'])
+                ->get(['id', 'borrower_type', 'borrower_id', 'book_copy_id', 'due_at']);
 
             $total = 0;
             $members = [];
 
             foreach ($loans as $loan) {
                 $total += $this->calculator->summary($loan)['amount'];
-                $members[$loan->user_id] = true;
+                $members[$loan->borrower_type.'#'.$loan->borrower_id] = true;
             }
 
             return ['count' => $loans->count(), 'total' => $total, 'members' => count($members)];
@@ -128,7 +128,7 @@ class FineController extends Controller
             'processed_by' => $request->user()->id,
         ])->save();
 
-        return back()->with('status', 'Pembayaran '.formatRupiah($amount).' dicatat untuk '.$fine->user->name.'.'
+        return back()->with('status', 'Pembayaran '.formatRupiah($amount).' dicatat untuk '.$fine->borrower?->name.'.'
             .($fine->isPaid() ? ' Denda lunas.' : ' Sisa '.formatRupiah($fine->outstanding()).'.'));
     }
 
@@ -147,6 +147,6 @@ class FineController extends Controller
 
         $this->circulation->waiveFine($fine, $data['waived_reason'], $request->user());
 
-        return back()->with('status', 'Denda '.formatRupiah($fine->amount).' atas nama '.$fine->user->name.' dibebaskan.');
+        return back()->with('status', 'Denda '.formatRupiah($fine->amount).' atas nama '.$fine->borrower?->name.' dibebaskan.');
     }
 }

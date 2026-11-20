@@ -24,7 +24,8 @@ class LoanFactory extends Factory
         return [
             'code' => 'PJM-'.fake()->unique()->numerify('########-####'),
             'book_copy_id' => BookCopy::factory(),
-            'user_id' => User::factory(),
+            'borrower_type' => User::class,
+            'borrower_id' => User::factory(),
             'borrowed_at' => $borrowedAt,
             'due_at' => $borrowedAt->copy()->addDays(7),
             'extensions_count' => 0,

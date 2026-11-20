@@ -95,8 +95,8 @@ function applyFilter() {
                                 <p class="font-mono text-xs text-slate-500">{{ loan.copy?.inventory_code }}</p>
                             </td>
                             <td class="px-5 py-3">
-                                <p class="text-slate-800">{{ loan.user?.name }}</p>
-                                <p class="text-xs text-slate-500">{{ loan.user?.nis_nip || loan.user?.username }}</p>
+                                <p class="text-slate-800">{{ loan.borrower?.name }}</p>
+                                <p class="text-xs text-slate-500">{{ loan.borrower?.nis_nip || loan.borrower?.username }}</p>
                             </td>
                             <td class="px-5 py-3 text-slate-600">{{ tanggal(loan.borrowed_at, 'short') }}</td>
                             <td class="px-5 py-3 text-slate-600">{{ tanggal(loan.due_at, 'short') }}</td>

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Exceptions\CirculationException;
 use App\Models\Loan;
+use App\Models\User;
 use App\Services\CirculationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -69,7 +70,7 @@ class MyLoanController extends Controller
      */
     public function extend(Request $request, Loan $loan): RedirectResponse
     {
-        abort_unless($loan->user_id === $request->user()->id, 403);
+        abort_unless($loan->borrower_type === User::class && $loan->borrower_id === $request->user()->id, 403);
 
         try {
             $updated = $this->circulation->extend($loan, $request->user());

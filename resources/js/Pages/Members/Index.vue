@@ -60,6 +60,14 @@ function toggleActive(member) {
     router.patch(route('members.toggle-active', member.id), {}, { preserveScroll: true });
 }
 
+function transferToAlumni(member) {
+    const year = new Date().getFullYear();
+
+    if (confirm(`Pindahkan ${member.name} ke alumni? Akun login dihapus, tetapi riwayat pinjaman tetap tersimpan.`)) {
+        router.post(route('alumni.transfer', member.id), { graduation_year: year }, { preserveScroll: true });
+    }
+}
+
 function destroy(member) {
     if (confirm(`Hapus anggota ${member.name}?`)) {
         router.delete(route('members.destroy', member.id), { preserveScroll: true });
@@ -166,6 +174,10 @@ function destroy(member) {
 
                                             <button type="button" class="block w-full px-4 py-2 text-left text-sm text-slate-700 hover:bg-slate-50"
                                                     @click="resetPassword(member)">Reset sandi</button>
+
+                                            <button v-if="member.role === 'siswa'" type="button"
+                                                    class="block w-full px-4 py-2 text-left text-sm text-slate-700 hover:bg-slate-50"
+                                                    @click="transferToAlumni(member)">Jadikan alumni</button>
 
                                             <button type="button" class="block w-full px-4 py-2 text-left text-sm text-slate-700 hover:bg-slate-50"
                                                     @click="toggleActive(member)">
