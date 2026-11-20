@@ -12,6 +12,7 @@ import Input from '@/Components/ui/Input.vue';
 import PageHeader from '@/Components/ui/PageHeader.vue';
 import Pagination from '@/Components/ui/Pagination.vue';
 import Select from '@/Components/ui/Select.vue';
+import Textarea from '@/Components/ui/Textarea.vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import { cleanParams } from '@/lib/url';
 
@@ -29,6 +30,29 @@ const filters = reactive({
 });
 
 const importForm = useForm({ file: null });
+
+const currentYear = new Date().getFullYear();
+const yearOptions = Array.from({ length: 26 }, (_, index) => currentYear + 1 - index);
+const transferTarget = reactive({ member: null });
+const transferForm = useForm({ graduation_year: currentYear, notes: '' });
+
+function openTransfer(member) {
+    transferTarget.member = member;
+    transferForm.graduation_year = currentYear;
+    transferForm.notes = '';
+    transferForm.clearErrors();
+}
+
+function closeTransfer() {
+    transferTarget.member = null;
+}
+
+function submitTransfer() {
+    transferForm.post(route('alumni.transfer', transferTarget.member.id), {
+        preserveScroll: true,
+        onSuccess: () => closeTransfer(),
+    });
+}
 const importOpen = reactive({ open: false });
 
 const roleBadges = {
@@ -58,14 +82,6 @@ function resetPassword(member) {
 
 function toggleActive(member) {
     router.patch(route('members.toggle-active', member.id), {}, { preserveScroll: true });
-}
-
-function transferToAlumni(member) {
-    const year = new Date().getFullYear();
-
-    if (confirm(`Pindahkan ${member.name} ke alumni? Akun login dihapus, tetapi riwayat pinjaman tetap tersimpan.`)) {
-        router.post(route('alumni.transfer', member.id), { graduation_year: year }, { preserveScroll: true });
-    }
 }
 
 function destroy(member) {
@@ -177,7 +193,7 @@ function destroy(member) {
 
                                             <button v-if="member.role === 'siswa'" type="button"
                                                     class="block w-full px-4 py-2 text-left text-sm text-slate-700 hover:bg-slate-50"
-                                                    @click="transferToAlumni(member)">Jadikan alumni</button>
+                                                    @click="openTransfer(member)">Jadikan alumni</button>
 
                                             <button type="button" class="block w-full px-4 py-2 text-left text-sm text-slate-700 hover:bg-slate-50"
                                                     @click="toggleActive(member)">
@@ -198,6 +214,36 @@ function destroy(member) {
                     <Pagination :links="members.links" />
                 </div>
             </Card>
+        </div>
+
+        <div v-if="transferTarget.member" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+             role="dialog" aria-modal="true" aria-labelledby="transfer-title">
+            <div class="w-full max-w-md rounded-xl bg-white p-5 shadow-xl">
+                <h2 id="transfer-title" class="text-lg font-semibold text-slate-800">Jadikan alumni</h2>
+                <p class="mt-1 text-sm text-slate-600">{{ transferTarget.member.name }} · {{ transferTarget.member.nis_nip || transferTarget.member.username }}</p>
+
+                <form class="mt-4 space-y-4" @submit.prevent="submitTransfer">
+                    <Select v-model="transferForm.graduation_year" label="Tahun lulus"
+                            :error="transferForm.errors.graduation_year">
+                        <option v-for="year in yearOptions" :key="year" :value="year">{{ year }}</option>
+                    </Select>
+
+                    <Textarea v-model="transferForm.notes" label="Catatan (opsional)"
+                              :error="transferForm.errors.notes" rows="2" placeholder="cth. lulus 2026" />
+
+                    <p v-if="transferForm.errors.member" class="text-sm text-rose-600">{{ transferForm.errors.member }}</p>
+
+                    <p class="text-xs text-slate-500">
+                        Akun login dihapus permanen. Seluruh riwayat pinjaman dan denda tetap tersimpan
+                        dan dapat dibuka di halaman alumni.
+                    </p>
+
+                    <div class="flex justify-end gap-2">
+                        <Button type="button" variant="secondary" @click="closeTransfer">Batal</Button>
+                        <Button type="submit" :disabled="transferForm.processing">Pindahkan</Button>
+                    </div>
+                </form>
+            </div>
         </div>
     </AppLayout>
 </template>

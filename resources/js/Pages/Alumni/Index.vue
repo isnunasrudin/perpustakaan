@@ -27,9 +27,12 @@ const filters = reactive({
     year: props.filters.year ?? '',
 });
 
+const currentYear = new Date().getFullYear();
+const yearOptions = Array.from({ length: 30 }, (_, index) => currentYear + 1 - index);
+
 const bulkForm = useForm({
     class_id: '',
-    graduation_year: new Date().getFullYear(),
+    graduation_year: currentYear,
 });
 
 function applyFilter() {
@@ -120,8 +123,10 @@ function transferClass() {
                         <option v-for="classroom in classrooms" :key="classroom.id" :value="classroom.id">{{ classroom.name }}</option>
                     </Select>
 
-                    <Input v-model="bulkForm.graduation_year" type="number" label="Tahun lulus"
-                           :error="bulkForm.errors.graduation_year" min="1990" max="2100" />
+                    <Select v-model="bulkForm.graduation_year" label="Tahun lulus"
+                            :error="bulkForm.errors.graduation_year">
+                        <option v-for="year in yearOptions" :key="year" :value="year">{{ year }}</option>
+                    </Select>
 
                     <Button type="submit" variant="primary" :disabled="bulkForm.processing">Pindahkan ke alumni</Button>
                     <p class="text-xs text-slate-500">
