@@ -42,16 +42,21 @@ class CatalogController extends Controller
 
     public function show(Book $book): Response
     {
-        $book->load([
-            'category',
-            'copies' => fn ($query) => $query->orderBy('inventory_code'),
-        ]);
+        $book->load('category');
 
         $book->loadCount([
             'copies',
             'copies as available_copies_count' => fn ($query) => $query->where('status', CopyStatus::Tersedia->value),
         ]);
 
-        return Inertia::render('Catalog/Show', ['book' => $book]);
+        $copies = $book->copies()
+            ->orderBy('inventory_code')
+            ->paginate(30, ['*'], 'copies_page')
+            ->withQueryString();
+
+        return Inertia::render('Catalog/Show', [
+            'book' => $book,
+            'copies' => $copies,
+        ]);
     }
 }

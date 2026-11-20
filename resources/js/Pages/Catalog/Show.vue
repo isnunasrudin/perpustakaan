@@ -3,11 +3,14 @@ import { Link } from '@inertiajs/vue3';
 import Badge from '@/Components/ui/Badge.vue';
 import Button from '@/Components/ui/Button.vue';
 import Card from '@/Components/ui/Card.vue';
+import Empty from '@/Components/ui/Empty.vue';
 import Icon from '@/Components/ui/Icon.vue';
+import Pagination from '@/Components/ui/Pagination.vue';
 import PublicLayout from '@/Layouts/PublicLayout.vue';
 
 defineProps({
     book: { type: Object, required: true },
+    copies: { type: Object, default: () => ({ data: [], links: [], total: 0 }) },
 });
 </script>
 
@@ -61,8 +64,8 @@ defineProps({
             </Card>
 
             <Card title="Status eksemplar" :padded="false">
-                <ul class="divide-y divide-slate-100">
-                    <li v-for="copy in book.copies" :key="copy.id" class="flex items-center justify-between gap-3 px-5 py-2.5">
+                <ul v-if="copies.data.length" class="divide-y divide-slate-100">
+                    <li v-for="copy in copies.data" :key="copy.id" class="flex items-center justify-between gap-3 px-5 py-2.5">
                         <span class="min-w-0">
                             <span class="block truncate font-mono text-xs font-semibold text-slate-700">{{ copy.inventory_code }}</span>
                             <span class="block truncate text-xs text-slate-500">{{ copy.shelf_location || 'Tanpa lokasi rak' }}</span>
@@ -70,6 +73,15 @@ defineProps({
                         <Badge :variant="copy.status_variant">{{ copy.status_label }}</Badge>
                     </li>
                 </ul>
+
+                <Empty v-else title="Belum ada eksemplar" description="Judul ini belum memiliki eksemplar fisik." />
+
+                <div v-if="copies.data.length" class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-5 py-3">
+                    <p class="text-xs text-slate-500">
+                        Menampilkan {{ copies.data.length }} dari {{ copies.total }} eksemplar.
+                    </p>
+                    <Pagination :links="copies.links" />
+                </div>
 
                 <p class="border-t border-slate-100 px-5 py-3 text-xs text-slate-500">
                     Ingin meminjam? Datang ke perpustakaan dengan kartu anggota Anda.
