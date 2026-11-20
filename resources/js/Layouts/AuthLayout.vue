@@ -86,9 +86,10 @@ const highlights = [
                     </div>
                 </div>
 
-                <p class="mt-6 text-center text-[11px] tracking-wide text-slate-500">
-                    &copy; {{ new Date().getFullYear() }} {{ app.school }}
-                </p>
+                <div class="mt-6 space-y-1 text-center text-[11px] tracking-wide text-slate-500">
+                    <p>&copy; {{ new Date().getFullYear() }} {{ app.school }}</p>
+                    <p>Dibuat oleh <span class="font-medium text-slate-700">Isnu Nasrudin</span></p>
+                </div>
             </div>
         </main>
     </div>

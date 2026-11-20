@@ -209,6 +209,8 @@ function logout() {
 
             <footer class="app-footer border-t border-slate-200/70 px-4 py-5 text-center text-[11px] tracking-wide text-slate-500 sm:px-6 lg:px-10">
                 {{ app.name }} &middot; {{ app.school }} &middot; Tahun ajaran {{ app.academicYear }}
+                <span class="mx-1.5 text-slate-300">/</span>
+                <span>Dibuat oleh <span class="font-medium text-slate-700">Isnu Nasrudin</span></span>
             </footer>
         </div>
     </div>

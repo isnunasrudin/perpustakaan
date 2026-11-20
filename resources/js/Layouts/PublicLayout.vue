@@ -60,6 +60,8 @@ const homeUrl = computed(() => {
 
         <footer class="border-t border-slate-200/70 py-6 text-center text-[11px] tracking-wide text-slate-500">
             {{ app.name }} &middot; {{ app.school }}
+            <span class="mx-1.5 text-slate-300">/</span>
+            Dibuat oleh <span class="font-medium text-slate-700">Isnu Nasrudin</span>
         </footer>
     </div>
 </template>
