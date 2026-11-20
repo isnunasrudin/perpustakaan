@@ -120,7 +120,11 @@ function destroy() {
                         </template>
                     </Empty>
 
-                    <ul v-else class="divide-y divide-slate-100">
+                    <p v-if="book.copies_count > book.copies.length" class="border-b border-slate-100 px-5 py-2 text-xs text-slate-500">
+                        Menampilkan {{ book.copies.length }} dari {{ book.copies_count }} eksemplar.
+                    </p>
+
+                    <ul v-if="book.copies.length" class="divide-y divide-slate-100">
                         <li v-for="copy in book.copies" :key="copy.id" class="flex items-center justify-between gap-3 px-5 py-2.5">
                             <div class="min-w-0">
                                 <p class="truncate font-mono text-xs font-semibold text-slate-700">{{ copy.inventory_code }}</p>

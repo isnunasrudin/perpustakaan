@@ -1,18 +1,40 @@
 <script setup>
 import { route } from 'ziggy-js';
+import { reactive } from 'vue';
 import { router } from '@inertiajs/vue3';
 import Badge from '@/Components/ui/Badge.vue';
 import Button from '@/Components/ui/Button.vue';
 import Card from '@/Components/ui/Card.vue';
 import CopyForm from '@/Components/CopyForm.vue';
 import Empty from '@/Components/ui/Empty.vue';
+import Input from '@/Components/ui/Input.vue';
 import PageHeader from '@/Components/ui/PageHeader.vue';
+import Pagination from '@/Components/ui/Pagination.vue';
+import Select from '@/Components/ui/Select.vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
+import { cleanParams } from '@/lib/url';
 
 const props = defineProps({
     book: { type: Object, required: true },
+    copies: { type: Object, default: () => ({ data: [], links: [] }) },
+    counts: { type: Object, default: () => ({}) },
+    filters: { type: Object, default: () => ({}) },
+    statuses: { type: Array, default: () => [] },
     suggestedCode: { type: String, default: '' },
 });
+
+const filters = reactive({
+    q: props.filters.q ?? '',
+    status: props.filters.status ?? '',
+});
+
+function applyFilter() {
+    router.get(
+        route('copies.index', props.book.id),
+        cleanParams({ ...filters }),
+        { preserveState: true, replace: true },
+    );
+}
 
 function destroy(copy) {
     if (confirm(`Hapus eksemplar ${copy.inventory_code}?`)) {
@@ -24,7 +46,7 @@ function destroy(copy) {
 <template>
     <AppLayout :title="`Eksemplar — ${book.title}`">
         <PageHeader :title="`Eksemplar — ${book.title}`"
-                    :description="`Kategori ${book.category?.code ?? '—'}. Setiap baris mewakili satu buku fisik.`">
+                    :description="`Kategori ${book.category?.code ?? '—'} · ${counts.total ?? 0} eksemplar · ${counts.tersedia ?? 0} tersedia · ${counts.dipinjam ?? 0} dipinjam`">
             <template #actions>
                 <Button :href="route('print.labels', book.id)" variant="secondary">Cetak label</Button>
                 <Button :href="route('books.show', book.id)" variant="secondary">Detail buku</Button>
@@ -35,8 +57,19 @@ function destroy(copy) {
         <div class="grid gap-6 lg:grid-cols-3">
             <div class="lg:col-span-2">
                 <Card title="Daftar eksemplar" :padded="false">
-                    <Empty v-if="book.copies.length === 0" title="Belum ada eksemplar"
-                           description="Gunakan formulir di samping untuk menambahkan eksemplar pertama." />
+                    <template #actions>
+                        <form class="flex flex-wrap items-center gap-2" @submit.prevent="applyFilter">
+                            <Input v-model="filters.q" placeholder="Cari kode / rak…" aria-label="Cari eksemplar" class="w-40" />
+                            <Select v-model="filters.status" aria-label="Status" class="w-36">
+                                <option value="">Semua status</option>
+                                <option v-for="status in statuses" :key="status.value" :value="status.value">{{ status.label }}</option>
+                            </Select>
+                            <Button type="submit" variant="secondary" size="sm">Terapkan</Button>
+                        </form>
+                    </template>
+
+                    <Empty v-if="copies.data.length === 0" title="Belum ada eksemplar"
+                           description="Gunakan formulir di samping untuk menambahkan eksemplar." />
 
                     <div v-else class="overflow-x-auto">
                         <table class="w-full text-left text-sm">
@@ -50,7 +83,7 @@ function destroy(copy) {
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-slate-100">
-                                <tr v-for="copy in book.copies" :key="copy.id" class="hover:bg-slate-50">
+                                <tr v-for="copy in copies.data" :key="copy.id" class="hover:bg-slate-50">
                                     <td class="px-5 py-3">
                                         <p class="font-mono text-xs font-semibold text-slate-700">{{ copy.inventory_code }}</p>
                                         <p v-if="copy.condition_note" class="mt-0.5 text-xs text-amber-700">{{ copy.condition_note }}</p>
@@ -68,6 +101,10 @@ function destroy(copy) {
                                 </tr>
                             </tbody>
                         </table>
+                    </div>
+
+                    <div v-if="copies.data.length" class="border-t border-slate-200 px-5 py-3">
+                        <Pagination :links="copies.links" />
                     </div>
                 </Card>
             </div>

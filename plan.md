@@ -341,6 +341,8 @@ class Tailwind yang di-copy antar halaman. Nama komponen harus sama dengan path 
 - [x] Migrasi + model: `majors`, `classes`, `categories`, `books`, `book_copies`, `activity_logs`
 - [x] CRUD jurusan, kelas, kategori (kode DDC)
 - [x] CRUD buku + upload sampul + CRUD eksemplar (auto-generate `inventory_code`)
+- [x] Daftar eksemplar berpaginasi (25/halaman) + filter kode/rak/status; halaman detail buku
+      hanya memuat 10 eksemplar teratas dengan tautan “kelola eksemplar” (buku dengan >1.000 eksemplar tetap ringan)
 - [x] Bibliografi tambahan: **tempat terbit**, **kolasi**, dan **no. panggil otomatis**
       (`CallNumberGenerator`, tampil di daftar/detail/katalog/label, perintah `sip:call-numbers`)
 - [x] **Kategori dan GMD dipisahkan**: field `gmd` (default `teks`) dengan pilihan bentuk media,

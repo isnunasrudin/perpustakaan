@@ -85,7 +85,7 @@ class BookController extends Controller
             'authors',
             'publisher',
             'creator',
-            'copies' => fn ($query) => $query->orderBy('inventory_code'),
+            'copies' => fn ($query) => $query->orderBy('inventory_code')->limit(10),
         ]);
         $book->loadCount([
             'copies',

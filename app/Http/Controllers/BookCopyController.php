@@ -17,12 +17,40 @@ class BookCopyController extends Controller
 {
     public function __construct(private readonly InventoryCodeGenerator $codes) {}
 
-    public function index(Book $book): Response
+    public function index(Request $request, Book $book): Response
     {
-        $book->load(['category', 'copies' => fn ($query) => $query->orderBy('inventory_code')]);
+        $book->load('category');
+
+        $search = trim((string) $request->query('q', ''));
+        $status = (string) $request->query('status', '');
+
+        $copies = $book->copies()
+            ->when($search !== '', function ($query) use ($search): void {
+                $query->where(function ($query) use ($search): void {
+                    $query->where('inventory_code', 'like', "%{$search}%")
+                        ->orWhere('shelf_location', 'like', "%{$search}%");
+                });
+            })
+            ->when(in_array($status, CopyStatus::values(), true), fn ($query) => $query->where('status', $status))
+            ->orderBy('inventory_code')
+            ->paginate(25)
+            ->withQueryString();
+
+        $counts = ['total' => (int) $book->copies()->count()];
+
+        foreach (CopyStatus::cases() as $case) {
+            $counts[$case->value] = (int) $book->copies()->where('status', $case->value)->count();
+        }
 
         return Inertia::render('Copies/Index', [
             'book' => $book,
+            'copies' => $copies,
+            'counts' => $counts,
+            'filters' => ['q' => $search, 'status' => $status],
+            'statuses' => array_map(
+                fn (CopyStatus $status): array => ['value' => $status->value, 'label' => $status->label()],
+                CopyStatus::cases(),
+            ),
             'suggestedCode' => $this->codes->nextUnique($book->category),
         ]);
     }
