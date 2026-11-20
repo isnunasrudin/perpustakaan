@@ -37,9 +37,13 @@ function applyFilter() {
     );
 }
 
+const now = new Date();
+const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+
 const bulkForm = useForm({
     count: 100,
     source: 'pembelian',
+    acquired_at: today,
     shelf_location: '',
     price: '',
 });
@@ -139,9 +143,12 @@ function destroy(copy) {
                             <Input v-model="bulkForm.count" name="count" type="number" label="Jumlah eksemplar"
                                    :error="bulkForm.errors.count" min="1" max="500" required
                                    hint="Maksimal 500 sekali buat." />
-                            <Input v-model="bulkForm.price" name="price" type="number" label="Harga per buku (Rp)"
-                                   :error="bulkForm.errors.price" min="0" placeholder="opsional" />
+                            <Input v-model="bulkForm.acquired_at" name="acquired_at" type="date"
+                                   label="Tanggal perolehan" :error="bulkForm.errors.acquired_at" />
                         </div>
+
+                        <Input v-model="bulkForm.price" name="price" type="number" label="Harga per buku (Rp)"
+                               :error="bulkForm.errors.price" min="0" placeholder="opsional" />
 
                         <Select v-model="bulkForm.source" name="source" label="Sumber perolehan" :error="bulkForm.errors.source" required>
                             <option v-for="source in sources" :key="source.value" :value="source.value">{{ source.label }}</option>
