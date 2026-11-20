@@ -25,6 +25,26 @@ const initial = Object.fromEntries(
 
 const form = useForm(initial);
 
+const sequenceNote = computed(() => {
+    const format = String(form[inputName('inventory.code_format')] ?? '');
+    const hasYear = format.includes('{tahun2}') || format.includes('{tahun}');
+    const hasCategory = format.includes('{kategori}');
+
+    if (hasYear && hasCategory) {
+        return 'Nomor urut berlanjut selama kategori dan tahunnya sama, lalu mulai dari 1 lagi saat tahun berganti.';
+    }
+
+    if (hasYear) {
+        return 'Nomor urut berlanjut sepanjang tahun, lalu mulai dari 1 lagi saat tahun berganti.';
+    }
+
+    if (hasCategory) {
+        return 'Nomor urut berlanjut per kategori.';
+    }
+
+    return 'Nomor urut berlanjut terus tanpa memandang kategori maupun tahun.';
+});
+
 const fieldsByGroup = computed(() =>
     Object.fromEntries(
         Object.keys(props.groups).map((group) => [
@@ -62,7 +82,7 @@ function submit() {
                     <p class="font-medium text-slate-700">Contoh kode yang akan dibuat</p>
                     <p class="mt-1 font-mono text-base font-semibold text-brand-800">{{ sampleCode }}</p>
                     <p class="mt-1 text-xs text-slate-500">
-                        Nomor urut berlanjut otomatis dari kode terakhir pada kategori dan tahun yang sama.
+                        {{ sequenceNote }}
                     </p>
                 </div>
             </Card>
