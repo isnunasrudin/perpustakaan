@@ -1,6 +1,6 @@
 <script setup>
 import { route } from 'ziggy-js';
-import { computed, nextTick, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { router, useForm } from '@inertiajs/vue3';
 import Badge from '@/Components/ui/Badge.vue';
 import Button from '@/Components/ui/Button.vue';
@@ -45,6 +45,11 @@ const memberQ = ref(props.memberQuery);
 const codeQ = ref(props.codeQuery);
 const loading = ref(false);
 const result = ref(null);
+
+const codeSearch = ref(null);
+const memberSearch = ref(null);
+const memberBorrowCode = ref(null);
+const copyMember = ref(null);
 const timer = ref(null);
 const controller = ref(null);
 
@@ -116,6 +121,50 @@ function switchToMember() {
     nextTick(() => document.getElementById('member-search')?.focus());
 }
 
+function focusCode() {
+    nextTick(() => codeSearch.value?.focus());
+}
+
+function focusContext() {
+    const current = view.value;
+
+    if (mode.value === 'member') {
+        if (current.member) {
+            nextTick(() => memberBorrowCode.value?.focus());
+        }
+
+        return;
+    }
+
+    if (mode.value === 'copy') {
+        if (current.activeLoan) {
+            nextTick(() => document.getElementById('waive_reason')?.focus());
+        } else if (current.copy?.status === 'tersedia') {
+            nextTick(() => copyMember.value?.focus());
+        } else {
+            focusCode();
+        }
+    }
+}
+
+function isExactLookup() {
+    if (mode.value === 'member') {
+        const term = memberQ.value.trim().toLocaleLowerCase('id-ID');
+        const member = view.value.member;
+
+        return Boolean(member) && [member.username, member.nis_nip]
+            .filter(Boolean)
+            .some((value) => String(value).toLocaleLowerCase('id-ID') === term);
+    }
+
+    if (mode.value === 'copy') {
+        return Boolean(view.value.copy)
+            && codeQ.value.trim().toLocaleLowerCase('id-ID') === String(view.value.copy.inventory_code).toLocaleLowerCase('id-ID');
+    }
+
+    return false;
+}
+
 function finishServing() {
     clearTimeout(timer.value);
     controller.value?.abort();
@@ -126,7 +175,7 @@ function finishServing() {
     result.value = null;
     loading.value = false;
     replaceUrl();
-    nextTick(() => document.getElementById('code-search')?.focus());
+    focusCode();
 }
 
 /**
@@ -192,6 +241,10 @@ async function fetchPanels() {
 
         result.value = await response.json();
         replaceUrl();
+
+        if (isExactLookup()) {
+            focusContext();
+        }
     } catch (error) {
         if (error.name !== 'AbortError') {
             console.error(error);
@@ -203,27 +256,53 @@ async function fetchPanels() {
 
 function borrowFromMember() {
     borrowForm.member = view.value.member.username;
-    borrowForm.post(route('circulation.store'), { preserveScroll: true });
+    borrowForm.post(route('circulation.store'), {
+        preserveScroll: true,
+        onSuccess: () => {
+            borrowForm.reset('inventory_code', 'notes');
+            focusCode();
+        },
+    });
 }
 
 function borrowFromCopy() {
     copyBorrowForm.inventory_code = view.value.copy.inventory_code;
-    copyBorrowForm.post(route('circulation.store'), { preserveScroll: true });
+    copyBorrowForm.post(route('circulation.store'), {
+        preserveScroll: true,
+        onSuccess: () => {
+            copyBorrowForm.reset('member', 'notes');
+            focusCode();
+        },
+    });
 }
 
 function submitReturn() {
-    returnForm.post(route('circulation.return', view.value.activeLoan.id));
+    returnForm.post(route('circulation.return', view.value.activeLoan.id), {
+        preserveScroll: true,
+        onSuccess: () => focusCode(),
+    });
 }
 
 function extend(loan) {
-    router.post(route('circulation.extend', loan.id), {}, { preserveScroll: true });
+    router.post(route('circulation.extend', loan.id), {}, { preserveScroll: true, onSuccess: () => focusCode() });
 }
 
 function markLost() {
     if (confirm('Tandai eksemplar ini hilang? Akan dibuat denda seharga buku.')) {
-        router.post(route('circulation.lost', view.value.activeLoan.id), { notes: 'Dilaporkan hilang di meja sirkulasi' });
+        router.post(route('circulation.lost', view.value.activeLoan.id), { notes: 'Dilaporkan hilang di meja sirkulasi' }, {
+            preserveScroll: true,
+            onSuccess: () => focusCode(),
+        });
     }
 }
+
+onMounted(() => {
+    if (isExactLookup()) {
+        focusContext();
+    } else {
+        focusCode();
+    }
+});
 </script>
 
 <template>
@@ -249,7 +328,7 @@ function markLost() {
                             <Icon name="search" class="size-4" />
                         </span>
 
-                        <input id="member-search" :value="memberQ" type="text" autocomplete="off" spellcheck="false"
+                        <input id="member-search" ref="memberSearch" :value="memberQ" type="text" autocomplete="off" spellcheck="false"
                                placeholder="cth. siswa1 atau 0051234567" aria-label="Cari anggota"
                                class="block w-full rounded-lg border border-slate-300 py-2 pr-10 pl-9 text-sm text-slate-900 shadow-sm outline-none placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30"
                                @input="onMemberInput" @keydown.enter.prevent="submitNow">
@@ -277,7 +356,7 @@ function markLost() {
                             <Icon name="book" class="size-4" />
                         </span>
 
-                        <input id="code-search" :value="codeQ" type="text" autocomplete="off" autofocus spellcheck="false"
+                        <input id="code-search" ref="codeSearch" :value="codeQ" type="text" autocomplete="off" spellcheck="false"
                                placeholder="cth. FKS-2026-0001" aria-label="Cari eksemplar"
                                class="block w-full rounded-lg border border-slate-300 py-2 pr-10 pl-9 font-mono text-sm uppercase text-slate-900 shadow-sm outline-none placeholder:font-sans placeholder:normal-case placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30"
                                @input="onCodeInput" @keydown.enter.prevent="submitNow">
@@ -451,7 +530,7 @@ function markLost() {
                             <p class="mb-2 text-sm font-medium text-slate-700">Pinjamkan buku baru</p>
                             <form class="flex flex-wrap items-end gap-2" @submit.prevent="borrowFromMember">
                                 <div class="min-w-48 flex-1">
-                                    <input v-model="borrowForm.inventory_code" placeholder="Scan / ketik kode eksemplar"
+                                    <input id="member-borrow-code" ref="memberBorrowCode" v-model="borrowForm.inventory_code" placeholder="Scan / ketik kode eksemplar"
                                            aria-label="Kode eksemplar"
                                            class="block w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-sm uppercase outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30">
                                 </div>
@@ -479,8 +558,8 @@ function markLost() {
                             <div class="rounded-lg bg-slate-50 p-4 text-sm">
                                 <p class="font-medium text-slate-800">Sedang dipinjam</p>
                                 <p class="mt-1 text-slate-600">
-                                    {{ view.activeLoan.user?.name }}
-                                    <span v-if="view.activeLoan.borrower?.classroom"> &middot; {{ view.activeLoan.user.classroom.name }}</span>
+                                    {{ view.activeLoan.borrower?.name }}
+                                    <span v-if="view.activeLoan.borrower?.classroom"> &middot; {{ view.activeLoan.borrower.classroom.name }}</span>
                                     &middot; dipinjam {{ tanggal(view.activeLoan.borrowed_at, 'short') }}
                                 </p>
                                 <p class="mt-1 text-slate-600">
@@ -532,7 +611,7 @@ function markLost() {
 
                             <form class="flex flex-wrap items-end gap-2" @submit.prevent="borrowFromCopy">
                                 <div class="min-w-48 flex-1">
-                                    <input v-model="copyBorrowForm.member" placeholder="Nama / username / NIS anggota" aria-label="Anggota"
+                                    <input id="copy-borrow-member" ref="copyMember" v-model="copyBorrowForm.member" placeholder="Scan kartu / ketik nama anggota" aria-label="Anggota"
                                            class="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30">
                                 </div>
                                 <div class="min-w-40 flex-1">
