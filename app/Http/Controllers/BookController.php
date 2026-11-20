@@ -214,6 +214,7 @@ class BookController extends Controller
             'publish_place' => ['nullable', 'string', 'max:100'],
             'preliminary_pages' => ['nullable', 'string', 'max:20'],
             'illustration' => ['nullable', 'in:'.implode(',', Book::ILLUSTRATIONS)],
+            'collation_note' => ['nullable', 'string', 'max:100'],
             'size_cm' => ['nullable', 'integer', 'min:1', 'max:100'],
             'accompanying' => ['nullable', 'string', 'max:100'],
             'published_year' => ['nullable', 'integer', 'min:1900', 'max:'.((int) date('Y') + 1)],

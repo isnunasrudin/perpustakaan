@@ -255,6 +255,7 @@ class SlimsImporter
             'pages' => $collation['pages'],
             'preliminary_pages' => $collation['preliminary_pages'],
             'illustration' => $collation['illustration'],
+            'collation_note' => $collation['collation_note'],
             'size_cm' => $collation['size_cm'],
             'edition' => Str::limit(trim((string) $row->edition), 50, ''),
             'series' => Str::limit(trim((string) $row->series_title), 100, ''),

@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 #[Fillable([
     'slims_biblio_id', 'title', 'publisher_id', 'publish_place', 'published_year', 'isbn', 'category_id', 'gmd',
     'ddc_code', 'call_number', 'language', 'pages', 'preliminary_pages', 'illustration', 'size_cm',
-    'accompanying', 'synopsis', 'cover_path', 'edition', 'series', 'created_by',
+    'accompanying', 'collation_note', 'synopsis', 'cover_path', 'edition', 'series', 'created_by',
 ])]
 class Book extends Model
 {
@@ -162,8 +162,10 @@ class Book extends Model
 
         $collation = implode(', ', $parts);
 
-        if (filled($this->illustration)) {
-            $collation = $collation !== '' ? $collation.' : '.$this->illustration : (string) $this->illustration;
+        $illustration = implode(', ', array_filter([$this->illustration, $this->collation_note]));
+
+        if ($illustration !== '') {
+            $collation = $collation !== '' ? $collation.' : '.$illustration : $illustration;
         }
 
         if ($this->size_cm) {

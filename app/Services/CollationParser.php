@@ -10,14 +10,20 @@ namespace App\Services;
 class CollationParser
 {
     /**
-     * @return array{preliminary_pages: ?string, pages: ?int, illustration: ?string, size_cm: ?int}
+     * @return array{preliminary_pages: ?string, pages: ?int, illustration: ?string, collation_note: ?string, size_cm: ?int}
      */
     public function parse(?string $text): array
     {
         $raw = trim((string) $text);
 
         if ($raw === '') {
-            return ['preliminary_pages' => null, 'pages' => null, 'illustration' => null, 'size_cm' => null];
+            return [
+                'preliminary_pages' => null,
+                'pages' => null,
+                'illustration' => null,
+                'collation_note' => null,
+                'size_cm' => null,
+            ];
         }
 
         $lower = mb_strtolower($raw);
@@ -26,6 +32,7 @@ class CollationParser
             'preliminary_pages' => $this->preliminary($raw),
             'pages' => $this->pages($lower),
             'illustration' => $this->illustration($lower),
+            'collation_note' => $this->notes($lower),
             'size_cm' => $this->size($lower),
         ];
     }
@@ -75,6 +82,32 @@ class CollationParser
         }
 
         return null;
+    }
+
+    /**
+     * Catatan tambahan pada kolasi: bibl., ind., glos., lamp.
+     */
+    private function notes(string $lower): ?string
+    {
+        $found = [];
+
+        if (preg_match('/\bbibl\.?/', $lower) === 1) {
+            $found[] = 'bibl.';
+        }
+
+        if (preg_match('/(\bind\.|\bindeks\b)/', $lower) === 1) {
+            $found[] = 'ind.';
+        }
+
+        if (preg_match('/(\bglos\.?|\bglosar)/', $lower) === 1) {
+            $found[] = 'glos.';
+        }
+
+        if (preg_match('/(\blamp\.?|\blampir)/', $lower) === 1) {
+            $found[] = 'lamp.';
+        }
+
+        return $found !== [] ? implode(', ', $found) : null;
     }
 
     private function size(string $lower): ?int

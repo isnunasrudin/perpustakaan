@@ -57,6 +57,7 @@ const form = useForm({
     illustration: props.book?.illustration ?? '',
     size_cm: props.book?.size_cm ?? '',
     accompanying: props.book?.accompanying ?? '',
+    collation_note: props.book?.collation_note ?? '',
     edition: props.book?.edition ?? '',
     series: props.book?.series ?? '',
     synopsis: props.book?.synopsis ?? '',
@@ -74,8 +75,10 @@ const collationPreview = computed(() => {
     const parts = [form.preliminary_pages, form.pages ? `${form.pages} hlm.` : ''].filter(Boolean);
     let text = parts.join(', ');
 
-    if (form.illustration) {
-        text = text ? `${text} : ${form.illustration}` : form.illustration;
+    const illustration = [form.illustration, form.collation_note].filter(Boolean).join(', ');
+
+    if (illustration) {
+        text = text ? `${text} : ${illustration}` : illustration;
     }
 
     if (form.size_cm) {
@@ -207,11 +210,14 @@ function submit() {
                                :error="form.errors.size_cm" min="1" max="100" placeholder="cth. 24" />
                     </div>
 
-                    <div class="grid gap-4 sm:grid-cols-2">
+                    <div class="grid gap-4 sm:grid-cols-3">
                         <Select v-model="form.illustration" name="illustration" label="Ilustrasi" :error="form.errors.illustration">
                             <option value="">Tanpa ilustrasi</option>
                             <option v-for="item in illustrations" :key="item" :value="item">{{ item }}</option>
                         </Select>
+                        <Input v-model="form.collation_note" name="collation_note" label="Catatan kolasi"
+                               :error="form.errors.collation_note" maxlength="100" placeholder="cth. bibl., ind."
+                               hint="Daftar pustaka, indeks, glosarium." />
                         <Input v-model="form.accompanying" name="accompanying" label="Materi pendamping"
                                :error="form.errors.accompanying" maxlength="100" placeholder="cth. 1 CD-ROM" />
                     </div>
