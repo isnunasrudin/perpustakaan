@@ -181,6 +181,13 @@ class MemberController extends Controller
             $username = trim((string) ($row['username'] ?? ''));
             $name = trim((string) ($row['name'] ?? ''));
 
+            // Baris contoh pada template berawalan "Contoh:" — tidak diimpor.
+            if (str_starts_with(mb_strtolower($name), 'contoh')) {
+                $skipped++;
+
+                continue;
+            }
+
             if ($username === '' || $name === '') {
                 $skipped++;
                 $errors[] = "Baris {$line}: kolom nama dan username wajib diisi.";

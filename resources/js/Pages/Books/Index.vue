@@ -70,12 +70,14 @@ function submitImport() {
                 <p class="text-sm leading-relaxed text-slate-600">
                     Baris pertama harus berisi nama kolom. Kolom yang dikenali:
                     <code class="rounded bg-slate-100 px-1 py-0.5 text-xs">judul, pengarang, penerbit, tempat_terbit, tahun_terbit, isbn, kategori, gmd, ddc, bahasa,
-                    halaman, halaman_pendahuluan, ilustrasi, ukuran, materi_pendamping, catatan_kolasi, edisi, seri, sinopsis, jumlah_eksemplar</code>.
+                    kolasi, edisi, seri, sinopsis, jumlah_eksemplar</code>.
                     Wajib: <code class="rounded bg-slate-100 px-1 py-0.5 text-xs">judul</code> dan
                     <code class="rounded bg-slate-100 px-1 py-0.5 text-xs">kategori</code> (kode atau nama).
                     Beberapa pengarang dipisah <code class="rounded bg-slate-100 px-1 py-0.5 text-xs">;</code>.
-                    Kolom <code class="rounded bg-slate-100 px-1 py-0.5 text-xs">jumlah_eksemplar</code> membuat eksemplar otomatis
-                    (sumber Pembelian, kode inventaris berurutan). Maksimal 2.000 baris.
+                    Kolom <code class="rounded bg-slate-100 px-1 py-0.5 text-xs">kolasi</code> diisi satu kesatuan, sistem memecahnya otomatis.
+                    <code class="rounded bg-slate-100 px-1 py-0.5 text-xs">jumlah_eksemplar</code> membuat eksemplar otomatis
+                    (sumber Pembelian, kode inventaris berurutan). Baris contoh berawalan “Contoh:” diabaikan.
+                    Maksimal 2.000 baris.
                 </p>
 
                 <form class="mt-4 flex flex-wrap items-end gap-3" @submit.prevent="submitImport">

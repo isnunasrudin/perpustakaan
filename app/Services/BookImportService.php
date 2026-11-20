@@ -49,6 +49,7 @@ class BookImportService
             'ukuran' => 'size_cm', 'ukuran_cm' => 'size_cm', 'size_cm' => 'size_cm',
             'materi_pendamping' => 'accompanying', 'accompanying' => 'accompanying',
             'catatan_kolasi' => 'collation_note', 'collation_note' => 'collation_note',
+            'kolasi' => 'collation', 'collation' => 'collation',
             'edisi' => 'edition', 'edition' => 'edition',
             'seri' => 'series', 'series' => 'series',
             'sinopsis' => 'synopsis', 'synopsis' => 'synopsis', 'catatan' => 'synopsis',
@@ -84,6 +85,15 @@ class BookImportService
 
                 continue;
             }
+
+            // Baris contoh pada template berawalan "Contoh:" — tidak diimpor.
+            if (str_starts_with(mb_strtolower($title), 'contoh')) {
+                $skipped++;
+
+                continue;
+            }
+
+            $this->applyCollation($row);
 
             if ($this->isDuplicate($title, $isbn, $year)) {
                 $skipped++;
@@ -155,6 +165,41 @@ class BookImportService
         }
 
         return ['created' => $created, 'skipped' => $skipped, 'copies' => $copies, 'errors' => $errors];
+    }
+
+    /**
+     * Pecah satu kolom kolasi menjadi halaman, ilustrasi, ukuran, dan materi pendamping.
+     *
+     * @param  array<string, string>  $row
+     */
+    private function applyCollation(array &$row): void
+    {
+        $raw = trim((string) ($row['collation'] ?? ''));
+
+        if ($raw === '') {
+            return;
+        }
+
+        $parsed = app(CollationParser::class)->parse($raw);
+
+        foreach (['preliminary_pages', 'pages', 'illustration', 'collation_note', 'size_cm'] as $key) {
+            if (trim((string) ($row[$key] ?? '')) === '' && $parsed[$key] !== null) {
+                $row[$key] = (string) $parsed[$key];
+            }
+        }
+
+        if (trim((string) ($row['accompanying'] ?? '')) === '' && preg_match('/\+(.+)$/', $raw, $matches) === 1) {
+            $row['accompanying'] = trim($matches[1]);
+        }
+
+        $lower = mb_strtolower($raw);
+        $illustration = collect(Book::ILLUSTRATIONS)
+            ->sortByDesc(fn (string $item): int => mb_strlen($item))
+            ->first(fn (string $item): bool => str_contains($lower, mb_strtolower($item)));
+
+        if ($illustration !== null) {
+            $row['illustration'] = $illustration;
+        }
     }
 
     private function isDuplicate(string $title, string $isbn, ?int $year): bool

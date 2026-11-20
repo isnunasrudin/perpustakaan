@@ -36,9 +36,8 @@ class ImportTemplateService
 
         $headers = [
             'judul', 'pengarang', 'penerbit', 'tempat_terbit', 'tahun_terbit', 'isbn',
-            'kategori', 'gmd', 'ddc', 'bahasa', 'halaman', 'halaman_pendahuluan',
-            'ilustrasi', 'ukuran', 'materi_pendamping', 'catatan_kolasi', 'edisi', 'seri',
-            'sinopsis', 'jumlah_eksemplar',
+            'kategori', 'gmd', 'ddc', 'bahasa', 'kolasi', 'edisi', 'seri', 'sinopsis',
+            'jumlah_eksemplar',
         ];
 
         $notes = [
@@ -52,12 +51,8 @@ class ImportTemplateService
             'Bentuk/media. Pilih dari daftar, default teks.',
             'Kode DDC, contoh: 813.6. Opsional.',
             'Bahasa buku, default Indonesia.',
-            'Jumlah halaman isi (angka).',
-            'Angka romawi halaman depan, contoh: xii.',
-            'Pilih dari daftar atau kosongkan.',
-            'Ukuran tinggi buku dalam cm (angka).',
-            'Materi pendamping, contoh: 1 CD-ROM.',
-            'Catatan kolasi, contoh: bibl., ind.',
+            'Satu kolom kolasi, contoh: xii, 320 hlm. : ilus., bibl. ; 24 cm + 1 CD-ROM. '
+                .'Sistem memecah sendiri menjadi halaman, ilustrasi, ukuran, dan materi pendamping.',
             'Edisi buku, contoh: Ed. rev.',
             'Nama seri/kelas buku bila ada.',
             'Ringkasan isi buku (teks panjang).',
@@ -68,23 +63,28 @@ class ImportTemplateService
 
         $this->writeHeader($sheet, $headers, $notes, $required, count($headers));
 
-        $widths = [42, 32, 26, 18, 14, 18, 14, 14, 12, 14, 11, 20, 22, 12, 22, 22, 16, 22, 48, 18];
+        $widths = [40, 30, 24, 18, 14, 18, 14, 14, 12, 14, 44, 16, 22, 44, 18];
         foreach ($widths as $index => $width) {
             $sheet->getColumnDimensionByColumn($index + 1)->setWidth($width);
         }
 
-        // Kolom teks: jaga angka nol di depan (ISBN, tahun, kode).
-        foreach (['E2:E2001', 'F2:F2001'] as $range) {
-            $sheet->getStyle($range)->getNumberFormat()->setFormatCode(NumberFormat::FORMAT_TEXT);
-        }
-        foreach (['I2:I2001', 'K2:K2001', 'N2:N2001', 'T2:T2001'] as $range) {
-            $sheet->getStyle($range)->getNumberFormat()->setFormatCode('0');
-        }
+        // Format kolom saja (bukan seluruh area data) agar berkas tetap ringan.
+        $sheet->getStyle('E:F')->getNumberFormat()->setFormatCode(NumberFormat::FORMAT_TEXT);
+        $sheet->getStyle('O:O')->getNumberFormat()->setFormatCode('0');
 
-        $sheet->getStyle('S2:S2001')->getAlignment()->setWrapText(true)->setVertical(Alignment::VERTICAL_TOP);
-        $sheet->getStyle('B2:B2001')->getAlignment()->setWrapText(true);
-
-        $lastRow = 2001;
+        // Contoh baris pertama data — diabaikan otomatis saat impor.
+        $example = [
+            'Contoh: Laskar Pelangi', 'Contoh: Andrea Hirata', 'Contoh: Bentang Pustaka', 'Yogyakarta',
+            '2005', '9789793062792', '800', 'Teks', '813.6', 'Indonesia',
+            'xii, 529 hlm. : ilus., bibl. ; 21 cm', '', '', 'Kisah sepuluh anak Belitung.', '3',
+        ];
+        $sheet->fromArray($example, null, 'A2');
+        $sheet->getStyle('A2:O2')->applyFromArray([
+            'font' => ['italic' => true, 'color' => ['argb' => 'FF6B411A']],
+            'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['argb' => self::GOLD]],
+            'alignment' => ['vertical' => Alignment::VERTICAL_TOP, 'wrapText' => true],
+        ]);
+        $sheet->getRowDimension(2)->setRowHeight(30);
 
         $categoryCodes = Category::query()->orderBy('code')->pluck('code')->all();
         $gmdValues = Gmd::values();
@@ -96,30 +96,28 @@ class ImportTemplateService
             $this->referenceRows($categoryCodes, $gmdValues, $illustrations),
         );
 
-        $this->listValidation($sheet, 'G2:G'.$lastRow, $this->range($references, 'A', count($categoryCodes)), 'Pilih kode kategori dari sheet Referensi.');
-        $this->listValidation($sheet, 'H2:H'.$lastRow, $this->range($references, 'E', count($gmdValues)), 'Pilih GMD dari sheet Referensi.');
-        $this->listValidation($sheet, 'M2:M'.$lastRow, $this->range($references, 'F', count($illustrations)), 'Pilih ilustrasi dari sheet Referensi.');
+        $this->listValidation($sheet, 'G3:G2001', $this->range($references, 'A', count($categoryCodes)), 'Pilih kode kategori dari sheet Referensi.');
+        $this->listValidation($sheet, 'H3:H2001', $this->range($references, 'E', count($gmdValues)), 'Pilih GMD dari sheet Referensi.');
 
         $this->guideSheet($spreadsheet, 'Petunjuk Impor Buku', [
             'Impor buku dipakai untuk memasukkan banyak judul sekaligus. Eksemplar fisik bisa langsung dibuat lewat kolom jumlah_eksemplar.',
             '',
             'LANGKAH',
-            '1. Isi data mulai baris 2 pada sheet "Buku". Jangan mengubah nama kolom di baris 1.',
-            '2. Gunakan sheet "Referensi" untuk melihat kode kategori, GMD, dan pilihan ilustrasi.',
-            '3. Simpan sebagai .xlsx, lalu unggah lewat menu Buku → Impor buku dari Excel / CSV.',
-            '4. Baris yang bermasalah akan dilaporkan setelah proses selesai.',
+            '1. Baris 2 sudah berisi contoh (berwarna kuning) — hapus atau biarkan; sistem mengabaikan baris berawalan "Contoh:".',
+            '2. Isi data mulai baris 3 pada sheet "Buku". Jangan mengubah nama kolom di baris 1.',
+            '3. Gunakan sheet "Referensi" untuk melihat kode kategori dan pilihan GMD.',
+            '4. Simpan sebagai .xlsx, lalu unggah lewat menu Buku → Impor buku dari Excel / CSV.',
             '',
             'ATURAN PENTING',
             '• Header berlatar emas = kolom wajib (judul dan kategori).',
             '• Beberapa pengarang dipisah titik koma (;). Contoh: Ahmad; Siti.',
+            '• Kolom kolasi diisi satu kesatuan. Sistem memecah menjadi halaman pendahuluan, jumlah halaman, ilustrasi, catatan, ukuran, dan materi pendamping.',
             '• Duplikat dicek dari ISBN, atau judul + tahun terbit — baris duplikat dilewati.',
             '• Kolom jumlah_eksemplar membuat eksemplar otomatis dengan sumber Pembelian dan kode inventaris berurutan.',
             '• Maksimal 2.000 baris per unggahan, ukuran berkas maksimal 10 MB.',
             '',
-            'CONTOH BARIS',
-        ], [
-            ['Laskar Pelangi', 'Andrea Hirata', 'Bentang Pustaka', 'Yogyakarta', '2005', '9789793062792', '800', 'Teks', '813.6', 'Indonesia', '529', '', 'ilus.', '21', '', '', '', 'Laskar Pelangi', 'Kisah sepuluh anak Belitung.', '3'],
-        ], $headers);
+            'CONTOH PENGISIAN',
+        ], $example, $headers);
 
         return $this->save($spreadsheet, 'template-impor-buku.xlsx');
     }
@@ -150,7 +148,20 @@ class ImportTemplateService
             $sheet->getColumnDimensionByColumn($index + 1)->setWidth($width);
         }
 
-        $sheet->getStyle('C2:C2001')->getNumberFormat()->setFormatCode(NumberFormat::FORMAT_TEXT);
+        $sheet->getStyle('C:C')->getNumberFormat()->setFormatCode(NumberFormat::FORMAT_TEXT);
+
+        // Contoh baris pertama data — diabaikan otomatis saat impor.
+        $example = [
+            'Contoh: Ahmad Fauzi', 'contoh.ahmad', '0051234567', 'siswa', 'X TKJ 1', 'TKJ',
+            '081234567890', 'contoh@example.test',
+        ];
+        $sheet->fromArray($example, null, 'A2');
+        $sheet->getStyle('A2:H2')->applyFromArray([
+            'font' => ['italic' => true, 'color' => ['argb' => 'FF6B411A']],
+            'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['argb' => self::GOLD]],
+            'alignment' => ['vertical' => Alignment::VERTICAL_TOP],
+        ]);
+        $sheet->getRowDimension(2)->setRowHeight(24);
 
         $classrooms = Classroom::query()->orderBy('name')->pluck('name')->all();
         $majorCodes = Major::query()->orderBy('code')->pluck('code')->all();
@@ -162,17 +173,18 @@ class ImportTemplateService
             $this->memberReferenceRows($classrooms, $majorCodes, $roles),
         );
 
-        $this->listValidation($sheet, 'D2:D2001', $this->range($references, 'C', count($roles)), 'Pilih role dari daftar.');
-        $this->listValidation($sheet, 'E2:E2001', $this->range($references, 'A', count($classrooms)), 'Pilih kelas dari daftar.');
-        $this->listValidation($sheet, 'F2:F2001', $this->range($references, 'B', count($majorCodes)), 'Pilih kode jurusan dari daftar.');
+        $this->listValidation($sheet, 'D3:D2001', $this->range($references, 'C', count($roles)), 'Pilih role dari daftar.');
+        $this->listValidation($sheet, 'E3:E2001', $this->range($references, 'A', count($classrooms)), 'Pilih kelas dari daftar.');
+        $this->listValidation($sheet, 'F3:F2001', $this->range($references, 'B', count($majorCodes)), 'Pilih kode jurusan dari daftar.');
 
         $this->guideSheet($spreadsheet, 'Petunjuk Impor Anggota', [
             'Impor anggota dipakai untuk membuat akun siswa, guru, dan petugas sekaligus.',
             '',
             'LANGKAH',
-            '1. Isi data mulai baris 2 pada sheet "Anggota". Jangan mengubah nama kolom di baris 1.',
-            '2. Pilih role, kelas, dan jurusan dari daftar agar tidak salah ketik.',
-            '3. Simpan sebagai .xlsx, lalu unggah lewat menu Anggota → Impor anggota dari Excel / CSV.',
+            '1. Baris 2 sudah berisi contoh (berwarna kuning) — hapus atau biarkan; sistem mengabaikan baris berawalan "Contoh:".',
+            '2. Isi data mulai baris 3 pada sheet "Anggota". Jangan mengubah nama kolom di baris 1.',
+            '3. Pilih role, kelas, dan jurusan dari daftar agar tidak salah ketik.',
+            '4. Simpan sebagai .xlsx, lalu unggah lewat menu Anggota → Impor anggota dari Excel / CSV.',
             '',
             'ATURAN PENTING',
             '• Header berlatar emas = kolom wajib (nama dan username).',
@@ -182,9 +194,7 @@ class ImportTemplateService
             '• Maksimal 2.000 baris per unggahan, ukuran berkas maksimal 10 MB.',
             '',
             'CONTOH BARIS',
-        ], [
-            ['Ahmad Fauzi', 'ahmad.fauzi', '0051234567', 'siswa', 'X TKJ 1', 'TKJ', '081234567890', 'ahmad@example.test'],
-        ], $headers);
+        ], $example, $headers);
 
         return $this->save($spreadsheet, 'template-impor-anggota.xlsx');
     }
@@ -228,13 +238,6 @@ class ImportTemplateService
             $comment->setWidth('260px');
             $comment->setHeight('80px');
         }
-
-        // Zebra halus untuk area input agar mudah dibaca.
-        $sheet->getStyle('A2:'.$lastColumn.'2001')->getFill()
-            ->setFillType(Fill::FILL_SOLID)
-            ->getStartColor()->setARGB('FFFBFAF5');
-
-        $sheet->getStyle($lastColumn.'2:'.$lastColumn.'2001')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_LEFT);
     }
 
     /**
@@ -407,7 +410,7 @@ class ImportTemplateService
             mkdir($directory, 0775, true);
         }
 
-        $path = $directory.'/'.$filename;
+        $path = $directory.'/'.pathinfo($filename, PATHINFO_FILENAME).'-'.uniqid().'.xlsx';
 
         (new Xlsx($spreadsheet))->save($path);
         $spreadsheet->disconnectWorksheets();

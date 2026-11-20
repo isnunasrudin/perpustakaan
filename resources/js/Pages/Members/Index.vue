@@ -120,7 +120,7 @@ function destroy(member) {
                         <code class="rounded bg-slate-100 px-1 py-0.5 text-xs">nama, username, nis_nip, role, kelas, jurusan, telepon, email</code>.
                         Hanya <code class="rounded bg-slate-100 px-1 py-0.5 text-xs">nama</code> dan
                         <code class="rounded bg-slate-100 px-1 py-0.5 text-xs">username</code> yang wajib.
-                        Maksimal 2.000 baris.
+                        Baris contoh berawalan “Contoh:” diabaikan otomatis. Maksimal 2.000 baris.
                     </p>
 
                     <form class="mt-4 flex flex-wrap items-end gap-3" @submit.prevent="submitImport">
