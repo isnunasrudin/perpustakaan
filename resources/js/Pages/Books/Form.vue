@@ -44,7 +44,7 @@ function removeAuthor(index) {
 const form = useForm({
     title: props.book?.title ?? '',
     authors: props.book?.authors?.map((author) => author.name) ?? [],
-    publisher: props.book?.publisher ?? '',
+    publisher: props.book?.publisher?.name ?? '',
     publish_place: props.book?.publish_place ?? '',
     published_year: props.book?.published_year ?? '',
     isbn: props.book?.isbn ?? '',
