@@ -1,5 +1,5 @@
 <script setup>
-import { computed, reactive } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
 import { Link, router } from '@inertiajs/vue3';
 import Badge from '@/Components/ui/Badge.vue';
 import Button from '@/Components/ui/Button.vue';
@@ -7,11 +7,13 @@ import Empty from '@/Components/ui/Empty.vue';
 import Icon from '@/Components/ui/Icon.vue';
 import Pagination from '@/Components/ui/Pagination.vue';
 import PublicLayout from '@/Layouts/PublicLayout.vue';
+import { angka } from '@/lib/format';
 import { cleanParams } from '@/lib/url';
 
 const props = defineProps({
     books: { type: Object, required: true },
     categories: { type: Array, default: () => [] },
+    highlights: { type: Object, default: () => ({ available_books: 0, categories: 0 }) },
     filters: { type: Object, default: () => ({}) },
 });
 
@@ -19,18 +21,27 @@ const filters = reactive({
     q: props.filters.q ?? '',
     category_id: props.filters.category_id ?? '',
     tersedia: Boolean(props.filters.tersedia),
+    sort: props.filters.sort ?? 'terbaru',
+});
+
+const pageJump = ref(props.books.current_page);
+
+watch(() => props.books.current_page, (page) => {
+    pageJump.value = page;
 });
 
 const activeCategory = computed(() =>
     props.categories.find((category) => String(category.id) === String(filters.category_id)),
 );
 
-const hasFilter = computed(() => filters.q !== '' || filters.category_id !== '' || filters.tersedia);
+const hasFilter = computed(() =>
+    filters.q !== '' || filters.category_id !== '' || filters.tersedia || filters.sort !== 'terbaru',
+);
 
 function apply() {
     router.get(
         route('catalog.index'),
-        cleanParams({ q: filters.q, category_id: filters.category_id, tersedia: filters.tersedia ? 1 : '' }),
+        cleanParams({ ...filters }),
         { preserveState: true, replace: true },
     );
 }
@@ -45,10 +56,21 @@ function toggleAvailable() {
     apply();
 }
 
+function goToPage() {
+    const page = Math.min(Math.max(1, Number(pageJump.value) || 1), props.books.last_page);
+
+    router.get(
+        route('catalog.index'),
+        cleanParams({ ...filters, page }),
+        { preserveState: true, replace: true },
+    );
+}
+
 function resetFilters() {
     filters.q = '';
     filters.category_id = '';
     filters.tersedia = false;
+    filters.sort = 'terbaru';
     apply();
 }
 </script>
@@ -61,8 +83,7 @@ function resetFilters() {
             <div class="pointer-events-none absolute -bottom-28 left-1/3 size-64 rounded-full bg-brand-100/40 blur-3xl"></div>
 
             <div class="relative">
-                <p class="text-[10px] font-semibold tracking-[0.22em] text-brand-600 uppercase">Katalog perpustakaan</p>
-                <h1 class="font-display mt-3 max-w-2xl text-4xl leading-[1.05] text-slate-900 sm:text-5xl">
+                <h1 class="font-display max-w-2xl text-4xl leading-[1.05] text-slate-900 sm:text-5xl">
                     Temukan buku berikutnya.
                 </h1>
                 <p class="mt-3 max-w-xl text-sm leading-relaxed text-slate-600">
@@ -78,7 +99,7 @@ function resetFilters() {
                                placeholder="Cari judul, pengarang, atau ISBN…" aria-label="Cari koleksi"
                                class="h-12 w-full rounded-full border border-slate-300 bg-white pr-4 pl-12 text-sm text-slate-900 transition outline-none placeholder:text-slate-400 focus-visible:outline-none focus:border-brand-600 focus:ring-4 focus:ring-brand-500/15">
                     </div>
-                    <Button type="submit" size="lg" class="h-12 rounded-full px-7">Jelajahi</Button>
+                    <Button type="submit" size="lg" class="h-12 rounded-full px-7">Cari</Button>
                 </form>
 
                 <div class="mt-4 flex flex-wrap items-center gap-3">
@@ -96,17 +117,60 @@ function resetFilters() {
                     <button v-if="hasFilter" type="button"
                             class="text-xs font-medium text-slate-500 underline decoration-slate-300 underline-offset-4 transition hover:text-slate-800"
                             @click="resetFilters">
-                        Reset pencarian
+                        Reset semua filter
                     </button>
                 </div>
             </div>
         </section>
 
-        <section class="mt-7" aria-label="Filter kategori">
-            <div class="flex gap-2 overflow-x-auto pb-1">
+        <section class="mt-6 grid gap-3 sm:grid-cols-3" aria-label="Pintasan koleksi">
+            <Link :href="route('catalog.index', { sort: 'terbaru' })"
+                  class="group flex items-center gap-3 rounded-2xl border border-slate-200/90 bg-parchment p-4 transition hover:-translate-y-0.5 hover:border-brand-300 motion-reduce:transition-none motion-reduce:hover:translate-y-0">
+                <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
+                    <Icon name="clock" class="size-5" />
+                </span>
+                <span class="min-w-0 flex-1">
+                    <span class="block text-[13px] font-semibold text-slate-800">Baru masuk</span>
+                    <span class="block text-xs text-slate-500">Urutkan dari yang terbaru</span>
+                </span>
+                <Icon name="arrow-right" class="size-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-brand-700" />
+            </Link>
+
+            <Link :href="route('catalog.index', { tersedia: 1 })"
+                  class="group flex items-center gap-3 rounded-2xl border border-slate-200/90 bg-parchment p-4 transition hover:-translate-y-0.5 hover:border-brand-300 motion-reduce:transition-none motion-reduce:hover:translate-y-0">
+                <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
+                    <Icon name="book" class="size-5" />
+                </span>
+                <span class="min-w-0 flex-1">
+                    <span class="block text-[13px] font-semibold text-slate-800">Siap dipinjam</span>
+                    <span class="block text-xs text-slate-500">{{ angka(highlights.available_books) }} judul tersedia</span>
+                </span>
+                <Icon name="arrow-right" class="size-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-brand-700" />
+            </Link>
+
+            <a href="#kategori"
+               class="group flex items-center gap-3 rounded-2xl border border-slate-200/90 bg-parchment p-4 transition hover:-translate-y-0.5 hover:border-brand-300 motion-reduce:transition-none motion-reduce:hover:translate-y-0">
+                <span class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent-50 text-accent-700">
+                    <Icon name="tag" class="size-5" />
+                </span>
+                <span class="min-w-0 flex-1">
+                    <span class="block text-[13px] font-semibold text-slate-800">Kategori koleksi</span>
+                    <span class="block text-xs text-slate-500">{{ angka(highlights.categories) }} kelompok subjek</span>
+                </span>
+                <Icon name="arrow-right" class="size-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-brand-700" />
+            </a>
+        </section>
+
+        <section id="kategori" class="mt-7 scroll-mt-24" aria-label="Filter kategori">
+            <div class="flex items-baseline justify-between gap-3">
+                <h2 class="text-[10px] font-semibold tracking-[0.18em] text-slate-500 uppercase">Kategori</h2>
+                <span class="text-[11px] text-slate-500">{{ categories.length }} kelompok</span>
+            </div>
+
+            <div class="mt-3 flex flex-wrap gap-2">
                 <button type="button"
                         :class="[
-                            'shrink-0 rounded-full px-3.5 py-1.5 text-[13px] transition',
+                            'rounded-full px-3.5 py-1.5 text-[13px] transition',
                             ! filters.category_id
                                 ? 'bg-brand-800 font-medium text-parchment'
                                 : 'border border-slate-300 bg-white text-slate-600 hover:border-slate-400 hover:text-slate-900',
@@ -116,7 +180,7 @@ function resetFilters() {
                 </button>
                 <button v-for="category in categories" :key="category.id" type="button"
                         :class="[
-                            'shrink-0 rounded-full px-3.5 py-1.5 text-[13px] transition',
+                            'rounded-full px-3.5 py-1.5 text-[13px] transition',
                             String(filters.category_id) === String(category.id)
                                 ? 'bg-brand-800 font-medium text-parchment'
                                 : 'border border-slate-300 bg-white text-slate-600 hover:border-slate-400 hover:text-slate-900',
@@ -127,42 +191,74 @@ function resetFilters() {
             </div>
         </section>
 
-        <div class="mt-5 flex flex-wrap items-end justify-between gap-3">
+        <div class="mt-6 flex flex-wrap items-end justify-between gap-3">
             <div>
                 <p class="text-sm text-slate-600">
-                    <span class="font-semibold text-slate-900">{{ books.total }}</span> koleksi ditemukan
+                    <span class="font-semibold text-slate-900">{{ angka(books.total) }}</span> koleksi ditemukan
                     <span v-if="filters.q"> untuk “{{ filters.q }}”</span>
                     <span v-if="activeCategory"> di kategori {{ activeCategory.code }}</span>
                 </p>
-                <p class="mt-0.5 text-xs text-slate-400">Halaman {{ books.current_page }} dari {{ books.last_page }}</p>
+                <p class="mt-0.5 text-xs text-slate-500">Halaman {{ books.current_page }} dari {{ books.last_page }}</p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+                <label class="inline-flex h-9 items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-xs text-slate-600">
+                    <span class="text-slate-500">Urutkan</span>
+                    <select v-model="filters.sort" aria-label="Urutkan koleksi"
+                            class="h-full border-0 bg-transparent py-0 pr-6 text-xs font-medium text-slate-800 outline-none focus-visible:outline-none"
+                            @change="apply">
+                        <option value="terbaru">Terbaru</option>
+                        <option value="judul">Judul A–Z</option>
+                        <option value="tersedia">Paling tersedia</option>
+                    </select>
+                </label>
+
+                <form class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2 text-xs text-slate-600"
+                      @submit.prevent="goToPage">
+                    <label for="page-jump" class="text-slate-500">Ke</label>
+                    <input id="page-jump" v-model.number="pageJump" type="number" min="1" :max="books.last_page"
+                           class="h-7 w-12 rounded border-0 bg-transparent px-1 text-center text-xs font-medium text-slate-800 outline-none focus-visible:outline-none"
+                           aria-label="Nomor halaman">
+                    <span class="text-slate-400">/ {{ books.last_page }}</span>
+                    <button type="submit" class="rounded px-1.5 py-1 font-medium text-brand-700 transition hover:bg-brand-50">Buka</button>
+                </form>
             </div>
         </div>
 
         <Empty v-if="books.data.length === 0" title="Koleksi tidak ditemukan"
                description="Coba kata kunci lain, pilih kategori berbeda, atau reset filter." class="mt-4">
             <template #action>
-                <Button variant="secondary" size="sm" @click="resetFilters">Reset filter</Button>
+                <Button variant="secondary" size="sm" @click="resetFilters">Reset semua filter</Button>
             </template>
         </Empty>
 
         <div v-else class="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             <Link v-for="book in books.data" :key="book.id" :href="route('catalog.show', book.id)"
-                  class="group flex flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-parchment shadow-[0_1px_2px_rgba(28,25,21,0.04)] transition duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] hover:-translate-y-1 hover:border-brand-300 hover:shadow-[0_20px_40px_-28px_rgba(28,25,21,0.5)] motion-reduce:transition-none motion-reduce:hover:translate-y-0">
-                <div class="relative flex h-44 items-center justify-center overflow-hidden bg-gradient-to-br from-slate-100 to-canvas">
-                    <img v-if="book.cover_url" :src="book.cover_url" :alt="`Sampul ${book.title}`"
-                         loading="lazy" class="h-full w-full object-contain p-3 transition duration-500 group-hover:scale-[1.03] motion-reduce:transition-none">
-                    <span v-else class="flex flex-col items-center gap-2 text-slate-400">
-                        <Icon name="book" class="size-9" />
-                        <span class="text-[10px] tracking-[0.16em] uppercase">Tanpa sampul</span>
-                    </span>
+                  class="group flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-parchment shadow-[0_1px_2px_rgba(28,25,21,0.04)] transition duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] hover:-translate-y-1 hover:border-brand-300 hover:shadow-[0_20px_40px_-28px_rgba(28,25,21,0.5)] motion-reduce:transition-none motion-reduce:hover:translate-y-0">
+                <div v-if="book.cover_url" class="relative flex h-44 items-center justify-center overflow-hidden bg-gradient-to-br from-slate-100 to-canvas">
+                    <img :src="book.cover_url" :alt="`Sampul ${book.title}`" loading="lazy"
+                         class="h-full w-full object-contain p-3 transition duration-500 group-hover:scale-[1.03] motion-reduce:transition-none">
 
                     <span class="absolute top-3 left-3">
                         <Badge :variant="book.available_copies_count > 0 ? 'success' : 'warning'">
                             {{ book.available_copies_count > 0 ? `${book.available_copies_count} tersedia` : 'Dipinjam semua' }}
                         </Badge>
                     </span>
-                    <span class="absolute top-3 right-3 rounded-full bg-white/90 px-2.5 py-1 font-mono text-[10px] font-semibold text-slate-600 ring-1 ring-slate-200">
+                    <span class="absolute top-3 right-3 rounded-full bg-white/90 px-2.5 py-1 font-mono text-[11px] font-semibold text-slate-600 ring-1 ring-slate-200">
                         {{ book.category?.code ?? '—' }}
+                    </span>
+                </div>
+
+                <div v-else class="flex h-14 items-center justify-between gap-2 border-b border-slate-100 bg-canvas px-5">
+                    <span class="flex items-center gap-2 text-xs text-slate-500">
+                        <Icon name="book" class="size-4 text-slate-400" />
+                        Tanpa sampul
+                    </span>
+                    <span class="flex items-center gap-2">
+                        <span class="font-mono text-[11px] font-semibold text-slate-500">{{ book.category?.code ?? '—' }}</span>
+                        <Badge :variant="book.available_copies_count > 0 ? 'success' : 'warning'">
+                            {{ book.available_copies_count > 0 ? `${book.available_copies_count} tersedia` : 'Dipinjam' }}
+                        </Badge>
                     </span>
                 </div>
 
@@ -172,16 +268,14 @@ function resetFilters() {
                     </h2>
                     <p class="mt-1.5 truncate text-[13px] text-slate-600">{{ book.author_names || 'Tanpa pengarang' }}</p>
 
-                    <div class="mt-3 flex items-center gap-2 text-[11px] text-slate-400">
+                    <div class="mt-3 flex items-center gap-2 text-[11px] text-slate-500">
                         <span>{{ book.published_year || 'Tanpa tahun' }}</span>
                         <span class="size-1 rounded-full bg-slate-300"></span>
-                        <span class="truncate">{{ book.gmd_label }}</span>
-                        <span class="size-1 rounded-full bg-slate-300"></span>
-                        <span class="shrink-0">{{ book.copies_count }} eks.</span>
+                        <span class="shrink-0">{{ book.copies_count }} eksemplar</span>
                     </div>
 
-                    <div class="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
-                        <span class="font-mono text-[11px] text-slate-400">{{ book.call_number || '—' }}</span>
+                    <div class="mt-auto flex items-center justify-between border-t border-slate-100 pt-3">
+                        <span class="font-mono text-[11px] text-slate-500">{{ book.call_number || '—' }}</span>
                         <span class="inline-flex items-center gap-1 text-[11px] font-medium text-brand-700">
                             Lihat detail
                             <Icon name="arrow-right" class="size-3.5 transition-transform group-hover:translate-x-0.5" />

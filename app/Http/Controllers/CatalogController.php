@@ -16,6 +16,8 @@ class CatalogController extends Controller
         $search = trim((string) $request->query('q', ''));
         $categoryId = $request->integer('category_id') ?: null;
         $availableOnly = $request->boolean('tersedia');
+        $sort = (string) $request->query('sort', 'terbaru');
+        $sort = in_array($sort, ['terbaru', 'judul', 'tersedia'], true) ? $sort : 'terbaru';
 
         $books = Book::query()
             ->with('category')
@@ -29,14 +31,28 @@ class CatalogController extends Controller
                 'copies',
                 fn ($query) => $query->where('status', CopyStatus::Tersedia->value),
             ))
-            ->latest()
+            ->when($sort === 'judul', fn ($query) => $query->orderBy('title'))
+            ->when($sort === 'tersedia', fn ($query) => $query->orderByDesc('available_copies_count')->orderBy('title'))
+            ->when($sort === 'terbaru', fn ($query) => $query->latest())
             ->paginate(12)
             ->withQueryString();
 
         return Inertia::render('Catalog/Index', [
             'books' => $books,
             'categories' => Category::query()->orderBy('code')->get(['id', 'code', 'name']),
-            'filters' => ['q' => $search, 'category_id' => $categoryId, 'tersedia' => $availableOnly],
+            'highlights' => [
+                'available_books' => Book::query()->whereHas(
+                    'copies',
+                    fn ($query) => $query->where('status', CopyStatus::Tersedia->value),
+                )->count(),
+                'categories' => Category::query()->count(),
+            ],
+            'filters' => [
+                'q' => $search,
+                'category_id' => $categoryId,
+                'tersedia' => $availableOnly,
+                'sort' => $sort,
+            ],
         ]);
     }
 
