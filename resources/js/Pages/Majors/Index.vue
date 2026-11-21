@@ -1,5 +1,6 @@
 <script setup>
 import { route } from 'ziggy-js';
+import { confirmAction } from '@/lib/sweetAlert';
 import { reactive } from 'vue';
 import { Link, router } from '@inertiajs/vue3';
 import Badge from '@/Components/ui/Badge.vue';
@@ -23,8 +24,15 @@ function applyFilter() {
     router.get(route('majors.index'), cleanParams({ q: search.q }), { preserveState: true, replace: true });
 }
 
-function destroy(major) {
-    if (confirm(`Hapus jurusan ${major.name}?`)) {
+async function destroy(major) {
+    const confirmed = await confirmAction({
+        title: 'Hapus jurusan?',
+        text: `Jurusan ${major.name} akan dihapus.`,
+        confirmButtonText: 'Hapus',
+        danger: true,
+    });
+
+    if (confirmed) {
         router.delete(route('majors.destroy', major.id), { preserveScroll: true });
     }
 }

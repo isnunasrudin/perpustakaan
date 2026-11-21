@@ -97,7 +97,8 @@ onBeforeUnmount(() => {
                  :class="[
                      'rounded-lg border border-slate-200 bg-white text-left shadow-lg',
                      width,
-                 ]">
+                 ]"
+                 @click="close">
                 <slot :close="close" />
             </div>
         </Teleport>

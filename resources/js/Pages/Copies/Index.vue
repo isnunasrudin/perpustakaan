@@ -1,5 +1,6 @@
 <script setup>
 import { route } from 'ziggy-js';
+import { confirmAction } from '@/lib/sweetAlert';
 import { reactive } from 'vue';
 import { router, useForm } from '@inertiajs/vue3';
 import Badge from '@/Components/ui/Badge.vue';
@@ -48,8 +49,15 @@ const bulkForm = useForm({
     price: '',
 });
 
-function submitBulk() {
-    if (! confirm(`Buat ${bulkForm.count} eksemplar sekaligus dengan kode inventaris otomatis?`)) {
+async function submitBulk() {
+    const confirmed = await confirmAction({
+        title: `Buat ${bulkForm.count} eksemplar?`,
+        text: 'Kode inventaris akan dibuat otomatis berurutan.',
+        confirmButtonText: 'Buat eksemplar',
+        icon: 'question',
+    });
+
+    if (! confirmed) {
         return;
     }
 
@@ -59,8 +67,15 @@ function submitBulk() {
     });
 }
 
-function destroy(copy) {
-    if (confirm(`Hapus eksemplar ${copy.inventory_code}?`)) {
+async function destroy(copy) {
+    const confirmed = await confirmAction({
+        title: 'Hapus eksemplar?',
+        text: `Eksemplar ${copy.inventory_code} akan dihapus.`,
+        confirmButtonText: 'Hapus',
+        danger: true,
+    });
+
+    if (confirmed) {
         router.delete(route('copies.destroy', { book: props.book.id, copy: copy.id }), { preserveScroll: true });
     }
 }

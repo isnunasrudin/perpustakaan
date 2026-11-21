@@ -356,6 +356,8 @@ class Tailwind yang di-copy antar halaman. Nama komponen harus sama dengan path 
 ### M1 — Master Data (2–3 hari) — ✅ SELESAI
 - [x] Migrasi + model: `majors`, `classes`, `categories`, `books`, `book_copies`, `activity_logs`
 - [x] CRUD jurusan, kelas, kategori (kode DDC)
+- [x] **SweetAlert2** untuk seluruh konfirmasi, modal transfer alumni, dan pratinjau impor
+      (dialog bertema, tombol bahaya, loading) — menggantikan `window.confirm` dan modal kustom.
 - [x] **Naik Kelas otomatis**: tiap kelas dipetakan ke kelas tujuan atau "Lulus ke alumni";
       sekali klik memindahkan seluruh siswa (`POST /kelas/{id}/naik-kelas`), termasuk pemetaan inline
       di daftar kelas dan validasi tujuan. Kelulusan mempertahankan pinjaman/denda sebagai alumni.

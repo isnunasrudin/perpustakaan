@@ -1,5 +1,6 @@
 <script setup>
 import { route } from 'ziggy-js';
+import { confirmAction } from '@/lib/sweetAlert';
 import { computed, reactive } from 'vue';
 import { router, useForm } from '@inertiajs/vue3';
 import Badge from '@/Components/ui/Badge.vue';
@@ -42,12 +43,23 @@ function applyFilter() {
     router.get(route('alumni.index'), cleanParams({ ...filters }), { preserveState: true, replace: true });
 }
 
-function transferClass() {
+async function transferClass() {
     if (!bulkForm.class_id) {
         return;
     }
 
-    if (confirm('Pindahkan semua siswa pada kelas ini ke alumni? Riwayat pinjaman tetap tersimpan, akun login dihapus.')) {
+    const classroom = props.classrooms.find((item) => String(item.id) === String(bulkForm.class_id));
+
+    const confirmed = await confirmAction({
+        title: 'Pindahkan kelas ke alumni?',
+        html: `Semua siswa kelas <strong>${classroom?.name ?? 'ini'}</strong> akan dipindahkan ke alumni.<br>
+               Riwayat pinjaman tetap tersimpan dan akun login dihapus.`,
+        confirmButtonText: 'Pindahkan',
+        icon: 'warning',
+        danger: true,
+    });
+
+    if (confirmed) {
         bulkForm.post(route('alumni.bulk'), { preserveScroll: true });
     }
 }

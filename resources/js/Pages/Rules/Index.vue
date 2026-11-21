@@ -1,4 +1,5 @@
 <script setup>
+import { confirmAction } from '@/lib/sweetAlert';
 import { router } from '@inertiajs/vue3';
 import Badge from '@/Components/ui/Badge.vue';
 import Button from '@/Components/ui/Button.vue';
@@ -12,8 +13,15 @@ defineProps({
     rules: { type: Array, default: () => [] },
 });
 
-function destroy(rule) {
-    if (confirm(`Hapus aturan "${rule.label}"?`)) {
+async function destroy(rule) {
+    const confirmed = await confirmAction({
+        title: 'Hapus aturan pinjam?',
+        text: `Aturan "${rule.label}" akan dihapus.`,
+        confirmButtonText: 'Hapus',
+        danger: true,
+    });
+
+    if (confirmed) {
         router.delete(route('rules.destroy', rule.id), { preserveScroll: true });
     }
 }

@@ -1,5 +1,6 @@
 <script setup>
 import { route } from 'ziggy-js';
+import { confirmAction } from '@/lib/sweetAlert';
 import { computed, reactive } from 'vue';
 import { router } from '@inertiajs/vue3';
 import Badge from '@/Components/ui/Badge.vue';
@@ -84,17 +85,26 @@ function savePromotion(classroom, value) {
     }, { preserveScroll: true });
 }
 
-function promoteAll() {
+async function promoteAll() {
     const { classes, students, graduates } = props.promotionSummary;
 
-    if (classes === 0 || ! confirm(`Proses naik kelas untuk ${classes} kelas (${students} siswa)? ${graduates} kelas akan diluluskan ke alumni.`)) {
+    if (classes === 0) {
         return;
     }
 
-    router.post(route('classrooms.promote-all'), {}, { preserveScroll: true });
+    const confirmed = await confirmAction({
+        title: 'Proses naik kelas massal?',
+        html: `${classes} kelas dengan ${students} siswa akan diproses.<br>${graduates} kelas akan diluluskan ke alumni.`,
+        confirmButtonText: 'Ya, proses',
+        icon: 'question',
+    });
+
+    if (confirmed) {
+        router.post(route('classrooms.promote-all'), {}, { preserveScroll: true });
+    }
 }
 
-function promote(classroom) {
+async function promote(classroom) {
     const target = classroom.promotion_target_id
         ? props.allClassrooms.find((option) => option.id === classroom.promotion_target_id)
         : null;
@@ -103,15 +113,27 @@ function promote(classroom) {
         ? 'alumni (akun login dihapus, riwayat & pinjaman tetap tersimpan)'
         : (target?.name ?? 'kelas tujuan');
 
-    if (! confirm(`Naikkan ${classroom.users_count} siswa dari "${classroom.name}" ke ${destination}?`)) {
-        return;
-    }
+    const confirmed = await confirmAction({
+        title: classroom.promotion_action === 'graduate' ? 'Luluskan kelas ini?' : 'Naikkan kelas ini?',
+        html: `${classroom.users_count} siswa dari <strong>${classroom.name}</strong> akan dipindahkan ke <strong>${destination}</strong>.`,
+        confirmButtonText: classroom.promotion_action === 'graduate' ? 'Ya, luluskan' : 'Ya, naikkan',
+        icon: 'question',
+    });
 
-    router.post(route('classrooms.promote', classroom.id), {}, { preserveScroll: true });
+    if (confirmed) {
+        router.post(route('classrooms.promote', classroom.id), {}, { preserveScroll: true });
+    }
 }
 
-function destroy(classroom) {
-    if (confirm(`Hapus kelas ${classroom.name}?`)) {
+async function destroy(classroom) {
+    const confirmed = await confirmAction({
+        title: 'Hapus kelas?',
+        text: `Kelas ${classroom.name} akan dihapus.`,
+        confirmButtonText: 'Hapus',
+        danger: true,
+    });
+
+    if (confirmed) {
         router.delete(route('classrooms.destroy', classroom.id), { preserveScroll: true });
     }
 }

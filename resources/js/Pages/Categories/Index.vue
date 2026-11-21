@@ -1,5 +1,6 @@
 <script setup>
 import { route } from 'ziggy-js';
+import { confirmAction } from '@/lib/sweetAlert';
 import { reactive } from 'vue';
 import { router } from '@inertiajs/vue3';
 import Button from '@/Components/ui/Button.vue';
@@ -22,8 +23,15 @@ function applyFilter() {
     router.get(route('categories.index'), cleanParams({ q: filters.q }), { preserveState: true, replace: true });
 }
 
-function destroy(category) {
-    if (confirm(`Hapus kategori ${category.code}?`)) {
+async function destroy(category) {
+    const confirmed = await confirmAction({
+        title: 'Hapus kategori?',
+        text: `Kategori ${category.code} — ${category.name} akan dihapus.`,
+        confirmButtonText: 'Hapus',
+        danger: true,
+    });
+
+    if (confirmed) {
         router.delete(route('categories.destroy', category.id), { preserveScroll: true });
     }
 }

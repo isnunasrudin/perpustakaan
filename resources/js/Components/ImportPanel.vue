@@ -1,9 +1,9 @@
 <script setup>
-import { onBeforeUnmount, onMounted, ref } from 'vue';
+import { ref } from 'vue';
 import { useForm } from '@inertiajs/vue3';
+import { Swal } from '@/lib/sweetAlert';
 import Button from '@/Components/ui/Button.vue';
 import Icon from '@/Components/ui/Icon.vue';
-import ImportPreview from '@/Components/ImportPreview.vue';
 
 const props = defineProps({
     title: { type: String, required: true },
@@ -15,37 +15,85 @@ const props = defineProps({
 });
 
 const open = ref(false);
-const modal = ref(false);
-const preview = ref(null);
 const loading = ref(false);
-const error = ref('');
 const form = useForm({ file: null });
 const fileInput = ref(null);
 
+const escape = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;',
+}[char]));
+
 function pickFile(event) {
     form.file = event.target.files?.[0] ?? null;
-    preview.value = null;
-    error.value = '';
 }
 
 function resetFile() {
     form.reset();
-    preview.value = null;
 
     if (fileInput.value) {
         fileInput.value.value = '';
     }
 }
 
+function previewHtml(preview) {
+    const statuses = {
+        valid: ['Siap', '#ecfdf5', '#047857'],
+        skipped: ['Dilewati', '#fffbeb', '#b45309'],
+        error: ['Gagal', '#fff1f2', '#be123c'],
+    };
+
+    const rows = preview.rows.map((row) => {
+        const [label, background, color] = statuses[row.status] ?? ['—', '#f3efe5', '#5c5446'];
+
+        return `<tr style="border-bottom:1px solid #f3efe5;vertical-align:top">
+            <td style="padding:8px 10px;font-family:ui-monospace,monospace;font-size:11px;color:#7b7262">${row.line}</td>
+            <td style="padding:8px 10px">
+                <div style="font-weight:600;color:#2e2a23">${escape(row.primary)}</div>
+                <div style="font-size:11px;color:#5c5446">${escape(row.secondary)}</div>
+                <div style="font-size:10px;color:#7b7262">${escape(row.meta)}</div>
+            </td>
+            <td style="padding:8px 10px;font-size:11px;line-height:1.5;color:${row.status === 'error' ? '#be123c' : '#5c5446'}">${escape(row.message)}</td>
+            <td style="padding:8px 10px;text-align:right">
+                <span style="display:inline-block;border-radius:999px;background:${background};color:${color};padding:3px 8px;font-size:10px;font-weight:600;white-space:nowrap">${label}</span>
+            </td>
+        </tr>`;
+    }).join('');
+
+    const chip = (value, label, background, color) =>
+        `<span style="display:inline-block;border-radius:999px;background:${background};color:${color};padding:4px 9px;font-size:11px;font-weight:600">${value} ${label}</span>`;
+
+    return `
+        <div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:14px">
+            ${chip(preview.summary.total, 'baris', '#f3efe5', '#453f34')}
+            ${chip(preview.summary.valid, 'siap', '#ecfdf5', '#047857')}
+            ${chip(preview.summary.skipped, 'dilewati', '#fffbeb', '#b45309')}
+            ${chip(preview.summary.error, 'gagal', '#fff1f2', '#be123c')}
+        </div>
+        <div style="max-height:46vh;overflow:auto;border:1px solid #e6e0d2;border-radius:12px;text-align:left">
+            <table style="width:100%;border-collapse:collapse;font-size:12px;text-align:left;background:#fbf9f3">
+                <thead style="position:sticky;top:0;background:#f6f3ea;z-index:1">
+                    <tr style="font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#7b7262">
+                        <th style="padding:9px 10px">Baris</th>
+                        <th style="padding:9px 10px">Data</th>
+                        <th style="padding:9px 10px">Keterangan</th>
+                        <th style="padding:9px 10px;text-align:right">Status</th>
+                    </tr>
+                </thead>
+                <tbody>${rows}</tbody>
+            </table>
+        </div>
+        ${preview.truncated ? '<p style="margin:10px 0 0;font-size:11px;color:#7b7262">Hanya 100 baris pertama ditampilkan; sisanya tetap diproses saat impor.</p>' : ''}
+    `;
+}
+
 async function requestPreview() {
     if (! form.file) {
-        error.value = 'Pilih berkas Excel/CSV terlebih dahulu.';
+        await Swal.fire({ icon: 'error', title: 'Berkas belum dipilih', text: 'Pilih berkas Excel/CSV terlebih dahulu.' });
 
         return;
     }
 
     loading.value = true;
-    error.value = '';
 
     try {
         const body = new FormData();
@@ -65,40 +113,62 @@ async function requestPreview() {
             throw new Error(data?.message ?? data?.errors?.file?.[0] ?? 'Gagal membaca berkas.');
         }
 
-        preview.value = await response.json();
-        modal.value = true;
+        const preview = await response.json();
+
+        const result = await Swal.fire({
+            title: `Pratinjau impor ${props.noun}`,
+            html: previewHtml(preview),
+            width: 'min(960px, 94vw)',
+            showCancelButton: true,
+            confirmButtonText: 'Impor sekarang',
+            cancelButtonText: 'Batal',
+            reverseButtons: true,
+            confirmButtonColor: '#223f37',
+            cancelButtonColor: '#7b7262',
+            focusCancel: false,
+            didOpen: () => {
+                const confirmButton = Swal.getConfirmButton();
+
+                if (confirmButton && preview.summary.valid === 0) {
+                    confirmButton.disabled = true;
+                    confirmButton.style.opacity = '0.45';
+                    confirmButton.style.cursor = 'not-allowed';
+                }
+            },
+        });
+
+        if (result.isConfirmed) {
+            confirmImport();
+        }
     } catch (requestError) {
-        error.value = requestError.message;
+        await Swal.fire({
+            icon: 'error',
+            title: 'Gagal membaca berkas',
+            text: requestError.message,
+        });
     } finally {
         loading.value = false;
     }
 }
 
 function confirmImport() {
+    Swal.fire({
+        title: 'Mengimpor…',
+        allowOutsideClick: false,
+        allowEscapeKey: false,
+        didOpen: () => Swal.showLoading(),
+    });
+
     form.post(props.importUrl, {
         forceFormData: true,
         preserveScroll: true,
         onSuccess: () => {
-            modal.value = false;
+            Swal.close();
             resetFile();
         },
+        onError: () => Swal.close(),
     });
 }
-
-function closeModal() {
-    if (! form.processing) {
-        modal.value = false;
-    }
-}
-
-function onKeydown(event) {
-    if (event.key === 'Escape' && modal.value) {
-        closeModal();
-    }
-}
-
-onMounted(() => document.addEventListener('keydown', onKeydown));
-onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown));
 </script>
 
 <template>
@@ -129,50 +199,9 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown));
                 <Button v-if="templateUrl" :href="templateUrl" variant="secondary" download>Unduh template</Button>
             </form>
 
-            <p v-if="error" class="mt-2 text-sm text-rose-600">{{ error }}</p>
             <p class="mt-3 text-xs text-slate-500">
                 Pratinjau wajib ditampilkan sebelum impor. Anda bisa memeriksa baris bermasalah lalu membatalkan.
             </p>
         </div>
-
-        <Teleport to="body">
-            <div v-if="modal" class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-950/45 p-4 backdrop-blur-sm sm:items-center"
-                 role="dialog" aria-modal="true" aria-labelledby="import-preview-title" @click.self="closeModal">
-                <div class="my-4 w-full max-w-5xl overflow-hidden rounded-2xl border border-slate-200 bg-parchment shadow-2xl">
-                    <div class="flex items-start justify-between gap-4 border-b border-slate-200 px-5 py-4">
-                        <div>
-                            <h2 id="import-preview-title" class="font-display text-xl text-slate-900">Pratinjau impor {{ noun }}</h2>
-                            <p class="mt-0.5 text-xs text-slate-500">
-                                Periksa hasil di bawah. Impor baru dijalankan setelah Anda menekan “Impor sekarang”.
-                            </p>
-                        </div>
-                        <button type="button" class="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
-                                aria-label="Tutup pratinjau" @click="closeModal">
-                            <Icon name="close" class="size-5" />
-                        </button>
-                    </div>
-
-                    <div v-if="preview" class="max-h-[70vh] overflow-y-auto p-4">
-                        <ImportPreview :preview="preview" :noun="noun" compact />
-                    </div>
-
-                    <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-white px-5 py-3">
-                        <p class="text-xs text-slate-500">
-                            {{ preview?.summary.valid ?? 0 }} baris siap diimpor
-                            <span v-if="(preview?.summary.skipped ?? 0) + (preview?.summary.error ?? 0) > 0">
-                                · {{ (preview?.summary.skipped ?? 0) + (preview?.summary.error ?? 0) }} dilewati/gagal
-                            </span>
-                        </p>
-
-                        <div class="flex items-center gap-2">
-                            <Button variant="secondary" :disabled="form.processing" @click="closeModal">Batal</Button>
-                            <Button :disabled="form.processing || (preview?.summary.valid ?? 0) === 0" @click="confirmImport">
-                                {{ form.processing ? 'Mengimpor…' : 'Impor sekarang' }}
-                            </Button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </Teleport>
     </div>
 </template>

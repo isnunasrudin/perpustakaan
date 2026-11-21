@@ -1,7 +1,8 @@
 <script setup>
 import { route } from 'ziggy-js';
+import { Swal, confirmAction } from '@/lib/sweetAlert';
 import { computed, reactive } from 'vue';
-import { router, useForm } from '@inertiajs/vue3';
+import { router } from '@inertiajs/vue3';
 import Badge from '@/Components/ui/Badge.vue';
 import Button from '@/Components/ui/Button.vue';
 import Card from '@/Components/ui/Card.vue';
@@ -14,7 +15,6 @@ import PageHeader from '@/Components/ui/PageHeader.vue';
 import Pagination from '@/Components/ui/Pagination.vue';
 import SearchSelect from '@/Components/ui/SearchSelect.vue';
 import Select from '@/Components/ui/Select.vue';
-import Textarea from '@/Components/ui/Textarea.vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import { cleanParams } from '@/lib/url';
 
@@ -33,28 +33,48 @@ const filters = reactive({
 
 const currentYear = new Date().getFullYear();
 const yearOptions = Array.from({ length: 26 }, (_, index) => currentYear + 1 - index);
-const transferTarget = reactive({ member: null });
-const transferForm = useForm({ graduation_year: currentYear, notes: '' });
-
 function openTransfer(member) {
-    transferTarget.member = member;
-    transferForm.graduation_year = currentYear;
-    transferForm.notes = '';
-    transferForm.clearErrors();
-}
+    const escape = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;',
+    }[char]));
 
-function closeTransfer() {
-    transferTarget.member = null;
-}
+    const yearOptionsHtml = yearOptions
+        .map((year) => `<option value="${year}" ${year === currentYear ? 'selected' : ''}>${year}</option>`)
+        .join('');
 
-function submitTransfer() {
-    transferForm.post(route('alumni.transfer', transferTarget.member.id), {
-        preserveScroll: true,
-        onSuccess: () => closeTransfer(),
+    Swal.fire({
+        title: 'Jadikan alumni',
+        html: `
+            <p style="margin:0 0 12px;font-size:13px;color:#5c5446">
+                <strong style="color:#1c1915">${escape(member.name)}</strong><br>
+                ${escape(member.nis_nip || member.username)}
+            </p>
+            <label style="display:block;margin-bottom:4px;text-align:left;font-size:12px;font-weight:500;color:#453f34">Tahun lulus</label>
+            <select id="swal-year" class="swal2-select" style="width:100%;margin:0 0 12px">${yearOptionsHtml}</select>
+            <label style="display:block;margin-bottom:4px;text-align:left;font-size:12px;font-weight:500;color:#453f34">Catatan (opsional)</label>
+            <textarea id="swal-notes" class="swal2-textarea" placeholder="cth. lulus 2026" style="width:100%;margin:0"></textarea>
+            <p style="margin:12px 0 0;text-align:left;font-size:11px;line-height:1.6;color:#7b7262">
+                Akun login dihapus permanen. Riwayat pinjaman dan denda tetap tersimpan dan dapat dibuka di halaman alumni.
+            </p>`,
+        showCancelButton: true,
+        confirmButtonText: 'Pindahkan',
+        cancelButtonText: 'Batal',
+        focusConfirm: false,
+        reverseButtons: true,
+        confirmButtonColor: '#223f37',
+        cancelButtonColor: '#7b7262',
+        preConfirm: () => ({
+            graduation_year: Number(document.getElementById('swal-year').value),
+            notes: document.getElementById('swal-notes').value,
+        }),
+    }).then((result) => {
+        if (! result.isConfirmed) {
+            return;
+        }
+
+        router.post(route('alumni.transfer', member.id), result.value, { preserveScroll: true });
     });
 }
-const importOpen = reactive({ open: false });
-
 const classOptions = computed(() => props.classrooms.map((classroom) => ({ value: classroom.id, label: classroom.name })));
 
 const roleBadges = {
@@ -68,8 +88,15 @@ function applyFilter() {
     router.get(route('members.index'), cleanParams(filters), { preserveState: true, replace: true });
 }
 
-function resetPassword(member) {
-    if (confirm(`Reset kata sandi ${member.name} ke NIS/NIP?`)) {
+async function resetPassword(member) {
+    const confirmed = await confirmAction({
+        title: 'Reset kata sandi?',
+        text: `Kata sandi ${member.name} akan direset ke NIS/NIP.`,
+        confirmButtonText: 'Reset',
+        icon: 'question',
+    });
+
+    if (confirmed) {
         router.post(route('members.reset-password', member.id), {}, { preserveScroll: true });
     }
 }
@@ -78,8 +105,15 @@ function toggleActive(member) {
     router.patch(route('members.toggle-active', member.id), {}, { preserveScroll: true });
 }
 
-function destroy(member) {
-    if (confirm(`Hapus anggota ${member.name}?`)) {
+async function destroy(member) {
+    const confirmed = await confirmAction({
+        title: 'Hapus anggota?',
+        text: `${member.name} akan dihapus.`,
+        confirmButtonText: 'Hapus',
+        danger: true,
+    });
+
+    if (confirmed) {
         router.delete(route('members.destroy', member.id), { preserveScroll: true });
     }
 }
@@ -195,33 +229,5 @@ function destroy(member) {
             </Card>
         </div>
 
-        <div v-if="transferTarget.member" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
-             role="dialog" aria-modal="true" aria-labelledby="transfer-title">
-            <div class="w-full max-w-md rounded-xl bg-white p-5 shadow-xl">
-                <h2 id="transfer-title" class="text-lg font-semibold text-slate-800">Jadikan alumni</h2>
-                <p class="mt-1 text-sm text-slate-600">{{ transferTarget.member.name }} · {{ transferTarget.member.nis_nip || transferTarget.member.username }}</p>
-
-                <form class="mt-4 space-y-4" @submit.prevent="submitTransfer">
-                    <SearchSelect v-model="transferForm.graduation_year" label="Tahun lulus"
-                                  :options="yearOptions" :error="transferForm.errors.graduation_year"
-                                  search-placeholder="Cari tahun…" />
-
-                    <Textarea v-model="transferForm.notes" label="Catatan (opsional)"
-                              :error="transferForm.errors.notes" rows="2" placeholder="cth. lulus 2026" />
-
-                    <p v-if="transferForm.errors.member" class="text-sm text-rose-600">{{ transferForm.errors.member }}</p>
-
-                    <p class="text-xs text-slate-500">
-                        Akun login dihapus permanen. Seluruh riwayat pinjaman dan denda tetap tersimpan
-                        dan dapat dibuka di halaman alumni.
-                    </p>
-
-                    <div class="flex justify-end gap-2">
-                        <Button type="button" variant="secondary" @click="closeTransfer">Batal</Button>
-                        <Button type="submit" :disabled="transferForm.processing">Pindahkan</Button>
-                    </div>
-                </form>
-            </div>
-        </div>
     </AppLayout>
 </template>

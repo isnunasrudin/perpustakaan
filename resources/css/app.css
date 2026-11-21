@@ -173,3 +173,29 @@
     }
 }
 
+
+
+/* SweetAlert2 — selaras dengan tema aplikasi */
+.swal-app-popup {
+    border-radius: 1rem !important;
+    font-family: var(--font-sans) !important;
+    color: var(--color-slate-800);
+}
+
+.swal-app-title {
+    font-family: var(--font-display) !important;
+    font-weight: 500 !important;
+    color: var(--color-slate-900) !important;
+}
+
+.swal2-html-container {
+    font-size: 0.875rem !important;
+    line-height: 1.6 !important;
+    color: var(--color-slate-600) !important;
+}
+
+.swal-app-confirm,
+.swal-app-cancel {
+    border-radius: 0.5rem !important;
+    font-weight: 500 !important;
+}

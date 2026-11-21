@@ -1,3 +1,4 @@
+import 'sweetalert2/dist/sweetalert2.min.css';
 import { createInertiaApp } from '@inertiajs/vue3';
 import { createApp, h } from 'vue';
 import { ZiggyVue } from 'ziggy-js';

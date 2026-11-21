@@ -1,5 +1,6 @@
 <script setup>
 import { route } from 'ziggy-js';
+import { confirmAction } from '@/lib/sweetAlert';
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { router, useForm } from '@inertiajs/vue3';
 import Badge from '@/Components/ui/Badge.vue';
@@ -348,8 +349,15 @@ function extend(loan) {
     router.post(route('circulation.extend', loan.id), {}, { preserveScroll: true, onSuccess: () => resetDesk() });
 }
 
-function markLost() {
-    if (confirm('Tandai eksemplar ini hilang? Akan dibuat denda seharga buku.')) {
+async function markLost() {
+    const confirmed = await confirmAction({
+        title: 'Tandai eksemplar hilang?',
+        text: 'Denda seharga buku akan dibuat dan eksemplar ditandai hilang.',
+        confirmButtonText: 'Ya, tandai hilang',
+        danger: true,
+    });
+
+    if (confirmed) {
         router.post(route('circulation.lost', view.value.activeLoan.id), { notes: 'Dilaporkan hilang di meja sirkulasi' }, {
             preserveScroll: true,
             onSuccess: () => resetDesk(),

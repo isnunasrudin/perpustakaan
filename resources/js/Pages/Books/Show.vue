@@ -1,5 +1,6 @@
 <script setup>
 import { route } from 'ziggy-js';
+import { confirmAction } from '@/lib/sweetAlert';
 import { router } from '@inertiajs/vue3';
 import Badge from '@/Components/ui/Badge.vue';
 import Button from '@/Components/ui/Button.vue';
@@ -14,8 +15,15 @@ const props = defineProps({
     book: { type: Object, required: true },
 });
 
-function destroy() {
-    if (confirm(`Hapus buku ${props.book.title}?`)) {
+async function destroy() {
+    const confirmed = await confirmAction({
+        title: 'Hapus buku?',
+        text: `"${props.book.title}" akan dihapus dari katalog.`,
+        confirmButtonText: 'Hapus',
+        danger: true,
+    });
+
+    if (confirmed) {
         router.delete(route('books.destroy', props.book.id));
     }
 }
