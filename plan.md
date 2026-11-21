@@ -121,6 +121,10 @@ master data penting memakai `SoftDeletes`, uang bertipe `unsignedInteger` (rupia
   `php artisan sip:sync-alumni` (dry-run default, `--write` untuk menerapkan) — pinjaman aktif
   dan denda ikut dialihkan, lalu user dihapus permanen. Importer juga mengenali label ini dan
   mengarahkan pinjaman ke `Alumnus` alih-alih membuat user.
+- **Rombel dari akhiran nama:** `php artisan sip:sync-rombel` memisahkan akhiran `1`–`3`
+  (mis. `XI TKJ 2`) menjadi kelas `XI TKJ 2`, membersihkan nama, dan memperbarui siswa + alumni.
+  Kelas lama yang sudah tidak ada di master dibuat sebagai arsip nonaktif. Importer juga
+  menerapkan aturan yang sama saat mengimpor anggota baru.
   **Tidak ada registrasi publik.** Password awal = tanggal lahir / NIS, wajib ganti saat login pertama
   (`must_change_password`).
 

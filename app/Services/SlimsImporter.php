@@ -612,6 +612,7 @@ class SlimsImporter
         $usedUsernames = User::query()->pluck('username')->filter()->flip()->all();
         $usedEmails = User::query()->pluck('email')->filter()->flip()->all();
         $typeCache = [];
+        $rombelService = app(RombelService::class);
 
         $created = 0;
         $skipped = 0;
@@ -632,7 +633,7 @@ class SlimsImporter
             $query->limit($limit);
         }
 
-        $query->chunk(400, function ($rows) use (&$created, &$skipped, &$alumniCount, &$samples, &$batch, $write, $existing, $existingAlumni, &$usedUsernames, &$usedEmails, &$typeCache, $fastHash): void {
+        $query->chunk(400, function ($rows) use (&$created, &$skipped, &$alumniCount, &$samples, &$batch, $write, $existing, $existingAlumni, &$usedUsernames, &$usedEmails, &$typeCache, $fastHash, $rombelService): void {
             foreach ($rows as $row) {
                 $username = trim((string) $row->member_id);
                 $rawName = trim((string) $row->member_name);
@@ -655,6 +656,17 @@ class SlimsImporter
                     $cleanName = trim((string) preg_replace('/\s*\(\s*ALUMNI\b[^)]*\)\s*$/i', '', $rawName));
                     $year = preg_match('/\(\s*ALUMNI\b[^)]*?(\d{4})/i', $rawName, $yearMatch) === 1 ? (int) $yearMatch[1] : null;
 
+                    $parsed = $rombelService->split($cleanName);
+                    $cleanName = $parsed['name'];
+                    $baseClass = $classId ? Classroom::query()->find($classId) : null;
+                    $rombelClass = $baseClass && $parsed['rombel']
+                        ? $rombelService->classroomFor($baseClass, $parsed['rombel'], $write)
+                        : null;
+
+                    if ($rombelClass?->id) {
+                        $classId = $rombelClass->id;
+                    }
+
                     if ($write) {
                         Alumnus::query()->updateOrCreate(
                             ['slims_member_id' => $username],
@@ -664,6 +676,7 @@ class SlimsImporter
                                 'nis_nip' => Str::limit($username, 50, ''),
                                 'class_id' => $classId,
                                 'major_id' => $majorId,
+                                'classroom_name' => $rombelClass?->name,
                                 'graduation_year' => $year,
                                 'transferred_at' => now(),
                                 'notes' => 'Impor SLiMS — alumni dengan tanggungan',
@@ -685,6 +698,17 @@ class SlimsImporter
 
                 [$role, $classId, $majorId] = $this->resolveMemberType($row, $write, $typeCache);
 
+                $parsedStudent = $rombelService->split($rawName);
+                $cleanStudentName = $parsedStudent['name'];
+                $baseClass = $classId ? Classroom::query()->find($classId) : null;
+                $rombelClass = $baseClass && $parsedStudent['rombel']
+                    ? $rombelService->classroomFor($baseClass, $parsedStudent['rombel'], $write)
+                    : null;
+
+                if ($rombelClass?->id) {
+                    $classId = $rombelClass->id;
+                }
+
                 $email = trim((string) $row->member_email);
                 $email = filter_var($email, FILTER_VALIDATE_EMAIL) && ! isset($usedEmails[mb_strtolower($email)])
                     ? $email
@@ -692,7 +716,7 @@ class SlimsImporter
 
                 $mapped = [
                     'slims_member_id' => $row->member_id,
-                    'name' => Str::limit(trim((string) $row->member_name), 100, ''),
+                    'name' => Str::limit(trim($cleanStudentName), 100, ''),
                     'username' => Str::limit($username, 50, ''),
                     'nis_nip' => Str::limit($username, 30, ''),
                     'email' => $email,
