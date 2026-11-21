@@ -32,10 +32,20 @@ class ClassroomController extends Controller
             ->paginate(15)
             ->withQueryString();
 
+        $mappedClasses = Classroom::query()
+            ->where('promotion_action', '!=', 'none')
+            ->withCount(['users as students_count' => fn ($query) => $query->where('role', 'siswa')])
+            ->get();
+
         return Inertia::render('Classrooms/Index', [
             'classrooms' => $classrooms,
             'allClassrooms' => Classroom::query()->where('is_active', true)->orderBy('name')->get(['id', 'name', 'grade_level']),
             'majors' => Major::query()->orderBy('code')->get(['id', 'code', 'name']),
+            'promotionSummary' => [
+                'classes' => $mappedClasses->where('students_count', '>', 0)->count(),
+                'students' => (int) $mappedClasses->sum('students_count'),
+                'graduates' => $mappedClasses->where('promotion_action', 'graduate')->where('students_count', '>', 0)->count(),
+            ],
             'filters' => ['q' => $search, 'major_id' => $majorId],
         ]);
     }
@@ -85,6 +95,99 @@ class ClassroomController extends Controller
         ]);
 
         return back()->with('status', 'Arah naik kelas "'.$classroom->name.'" diperbarui.');
+    }
+
+    public function promoteAll(AlumniService $alumni): RedirectResponse
+    {
+        $classes = Classroom::query()
+            ->where('promotion_action', '!=', 'none')
+            ->with('promotionTarget')
+            ->get()
+            ->sortByDesc('grade_level');
+
+        // Ambil daftar siswa SEBELUM ada yang dipindahkan agar siswa yang baru
+        // masuk ke kelas tujuan tidak ikut diproses dua kali.
+        $snapshots = [];
+
+        foreach ($classes as $classroom) {
+            $ids = User::query()
+                ->where('class_id', $classroom->id)
+                ->where('role', 'siswa')
+                ->pluck('id');
+
+            if ($ids->isNotEmpty()) {
+                $snapshots[] = ['classroom' => $classroom, 'ids' => $ids];
+            }
+        }
+
+        if ($snapshots === []) {
+            return back()->withErrors(['promotion' => 'Belum ada kelas dengan arah naik kelas dan siswa.']);
+        }
+
+        $promoted = 0;
+        $graduated = 0;
+        $processedClasses = 0;
+        $errors = [];
+
+        foreach ($snapshots as $snapshot) {
+            $classroom = $snapshot['classroom'];
+            $ids = $snapshot['ids'];
+
+            if ($classroom->promotion_action === 'class') {
+                $target = $classroom->promotionTarget;
+
+                if (! $target instanceof Classroom || $target->is($classroom)) {
+                    $errors[] = '"'.$classroom->name.'": kelas tujuan tidak valid.';
+
+                    continue;
+                }
+
+                User::query()->whereIn('id', $ids)->update(['class_id' => $target->id]);
+                $promoted += $ids->count();
+                $processedClasses++;
+
+                ActivityLog::record(
+                    'promoted',
+                    $classroom,
+                    'Menaikkan '.$ids->count().' siswa dari "'.$classroom->name.'" ke "'.$target->name.'" (massal).',
+                );
+
+                continue;
+            }
+
+            $students = User::query()->whereIn('id', $ids)->get();
+
+            foreach ($students as $student) {
+                try {
+                    $alumni->transfer(
+                        $student,
+                        (int) now()->year,
+                        'Lulus dari '.$classroom->name.' (naik kelas massal)',
+                        allowActiveLoans: true,
+                    );
+                    $graduated++;
+                } catch (\Throwable $exception) {
+                    $errors[] = $student->name.': '.$exception->getMessage();
+                }
+            }
+
+            $processedClasses++;
+            ActivityLog::record(
+                'graduated',
+                $classroom,
+                'Meluluskan '.$students->count().' siswa dari "'.$classroom->name.'" ke alumni (massal).',
+            );
+        }
+
+        $message = $processedClasses.' kelas diproses: '.$promoted.' siswa naik kelas, '.$graduated.' siswa lulus ke alumni.';
+
+        if ($errors !== []) {
+            $message .= ' '.count($errors).' masalah dilaporkan.';
+        }
+
+        return back()
+            ->with('status', $message)
+            ->with('import_errors', array_slice($errors, 0, 5));
     }
 
     public function promote(Classroom $classroom, AlumniService $alumni): RedirectResponse

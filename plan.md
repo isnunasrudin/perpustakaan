@@ -359,6 +359,8 @@ class Tailwind yang di-copy antar halaman. Nama komponen harus sama dengan path 
 - [x] **Naik Kelas otomatis**: tiap kelas dipetakan ke kelas tujuan atau "Lulus ke alumni";
       sekali klik memindahkan seluruh siswa (`POST /kelas/{id}/naik-kelas`), termasuk pemetaan inline
       di daftar kelas dan validasi tujuan. Kelulusan mempertahankan pinjaman/denda sebagai alumni.
+      **Naik Kelas Massal** memproses semua kelas yang sudah dipetakan sekaligus dengan snapshot siswa
+      (siswa yang baru naik tidak ikut diproses dua kali).
 - [x] CRUD buku + upload sampul + CRUD eksemplar (auto-generate `inventory_code`)
 - [x] **Buat eksemplar massal** 1–500 sekaligus (`POST /buku/{book}/eksemplar/massal`): kode inventaris
       berurutan dibuat sekali pindai database (`InventoryCodeGenerator::many`), sumber/rak/harga seragam,

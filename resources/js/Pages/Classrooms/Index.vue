@@ -16,6 +16,7 @@ import { cleanParams } from '@/lib/url';
 const props = defineProps({
     classrooms: { type: Object, required: true },
     allClassrooms: { type: Array, default: () => [] },
+    promotionSummary: { type: Object, default: () => ({ classes: 0, students: 0, graduates: 0 }) },
     majors: { type: Array, default: () => [] },
     filters: { type: Object, default: () => ({}) },
 });
@@ -70,6 +71,16 @@ function savePromotion(classroom, event) {
     }, { preserveScroll: true });
 }
 
+function promoteAll() {
+    const { classes, students, graduates } = props.promotionSummary;
+
+    if (classes === 0 || ! confirm(`Proses naik kelas untuk ${classes} kelas (${students} siswa)? ${graduates} kelas akan diluluskan ke alumni.`)) {
+        return;
+    }
+
+    router.post(route('classrooms.promote-all'), {}, { preserveScroll: true });
+}
+
 function promote(classroom) {
     const target = classroom.promotion_target_id
         ? props.allClassrooms.find((option) => option.id === classroom.promotion_target_id)
@@ -97,6 +108,11 @@ function destroy(classroom) {
     <AppLayout title="Kelas">
         <PageHeader title="Kelas" description="Rombongan belajar per jurusan dan tingkat. Kelas dipakai saat menambah anggota siswa.">
             <template #actions>
+                <Button variant="secondary" :disabled="promotionSummary.classes === 0"
+                        :title="promotionSummary.classes === 0 ? 'Atur arah naik kelas terlebih dahulu' : 'Jalankan semua kelas yang sudah dipetakan'"
+                        @click="promoteAll">
+                    Naik Kelas Massal
+                </Button>
                 <Button :href="route('classrooms.create')">Tambah kelas</Button>
             </template>
         </PageHeader>
