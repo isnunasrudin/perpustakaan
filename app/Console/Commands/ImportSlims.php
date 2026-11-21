@@ -66,6 +66,10 @@ class ImportSlims extends Command
                 $this->line('jurusan/kelas baru: '.collect($data['types_created'])->pluck('name')->implode(', '));
             }
 
+            if (! empty($data['alumni'])) {
+                $this->line('alumni (berlabel ALUMNI): '.$data['alumni']);
+            }
+
             foreach ($data['samples'] as $index => $sample) {
                 $this->line('  contoh #'.($index + 1).': '.json_encode($sample, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
             }

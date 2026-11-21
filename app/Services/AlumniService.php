@@ -17,16 +17,20 @@ class AlumniService
      * Pindahkan satu anggota menjadi alumni: salin identitas, alihkan seluruh
      * pinjaman & denda ke alumni, lalu hapus permanen baris user.
      */
-    public function transfer(User $user, ?int $graduationYear = null, ?string $notes = null): Alumnus
-    {
-        if ($user->loans()->where('status', LoanStatus::Dipinjam->value)->exists()) {
+    public function transfer(
+        User $user,
+        ?int $graduationYear = null,
+        ?string $notes = null,
+        bool $allowActiveLoans = false,
+        ?string $name = null,
+    ): Alumnus {
+        if (! $allowActiveLoans && $user->loans()->where('status', LoanStatus::Dipinjam->value)->exists()) {
             throw new CirculationException('Anggota "'.$user->name.'" masih memiliki pinjaman aktif. Kembalikan atau tandai hilang terlebih dahulu.');
         }
 
-        return DB::transaction(function () use ($user, $graduationYear, $notes): Alumnus {
-            $alumnus = Alumnus::query()->create([
-                'slims_member_id' => $user->slims_member_id,
-                'name' => $user->name,
+        return DB::transaction(function () use ($user, $graduationYear, $notes, $name): Alumnus {
+            $attributes = [
+                'name' => $name ?? $user->name,
                 'username' => $user->username,
                 'nis_nip' => $user->nis_nip,
                 'class_id' => $user->class_id,
@@ -35,7 +39,11 @@ class AlumniService
                 'graduation_year' => $graduationYear,
                 'transferred_at' => now(),
                 'notes' => $notes,
-            ]);
+            ];
+
+            $alumnus = filled($user->slims_member_id)
+                ? Alumnus::query()->updateOrCreate(['slims_member_id' => $user->slims_member_id], $attributes)
+                : Alumnus::query()->create($attributes);
 
             $this->reassign($user, $alumnus);
 

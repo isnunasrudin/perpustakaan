@@ -117,6 +117,10 @@ master data penting memakai `SoftDeletes`, uang bertipe `unsignedInteger` (rupia
   (`User` atau `Alumnus`), sehingga saat anggota dipindahkan ke alumni: identitas disalin,
   seluruh riwayat dialihkan, lalu baris user **dihapus permanen** tanpa kehilangan riwayat.
   Transfer tersedia per anggota dan per kelas (massal). Alumni tidak bisa login/meminjam.
+  **Sinkronisasi SLiMS:** user berlabel `(ALUMNI …)` dipindahkan ke alumni lewat
+  `php artisan sip:sync-alumni` (dry-run default, `--write` untuk menerapkan) — pinjaman aktif
+  dan denda ikut dialihkan, lalu user dihapus permanen. Importer juga mengenali label ini dan
+  mengarahkan pinjaman ke `Alumnus` alih-alih membuat user.
   **Tidak ada registrasi publik.** Password awal = tanggal lahir / NIS, wajib ganti saat login pertama
   (`must_change_password`).
 

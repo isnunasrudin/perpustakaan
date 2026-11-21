@@ -6,6 +6,7 @@ use App\Enums\CopyStatus;
 use App\Enums\Gmd;
 use App\Enums\LoanStatus;
 use App\Enums\Role;
+use App\Models\Alumnus;
 use App\Models\Author;
 use App\Models\Book;
 use App\Models\BookCopy;
@@ -607,12 +608,14 @@ class SlimsImporter
     private function importMembers(bool $write, ?int $limit, bool $fastHash): array
     {
         $existing = User::query()->whereNotNull('slims_member_id')->pluck('id', 'slims_member_id')->all();
+        $existingAlumni = Alumnus::query()->whereNotNull('slims_member_id')->pluck('id', 'slims_member_id')->all();
         $usedUsernames = User::query()->pluck('username')->filter()->flip()->all();
         $usedEmails = User::query()->pluck('email')->filter()->flip()->all();
         $typeCache = [];
 
         $created = 0;
         $skipped = 0;
+        $alumniCount = 0;
         $samples = [];
         $batch = [];
 
@@ -629,11 +632,52 @@ class SlimsImporter
             $query->limit($limit);
         }
 
-        $query->chunk(400, function ($rows) use (&$created, &$skipped, &$samples, &$batch, $write, $existing, &$usedUsernames, &$usedEmails, &$typeCache, $fastHash): void {
+        $query->chunk(400, function ($rows) use (&$created, &$skipped, &$alumniCount, &$samples, &$batch, $write, $existing, $existingAlumni, &$usedUsernames, &$usedEmails, &$typeCache, $fastHash): void {
             foreach ($rows as $row) {
                 $username = trim((string) $row->member_id);
+                $rawName = trim((string) $row->member_name);
 
-                if ($username === '' || isset($existing[$row->member_id]) || isset($usedUsernames[$username])) {
+                if ($username === '') {
+                    $skipped++;
+
+                    continue;
+                }
+
+                // Anggota SLiMS berlabel "(ALUMNI ...)" tetap alumni, walau masih punya tanggungan.
+                if (preg_match('/\(\s*ALUMNI\b/i', $rawName) === 1) {
+                    if (isset($existingAlumni[$username])) {
+                        $skipped++;
+
+                        continue;
+                    }
+
+                    [$role, $classId, $majorId] = $this->resolveMemberType($row, $write, $typeCache);
+                    $cleanName = trim((string) preg_replace('/\s*\(\s*ALUMNI\b[^)]*\)\s*$/i', '', $rawName));
+                    $year = preg_match('/\(\s*ALUMNI\b[^)]*?(\d{4})/i', $rawName, $yearMatch) === 1 ? (int) $yearMatch[1] : null;
+
+                    if ($write) {
+                        Alumnus::query()->updateOrCreate(
+                            ['slims_member_id' => $username],
+                            [
+                                'name' => Str::limit($cleanName !== '' ? $cleanName : $rawName, 255, ''),
+                                'username' => Str::limit($username, 50, ''),
+                                'nis_nip' => Str::limit($username, 50, ''),
+                                'class_id' => $classId,
+                                'major_id' => $majorId,
+                                'graduation_year' => $year,
+                                'transferred_at' => now(),
+                                'notes' => 'Impor SLiMS — alumni dengan tanggungan',
+                            ],
+                        );
+                    }
+
+                    $existingAlumni[$username] = true;
+                    $alumniCount++;
+
+                    continue;
+                }
+
+                if (isset($existing[$row->member_id]) || isset($usedUsernames[$username])) {
                     $skipped++;
 
                     continue;
@@ -693,7 +737,7 @@ class SlimsImporter
             User::query()->insert($batch);
         }
 
-        return ['created' => $created, 'skipped' => $skipped, 'samples' => $samples, 'types_created' => $this->logged];
+        return ['created' => $created, 'skipped' => $skipped, 'alumni' => $alumniCount, 'samples' => $samples, 'types_created' => $this->logged];
     }
 
     private function isExpired(mixed $expireDate): bool
@@ -794,6 +838,7 @@ class SlimsImporter
     {
         $copies = BookCopy::query()->whereNotNull('slims_item_id')->pluck('id', 'inventory_code')->all();
         $members = User::query()->whereNotNull('slims_member_id')->pluck('id', 'slims_member_id')->all();
+        $alumni = Alumnus::query()->whereNotNull('slims_member_id')->pluck('id', 'slims_member_id')->all();
         $existing = Loan::query()->whereNotNull('slims_loan_id')->pluck('id', 'slims_loan_id')->all();
 
         // Untuk dry-run saat katalog belum diimpor: validasi langsung ke SLiMS.
@@ -827,16 +872,19 @@ class SlimsImporter
             $query->limit($limit);
         }
 
-        $query->chunk(600, function ($rows) use (&$created, &$skipped, &$samples, &$batch, &$activeCopyIds, $write, $copies, $members, $existing, $itemExists, $memberExists): void {
+        $query->chunk(600, function ($rows) use (&$created, &$skipped, &$samples, &$batch, &$activeCopyIds, $write, $copies, $members, $alumni, $existing, $itemExists, $memberExists): void {
             foreach ($rows as $row) {
                 $itemCode = trim((string) $row->item_code);
                 $memberKey = trim((string) $row->member_id);
 
                 $copyId = $copies[$itemCode] ?? null;
-                $memberId = $members[$memberKey] ?? null;
+                $userId = $members[$memberKey] ?? null;
+                $alumniId = $alumni[$memberKey] ?? null;
+                $borrowerType = $alumniId !== null ? Alumnus::class : User::class;
+                $borrowerId = $alumniId ?? $userId;
 
                 $copyExists = $copyId !== null || (! $write && isset($itemExists[$itemCode]));
-                $memberExistsRow = $memberId !== null || (! $write && isset($memberExists[$memberKey]));
+                $memberExistsRow = $borrowerId !== null || (! $write && isset($memberExists[$memberKey]));
 
                 if (isset($existing[$row->loan_id]) || ! $copyExists || ! $memberExistsRow) {
                     $skipped++;
@@ -845,7 +893,7 @@ class SlimsImporter
                 }
 
                 $copyId ??= 0;
-                $memberId ??= 0;
+                $borrowerId ??= 0;
 
                 $returned = (int) $row->is_return === 1;
                 $returnedAt = $returned ? ($row->return_date ?: $row->actual) : null;
@@ -854,8 +902,8 @@ class SlimsImporter
                     'slims_loan_id' => $row->loan_id,
                     'code' => 'SLIMS-'.$row->loan_id,
                     'book_copy_id' => $copyId,
-                    'borrower_type' => User::class,
-                    'borrower_id' => $memberId,
+                    'borrower_type' => $borrowerType,
+                    'borrower_id' => $borrowerId,
                     'borrowed_at' => $this->dateOrNull($row->loan_date),
                     'due_at' => $this->dateOrNull($row->due_date),
                     'returned_at' => $this->dateOrNull($returnedAt),
