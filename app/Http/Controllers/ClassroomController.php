@@ -2,11 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ActivityLog;
 use App\Models\Classroom;
 use App\Models\Major;
+use App\Models\User;
+use App\Services\AlumniService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -18,7 +23,7 @@ class ClassroomController extends Controller
         $majorId = $request->integer('major_id') ?: null;
 
         $classrooms = Classroom::query()
-            ->with('major')
+            ->with(['major', 'promotionTarget'])
             ->withCount('users')
             ->when($search !== '', fn ($query) => $query->where('name', 'like', "%{$search}%"))
             ->when($majorId, fn ($query) => $query->where('major_id', $majorId))
@@ -29,6 +34,7 @@ class ClassroomController extends Controller
 
         return Inertia::render('Classrooms/Index', [
             'classrooms' => $classrooms,
+            'allClassrooms' => Classroom::query()->where('is_active', true)->orderBy('name')->get(['id', 'name', 'grade_level']),
             'majors' => Major::query()->orderBy('code')->get(['id', 'code', 'name']),
             'filters' => ['q' => $search, 'major_id' => $majorId],
         ]);
@@ -38,6 +44,7 @@ class ClassroomController extends Controller
     {
         return Inertia::render('Classrooms/Form', [
             'classroom' => null,
+            'classrooms' => Classroom::query()->where('is_active', true)->orderBy('name')->get(['id', 'name', 'grade_level']),
             'majors' => Major::query()->orderBy('code')->get(['id', 'code', 'name']),
         ]);
     }
@@ -53,7 +60,8 @@ class ClassroomController extends Controller
     public function edit(Classroom $classroom): Response
     {
         return Inertia::render('Classrooms/Form', [
-            'classroom' => $classroom,
+            'classroom' => $classroom->load('promotionTarget'),
+            'classrooms' => Classroom::query()->where('is_active', true)->orderBy('name')->get(['id', 'name', 'grade_level']),
             'majors' => Major::query()->orderBy('code')->get(['id', 'code', 'name']),
         ]);
     }
@@ -64,6 +72,92 @@ class ClassroomController extends Controller
 
         return redirect()->route('classrooms.index')
             ->with('status', 'Kelas "'.$classroom->name.'" berhasil diperbarui.');
+    }
+
+    public function updatePromotion(Request $request, Classroom $classroom): RedirectResponse
+    {
+        $request->validate(['promotion' => ['nullable', 'string']]);
+        [$action, $targetId] = $this->resolvePromotion($request->input('promotion'), $classroom);
+
+        $classroom->update([
+            'promotion_action' => $action,
+            'promotion_target_id' => $targetId,
+        ]);
+
+        return back()->with('status', 'Arah naik kelas "'.$classroom->name.'" diperbarui.');
+    }
+
+    public function promote(Classroom $classroom, AlumniService $alumni): RedirectResponse
+    {
+        $classroom->load('promotionTarget');
+
+        if ($classroom->promotion_action === 'none') {
+            return back()->withErrors(['promotion' => 'Atur arah naik kelas terlebih dahulu.']);
+        }
+
+        $students = User::query()
+            ->where('class_id', $classroom->id)
+            ->where('role', 'siswa')
+            ->get();
+
+        if ($students->isEmpty()) {
+            return back()->withErrors(['promotion' => 'Tidak ada siswa di kelas "'.$classroom->name.'".']);
+        }
+
+        if ($classroom->promotion_action === 'class') {
+            $target = $classroom->promotionTarget;
+
+            if (! $target instanceof Classroom || $target->is($classroom)) {
+                return back()->withErrors(['promotion' => 'Kelas tujuan tidak valid.']);
+            }
+
+            DB::transaction(function () use ($students, $target): void {
+                User::query()
+                    ->whereIn('id', $students->pluck('id'))
+                    ->update(['class_id' => $target->id]);
+            });
+
+            ActivityLog::record(
+                'promoted',
+                $classroom,
+                'Menaikkan '.$students->count().' siswa dari "'.$classroom->name.'" ke "'.$target->name.'".',
+            );
+
+            return back()->with('status', $students->count().' siswa dinaikkan dari "'.$classroom->name.'" ke "'.$target->name.'".');
+        }
+
+        $moved = 0;
+        $failed = [];
+
+        foreach ($students as $student) {
+            try {
+                $alumni->transfer(
+                    $student,
+                    (int) now()->year,
+                    'Lulus dari '.$classroom->name,
+                    allowActiveLoans: true,
+                );
+                $moved++;
+            } catch (\Throwable $exception) {
+                $failed[] = $student->name.': '.$exception->getMessage();
+            }
+        }
+
+        ActivityLog::record(
+            'graduated',
+            $classroom,
+            'Meluluskan '.$moved.' siswa dari "'.$classroom->name.'" ke alumni.',
+        );
+
+        $message = $moved.' siswa diluluskan dari "'.$classroom->name.'" ke alumni.';
+
+        if ($failed !== []) {
+            $message .= ' '.count($failed).' siswa gagal diproses.';
+        }
+
+        return back()
+            ->with('status', $message)
+            ->with('import_errors', array_slice($failed, 0, 5));
     }
 
     public function destroy(Classroom $classroom): RedirectResponse
@@ -88,10 +182,48 @@ class ClassroomController extends Controller
             'grade_level' => ['required', 'integer', Rule::in([10, 11, 12])],
             'major_id' => ['required', 'integer', 'exists:majors,id'],
             'is_active' => ['sometimes', 'boolean'],
+            'promotion' => ['nullable', 'string'],
         ]);
 
         $data['is_active'] = $request->boolean('is_active', true);
+        [$action, $targetId] = $this->resolvePromotion($data['promotion'] ?? null, $classroom);
+
+        $data['promotion_action'] = $action;
+        $data['promotion_target_id'] = $targetId;
+        unset($data['promotion']);
 
         return $data;
+    }
+
+    /**
+     * @return array{0: string, 1: int|null}
+     */
+    private function resolvePromotion(mixed $value, ?Classroom $classroom = null): array
+    {
+        $value = trim((string) $value);
+
+        if ($value === '' || $value === 'none') {
+            return ['none', null];
+        }
+
+        if ($value === 'graduate') {
+            return ['graduate', null];
+        }
+
+        if (! ctype_digit($value)) {
+            throw ValidationException::withMessages(['promotion' => 'Arah naik kelas tidak valid.']);
+        }
+
+        $target = Classroom::query()->find((int) $value);
+
+        if ($target === null) {
+            throw ValidationException::withMessages(['promotion' => 'Kelas tujuan tidak ditemukan.']);
+        }
+
+        if ($classroom !== null && $target->is($classroom)) {
+            throw ValidationException::withMessages(['promotion' => 'Kelas tujuan tidak boleh sama dengan kelas asal.']);
+        }
+
+        return ['class', $target->id];
     }
 }

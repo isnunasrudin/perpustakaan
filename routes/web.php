@@ -52,6 +52,9 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
             ->names('majors')
             ->except('show');
 
+        Route::patch('kelas/{classroom}/arah', [ClassroomController::class, 'updatePromotion'])->name('classrooms.promotion');
+        Route::post('kelas/{classroom}/naik-kelas', [ClassroomController::class, 'promote'])->name('classrooms.promote');
+
         Route::resource('kelas', ClassroomController::class)
             ->parameters(['kelas' => 'classroom'])
             ->names('classrooms')

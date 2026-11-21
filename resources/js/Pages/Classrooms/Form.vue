@@ -13,17 +13,27 @@ import AppLayout from '@/Layouts/AppLayout.vue';
 
 const props = defineProps({
     classroom: { type: Object, default: null },
+    classrooms: { type: Array, default: () => [] },
     majors: { type: Array, default: () => [] },
 });
 
 const editing = Boolean(props.classroom);
 const majorOptions = computed(() => props.majors.map((major) => ({ value: major.id, label: major.name })));
 
+const promotionOptions = computed(() => [
+    { value: '', label: 'Belum diatur' },
+    { value: 'graduate', label: 'Lulus ke alumni' },
+    ...props.classrooms.map((classroom) => ({ value: String(classroom.id), label: classroom.name })),
+]);
+
 const form = useForm({
     name: props.classroom?.name ?? '',
     grade_level: props.classroom?.grade_level ?? 10,
     major_id: props.classroom?.major_id ?? '',
     is_active: props.classroom?.is_active ?? true,
+    promotion: props.classroom?.promotion_action === 'graduate'
+        ? 'graduate'
+        : String(props.classroom?.promotion_target_id ?? ''),
 });
 
 function submit() {
@@ -54,10 +64,12 @@ function submit() {
                 </div>
 
                 <SearchSelect v-model="form.major_id" name="major_id" label="Jurusan" :error="form.errors.major_id" required
-                              :options="majorOptions" placeholder="Pilih jurusan…" search-placeholder="Cari jurusan…">
-                    <option value="">— pilih jurusan —</option>
-                    <option v-for="major in majors" :key="major.id" :value="major.id">{{ major.code }} — {{ major.name }}</option>
-                </SearchSelect>
+                              :options="majorOptions" placeholder="Pilih jurusan…" search-placeholder="Cari jurusan…" />
+
+                <SearchSelect v-model="form.promotion" name="promotion" label="Arah naik kelas"
+                              :options="promotionOptions" :error="form.errors.promotion"
+                              placeholder="Belum diatur" search-placeholder="Cari kelas tujuan…"
+                              hint="Dipakai tombol “Naik Kelas” di daftar kelas. Pilih “Lulus ke alumni” untuk kelas XII." />
 
                 <Checkbox v-model="form.is_active" label="Kelas aktif" :error="form.errors.is_active" />
 

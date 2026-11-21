@@ -15,6 +15,7 @@ import { cleanParams } from '@/lib/url';
 
 const props = defineProps({
     classrooms: { type: Object, required: true },
+    allClassrooms: { type: Array, default: () => [] },
     majors: { type: Array, default: () => [] },
     filters: { type: Object, default: () => ({}) },
 });
@@ -28,6 +29,61 @@ const filters = reactive({
 
 function applyFilter() {
     router.get(route('classrooms.index'), cleanParams(filters), { preserveState: true, replace: true });
+}
+
+function promotionValue(classroom) {
+    if (classroom.promotion_action === 'graduate') {
+        return 'graduate';
+    }
+
+    return classroom.promotion_target_id ? String(classroom.promotion_target_id) : '';
+}
+
+function canPromote(classroom) {
+    if (classroom.users_count === 0) {
+        return false;
+    }
+
+    return classroom.promotion_action === 'graduate'
+        || (classroom.promotion_action === 'class' && Boolean(classroom.promotion_target_id));
+}
+
+function promotionHint(classroom) {
+    if (classroom.users_count === 0) {
+        return 'Tidak ada siswa';
+    }
+
+    if (! canPromote(classroom)) {
+        return 'Atur arah naik kelas terlebih dahulu';
+    }
+
+    return 'Jalankan naik kelas';
+}
+
+function targetOptions(classroom) {
+    return props.allClassrooms.filter((option) => option.id !== classroom.id);
+}
+
+function savePromotion(classroom, event) {
+    router.patch(route('classrooms.promotion', classroom.id), {
+        promotion: event.target.value,
+    }, { preserveScroll: true });
+}
+
+function promote(classroom) {
+    const target = classroom.promotion_target_id
+        ? props.allClassrooms.find((option) => option.id === classroom.promotion_target_id)
+        : null;
+
+    const destination = classroom.promotion_action === 'graduate'
+        ? 'alumni (akun login dihapus, riwayat & pinjaman tetap tersimpan)'
+        : (target?.name ?? 'kelas tujuan');
+
+    if (! confirm(`Naikkan ${classroom.users_count} siswa dari "${classroom.name}" ke ${destination}?`)) {
+        return;
+    }
+
+    router.post(route('classrooms.promote', classroom.id), {}, { preserveScroll: true });
 }
 
 function destroy(classroom) {
@@ -68,6 +124,7 @@ function destroy(classroom) {
                             <th class="px-5 py-3">Tingkat</th>
                             <th class="px-5 py-3">Jurusan</th>
                             <th class="px-5 py-3">Anggota</th>
+                            <th class="px-5 py-3">Arah naik kelas</th>
                             <th class="px-5 py-3">Status</th>
                             <th class="px-5 py-3 text-right">Aksi</th>
                         </tr>
@@ -79,10 +136,24 @@ function destroy(classroom) {
                             <td class="px-5 py-3 text-slate-600">{{ classroom.major?.name ?? '—' }}</td>
                             <td class="px-5 py-3 text-slate-600">{{ classroom.users_count }}</td>
                             <td class="px-5 py-3">
+                                <select :value="promotionValue(classroom)" @change="savePromotion(classroom, $event)"
+                                        :aria-label="`Arah naik kelas ${classroom.name}`"
+                                        class="h-9 max-w-56 rounded-lg border border-slate-300 bg-white px-2 text-xs text-slate-700 outline-none transition focus:border-brand-600 focus:ring-4 focus:ring-brand-500/15">
+                                    <option value="">Belum diatur</option>
+                                    <option value="graduate">Lulus ke alumni</option>
+                                    <option v-for="option in targetOptions(classroom)" :key="option.id" :value="String(option.id)">
+                                        {{ option.name }}
+                                    </option>
+                                </select>
+                            </td>
+                            <td class="px-5 py-3">
                                 <Badge :variant="classroom.is_active ? 'success' : 'neutral'">{{ classroom.is_active ? 'Aktif' : 'Nonaktif' }}</Badge>
                             </td>
                             <td class="px-5 py-3">
-                                <div class="flex items-center justify-end gap-2">
+                                <div class="flex flex-wrap items-center justify-end gap-2">
+                                    <Button variant="secondary" size="sm" :disabled="! canPromote(classroom)"
+                                            :title="promotionHint(classroom)"
+                                            @click="promote(classroom)">Naik Kelas</Button>
                                     <Button :href="route('classrooms.edit', classroom.id)" variant="ghost" size="sm">Ubah</Button>
                                     <Button variant="ghost" size="sm" class="text-rose-600 hover:bg-rose-50 hover:text-rose-700"
                                             @click="destroy(classroom)">Hapus</Button>

@@ -87,7 +87,8 @@ master data penting memakai `SoftDeletes`, uang bertipe `unsignedInteger` (rupia
   Hanya untuk identitas aplikasi (nama, sekolah, tahun ajaran, kepala sekolah/pustakawan)
   dan penomoran inventaris. Aturan sirkulasi **tidak lagi** di sini — lihat `loan_rules`.
 - **`majors`** (jurusan) — `code`, `name`, `is_active`.
-- **`classes`** (kelas) — `name` ("X TKJ 1"), `grade_level` (10/11/12), `major_id`, `is_active`.
+- **`classes`** (kelas) — `name` ("X TKJ 1"), `grade_level` (10/11/12), `major_id`, `is_active`,
+  `promotion_action` (`none|class|graduate`), `promotion_target_id` (kelas tujuan naik kelas).
   *Model dinamai `Classroom` karena `Class` kata kunci PHP.*
 - **`categories`** — `code` (DDC 000–900 atau `FKS`/`REF`), `name`, `description`.
   Seed awal: 000 Karya Umum, 100 Filsafat & Psikologi, 200 Agama, 300 Ilmu Sosial, 400 Bahasa,
@@ -355,6 +356,9 @@ class Tailwind yang di-copy antar halaman. Nama komponen harus sama dengan path 
 ### M1 — Master Data (2–3 hari) — ✅ SELESAI
 - [x] Migrasi + model: `majors`, `classes`, `categories`, `books`, `book_copies`, `activity_logs`
 - [x] CRUD jurusan, kelas, kategori (kode DDC)
+- [x] **Naik Kelas otomatis**: tiap kelas dipetakan ke kelas tujuan atau "Lulus ke alumni";
+      sekali klik memindahkan seluruh siswa (`POST /kelas/{id}/naik-kelas`), termasuk pemetaan inline
+      di daftar kelas dan validasi tujuan. Kelulusan mempertahankan pinjaman/denda sebagai alumni.
 - [x] CRUD buku + upload sampul + CRUD eksemplar (auto-generate `inventory_code`)
 - [x] **Buat eksemplar massal** 1–500 sekaligus (`POST /buku/{book}/eksemplar/massal`): kode inventaris
       berurutan dibuat sekali pindai database (`InventoryCodeGenerator::many`), sumber/rak/harga seragam,

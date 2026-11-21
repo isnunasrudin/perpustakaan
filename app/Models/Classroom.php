@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['name', 'grade_level', 'major_id', 'is_active'])]
+#[Fillable(['name', 'grade_level', 'major_id', 'promotion_action', 'promotion_target_id', 'is_active'])]
 class Classroom extends Model
 {
     /** @use HasFactory<ClassroomFactory> */
@@ -37,6 +37,11 @@ class Classroom extends Model
     public function users(): HasMany
     {
         return $this->hasMany(User::class, 'class_id');
+    }
+
+    public function promotionTarget(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'promotion_target_id');
     }
 
     public function activityLabel(): string
