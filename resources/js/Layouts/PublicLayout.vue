@@ -45,7 +45,7 @@ const homeLabel = computed(() => {
                     </span>
                     <span class="min-w-0">
                         <span class="font-display block truncate text-[17px] leading-tight text-slate-900">SIP Perpustakaan</span>
-                        <span class="block truncate text-[10px] font-medium tracking-[0.14em] text-slate-500 uppercase">{{ app.school }}</span>
+                        <span class="block truncate text-[11px] font-medium tracking-[0.14em] text-slate-600 uppercase">{{ app.school }}</span>
                     </span>
                 </Link>
 
@@ -78,9 +78,9 @@ const homeLabel = computed(() => {
         </main>
 
         <footer class="border-t border-slate-200/70">
-            <div class="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-4 py-6 text-center text-[11px] tracking-wide text-slate-500 sm:flex-row sm:text-left sm:px-6 lg:px-8">
-                <p>{{ app.name }} &middot; {{ app.school }} &middot; Tahun ajaran {{ app.academicYear }}</p>
-                <p>Dibuat oleh <span class="font-medium text-slate-700">Isnu Nasrudin</span></p>
+            <div class="mx-auto flex max-w-6xl flex-col items-center justify-between gap-1.5 px-4 py-6 text-center text-xs leading-relaxed tracking-wide text-slate-600 sm:flex-row sm:text-left sm:px-6 lg:px-8">
+                <p>{{ app.name }} &middot; {{ app.school }}</p>
+                <p>Tahun ajaran {{ app.academicYear }} &middot; Dibuat oleh <span class="font-medium text-slate-700">Isnu Nasrudin</span></p>
             </div>
         </footer>
     </div>
