@@ -25,6 +25,10 @@ const filters = reactive({
 });
 
 const pageJump = ref(props.books.current_page);
+const pageError = ref('');
+const pending = ref(false);
+const loadError = ref('');
+const showAllCategories = ref(false);
 
 watch(() => props.books.current_page, (page) => {
     pageJump.value = page;
@@ -38,12 +42,29 @@ const hasFilter = computed(() =>
     filters.q !== '' || filters.category_id !== '' || filters.tersedia || filters.sort !== 'terbaru',
 );
 
-function apply() {
+function visit(params) {
+    pending.value = true;
+    loadError.value = '';
+
     router.get(
         route('catalog.index'),
-        cleanParams({ ...filters }),
-        { preserveState: true, replace: true },
+        cleanParams(params),
+        {
+            preserveState: true,
+            replace: true,
+            onFinish: () => {
+                pending.value = false;
+            },
+            onError: () => {
+                loadError.value = 'Katalog gagal dimuat. Periksa koneksi, lalu coba lagi.';
+            },
+        },
     );
+}
+
+function apply() {
+    pageError.value = '';
+    visit({ ...filters });
 }
 
 function chooseCategory(id) {
@@ -57,13 +78,16 @@ function toggleAvailable() {
 }
 
 function goToPage() {
-    const page = Math.min(Math.max(1, Number(pageJump.value) || 1), props.books.last_page);
+    const page = Number(pageJump.value);
 
-    router.get(
-        route('catalog.index'),
-        cleanParams({ ...filters, page }),
-        { preserveState: true, replace: true },
-    );
+    if (! Number.isInteger(page) || page < 1 || page > props.books.last_page) {
+        pageError.value = `Halaman harus antara 1 dan ${props.books.last_page}.`;
+
+        return;
+    }
+
+    pageError.value = '';
+    visit({ ...filters, page });
 }
 
 function resetFilters() {
@@ -71,7 +95,18 @@ function resetFilters() {
     filters.category_id = '';
     filters.tersedia = false;
     filters.sort = 'terbaru';
+    pageError.value = '';
     apply();
+}
+
+function categoryClass(category, index) {
+    return [
+        'h-11 items-center rounded-full px-4 text-[13px] transition sm:h-8 sm:px-3.5',
+        index >= 4 && ! showAllCategories.value && String(filters.category_id) !== String(category.id) ? 'hidden sm:inline-flex' : 'inline-flex',
+        String(filters.category_id) === String(category.id)
+            ? 'bg-brand-800 font-medium text-parchment'
+            : 'border border-slate-300 bg-white text-slate-600 hover:border-slate-400 hover:text-slate-900',
+    ];
 }
 </script>
 
@@ -99,7 +134,7 @@ function resetFilters() {
                                placeholder="Cari judul, pengarang, atau ISBN…" aria-label="Cari koleksi"
                                class="h-12 w-full rounded-full border border-slate-300 bg-white pr-4 pl-12 text-sm text-slate-900 transition outline-none placeholder:text-slate-500 focus-visible:outline-none focus:border-brand-600 focus:ring-4 focus:ring-brand-500/15">
                     </div>
-                    <Button type="submit" size="lg" class="h-12 rounded-full px-7">Cari</Button>
+                    <Button type="submit" size="lg" class="h-12 rounded-full px-7" :disabled="pending">{{ pending ? 'Mencari…' : 'Cari' }}</Button>
                 </form>
 
                 <div class="mt-4 flex flex-wrap items-center gap-3">
@@ -170,7 +205,7 @@ function resetFilters() {
             <div class="mt-3 flex flex-wrap gap-2">
                 <button type="button"
                         :class="[
-                            'rounded-full px-3.5 py-1.5 text-[13px] transition',
+                            'inline-flex h-11 items-center rounded-full px-4 text-[13px] transition sm:h-8 sm:px-3.5',
                             ! filters.category_id
                                 ? 'bg-brand-800 font-medium text-parchment'
                                 : 'border border-slate-300 bg-white text-slate-600 hover:border-slate-400 hover:text-slate-900',
@@ -178,31 +213,36 @@ function resetFilters() {
                         @click="chooseCategory('')">
                     Semua kategori
                 </button>
-                <button v-for="category in categories" :key="category.id" type="button"
-                        :class="[
-                            'rounded-full px-3.5 py-1.5 text-[13px] transition',
-                            String(filters.category_id) === String(category.id)
-                                ? 'bg-brand-800 font-medium text-parchment'
-                                : 'border border-slate-300 bg-white text-slate-600 hover:border-slate-400 hover:text-slate-900',
-                        ]"
+                <button v-for="(category, index) in categories" :key="category.id" type="button"
+                        :class="categoryClass(category, index)"
                         @click="chooseCategory(category.id)">
                     {{ category.code }} · {{ category.name }}
+                </button>
+
+                <button v-if="categories.length > 4" type="button"
+                        class="inline-flex h-11 items-center rounded-full border border-dashed border-slate-400 bg-white px-4 text-[13px] font-medium text-slate-600 transition hover:border-slate-500 hover:text-slate-900 sm:hidden"
+                        :aria-expanded="showAllCategories"
+                        @click="showAllCategories = ! showAllCategories">
+                    {{ showAllCategories ? 'Ringkas kategori' : `Lainnya (${categories.length - 4})` }}
                 </button>
             </div>
         </section>
 
         <div class="mt-6 flex flex-wrap items-end justify-between gap-3">
             <div>
-                <p class="text-sm text-slate-600">
-                    <span class="font-semibold text-slate-900">{{ angka(books.total) }}</span> koleksi ditemukan
-                    <span v-if="filters.q"> untuk “{{ filters.q }}”</span>
-                    <span v-if="activeCategory"> di kategori {{ activeCategory.code }}</span>
+                <p class="text-sm text-slate-600" aria-live="polite" :aria-busy="pending">
+                    <template v-if="pending">Memuat koleksi…</template>
+                    <template v-else>
+                        <span class="font-semibold text-slate-900">{{ angka(books.total) }}</span> koleksi ditemukan
+                        <span v-if="filters.q"> untuk “{{ filters.q }}”</span>
+                        <span v-if="activeCategory"> di kategori {{ activeCategory.code }}</span>
+                    </template>
                 </p>
                 <p class="mt-0.5 text-xs text-slate-600">Halaman {{ books.current_page }} dari {{ books.last_page }}</p>
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
-                <label class="inline-flex h-9 items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-[13px] text-slate-700">
+                <label class="inline-flex h-11 items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-[13px] text-slate-700 sm:h-9">
                     <span class="text-slate-600">Urutkan</span>
                     <select v-model="filters.sort" aria-label="Urutkan koleksi"
                             class="h-full border-0 bg-transparent py-0 pr-6 text-[13px] font-medium text-slate-800 outline-none focus-visible:outline-none"
@@ -213,26 +253,37 @@ function resetFilters() {
                     </select>
                 </label>
 
-                <form class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2 text-[13px] text-slate-700"
-                      @submit.prevent="goToPage">
-                    <label for="page-jump" class="text-slate-600">Ke</label>
-                    <input id="page-jump" v-model.number="pageJump" type="number" min="1" :max="books.last_page"
-                           class="h-7 w-12 rounded border-0 bg-transparent px-1 text-center text-[13px] font-medium text-slate-800 outline-none focus-visible:outline-none"
-                           aria-label="Nomor halaman">
-                    <span class="text-slate-600">/ {{ books.last_page }}</span>
-                    <button type="submit" class="rounded px-1.5 py-1 font-medium text-brand-700 transition hover:bg-brand-50">Buka</button>
-                </form>
+                <div class="flex flex-col items-end gap-1">
+                    <form class="inline-flex h-11 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2 text-[13px] text-slate-700 sm:h-9"
+                          @submit.prevent="goToPage">
+                        <label for="page-jump" class="text-slate-600">Halaman</label>
+                        <input id="page-jump" v-model.number="pageJump" type="number" min="1" :max="books.last_page"
+                               class="h-8 w-14 rounded border-0 bg-transparent px-1 text-center text-[13px] font-medium text-slate-800 outline-none focus-visible:outline-none"
+                               aria-label="Nomor halaman" :aria-invalid="pageError !== ''"
+                               :aria-describedby="pageError ? 'page-jump-error' : undefined"
+                               @input="pageError = ''">
+                        <span class="text-slate-600">/ {{ books.last_page }}</span>
+                        <button type="submit" class="h-8 rounded px-2 font-medium text-brand-700 transition hover:bg-brand-50">Pergi</button>
+                    </form>
+                    <p v-if="pageError" id="page-jump-error" class="text-xs text-rose-700">{{ pageError }}</p>
+                </div>
             </div>
         </div>
 
-        <Empty v-if="books.data.length === 0" title="Koleksi tidak ditemukan"
+        <div v-if="loadError" class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
+             role="alert">
+            <p>{{ loadError }}</p>
+            <Button variant="secondary" size="sm" @click="apply">Coba lagi</Button>
+        </div>
+
+        <Empty v-if="! loadError && books.data.length === 0" title="Koleksi tidak ditemukan"
                description="Coba kata kunci lain, pilih kategori berbeda, atau reset filter." class="mt-4">
             <template #action>
                 <Button variant="secondary" size="sm" @click="resetFilters">Reset semua filter</Button>
             </template>
         </Empty>
 
-        <div v-else class="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div v-else class="mt-5 grid gap-5 transition-opacity sm:grid-cols-2 lg:grid-cols-3" :class="pending ? 'opacity-60' : ''" :aria-busy="pending">
             <Link v-for="book in books.data" :key="book.id" :href="route('catalog.show', book.id)"
                   class="group flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-parchment shadow-[0_1px_2px_rgba(28,25,21,0.04)] transition duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] hover:-translate-y-1 hover:border-brand-300 hover:shadow-[0_20px_40px_-28px_rgba(28,25,21,0.5)] motion-reduce:transition-none motion-reduce:hover:translate-y-0">
                 <div v-if="book.cover_url" class="relative flex h-44 items-center justify-center overflow-hidden bg-gradient-to-br from-slate-100 to-canvas">
