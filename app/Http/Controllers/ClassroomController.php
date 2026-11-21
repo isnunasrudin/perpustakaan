@@ -21,12 +21,16 @@ class ClassroomController extends Controller
     {
         $search = trim((string) $request->query('q', ''));
         $majorId = $request->integer('major_id') ?: null;
+        $status = (string) $request->query('status', 'aktif');
+        $status = in_array($status, ['aktif', 'nonaktif', 'semua'], true) ? $status : 'aktif';
 
         $classrooms = Classroom::query()
             ->with(['major', 'promotionTarget'])
             ->withCount('users')
             ->when($search !== '', fn ($query) => $query->where('name', 'like', "%{$search}%"))
             ->when($majorId, fn ($query) => $query->where('major_id', $majorId))
+            ->when($status === 'aktif', fn ($query) => $query->where('is_active', true))
+            ->when($status === 'nonaktif', fn ($query) => $query->where('is_active', false))
             ->orderBy('grade_level')
             ->orderBy('name')
             ->paginate(15)
@@ -46,7 +50,7 @@ class ClassroomController extends Controller
                 'students' => (int) $mappedClasses->sum('students_count'),
                 'graduates' => $mappedClasses->where('promotion_action', 'graduate')->where('students_count', '>', 0)->count(),
             ],
-            'filters' => ['q' => $search, 'major_id' => $majorId],
+            'filters' => ['q' => $search, 'major_id' => $majorId, 'status' => $status],
         ]);
     }
 

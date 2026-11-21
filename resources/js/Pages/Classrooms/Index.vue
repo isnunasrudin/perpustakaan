@@ -26,7 +26,14 @@ const majorOptions = computed(() => props.majors.map((major) => ({ value: major.
 const filters = reactive({
     q: props.filters.q ?? '',
     major_id: props.filters.major_id ?? '',
+    status: props.filters.status ?? 'aktif',
 });
+
+const statusOptions = [
+    { value: 'aktif', label: 'Aktif' },
+    { value: 'nonaktif', label: 'Nonaktif' },
+    { value: 'semua', label: 'Semua status' },
+];
 
 function applyFilter() {
     router.get(route('classrooms.index'), cleanParams(filters), { preserveState: true, replace: true });
@@ -128,7 +135,9 @@ function destroy(classroom) {
                 <form class="flex flex-wrap items-center gap-2" @submit.prevent="applyFilter">
                     <Input v-model="filters.q" placeholder="Cari nama kelas…" aria-label="Cari kelas" class="w-40" />
                     <SearchSelect v-model="filters.major_id" aria-label="Filter jurusan" :options="majorOptions"
-                                  placeholder="Semua jurusan" search-placeholder="Cari jurusan…" class="w-44" />
+                                  placeholder="Semua jurusan" search-placeholder="Cari jurusan…" class="w-44" teleport />
+                    <SearchSelect v-model="filters.status" aria-label="Filter status kelas" :options="statusOptions"
+                                  placeholder="Semua status" search-placeholder="Cari status…" class="w-36" teleport />
                     <Button type="submit" variant="secondary" size="sm">Terapkan</Button>
                 </form>
             </template>
