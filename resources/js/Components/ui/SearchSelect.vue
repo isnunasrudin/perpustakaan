@@ -18,6 +18,7 @@ const props = defineProps({
     creatable: { type: Boolean, default: false },
     createLabel: { type: String, default: 'Gunakan' },
     limit: { type: Number, default: 100 },
+    teleport: { type: Boolean, default: false },
 });
 
 const fallbackId = useId();
@@ -48,6 +49,8 @@ const query = ref('');
 const activeIndex = ref(-1);
 const root = ref(null);
 const input = ref(null);
+const menu = ref(null);
+const position = ref({ top: 0, left: 0, width: 0 });
 
 const filtered = computed(() => {
     const term = query.value.trim().toLocaleLowerCase('id-ID');
@@ -71,6 +74,28 @@ const canCreate = computed(() => {
         && !normalized.value.some((option) => option.label.toLocaleLowerCase('id-ID') === term.toLocaleLowerCase('id-ID'));
 });
 
+function updatePosition() {
+    if (! props.teleport || ! root.value) {
+        return;
+    }
+
+    const rect = root.value.getBoundingClientRect();
+    const width = rect.width;
+    const height = menu.value?.offsetHeight ?? 0;
+    const gap = 6;
+    const margin = 8;
+
+    let top = rect.bottom + gap;
+
+    if (height > 0 && top + height > window.innerHeight - margin) {
+        top = Math.max(margin, rect.top - height - gap);
+    }
+
+    const left = Math.min(Math.max(rect.left, margin), window.innerWidth - width - margin);
+
+    position.value = { top, left, width };
+}
+
 function show() {
     if (open.value) {
         return;
@@ -79,6 +104,7 @@ function show() {
     open.value = true;
     query.value = '';
     activeIndex.value = visible.value.findIndex((option) => String(option.value) === String(model.value));
+    nextTick(updatePosition);
 }
 
 function hide() {
@@ -145,7 +171,16 @@ function onFocus() {
 }
 
 function onClickOutside(event) {
-    if (root.value && !root.value.contains(event.target)) {
+    const insideRoot = root.value?.contains(event.target);
+    const insideMenu = menu.value?.contains(event.target);
+
+    if (! insideRoot && ! insideMenu) {
+        hide();
+    }
+}
+
+function onViewportChange() {
+    if (props.teleport && open.value) {
         hide();
     }
 }
@@ -161,8 +196,19 @@ watch(
 
 defineExpose({ focus: () => input.value?.focus() });
 
-onMounted(() => document.addEventListener('pointerdown', onClickOutside));
-onBeforeUnmount(() => document.removeEventListener('pointerdown', onClickOutside));
+watch([open, () => visible.value.length], () => nextTick(updatePosition));
+
+onMounted(() => {
+    document.addEventListener('pointerdown', onClickOutside);
+    window.addEventListener('resize', onViewportChange);
+    document.addEventListener('scroll', onViewportChange, true);
+});
+
+onBeforeUnmount(() => {
+    document.removeEventListener('pointerdown', onClickOutside);
+    window.removeEventListener('resize', onViewportChange);
+    document.removeEventListener('scroll', onViewportChange, true);
+});
 </script>
 
 <template>
@@ -192,7 +238,13 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onClickOutside
             </button>
         </div>
 
-        <div v-if="open" class="absolute z-30 mt-2 w-full overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_18px_40px_-20px_rgba(28,25,21,0.35)]">
+        <Teleport to="body" :disabled="! teleport">
+            <div v-if="open" ref="menu"
+                 :style="teleport ? { position: 'fixed', top: `${position.top}px`, left: `${position.left}px`, width: `${position.width}px`, zIndex: 60 } : undefined"
+                 :class="[
+                     'overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_18px_40px_-20px_rgba(28,25,21,0.35)]',
+                     teleport ? 'fixed' : 'absolute z-30 mt-2 w-full',
+                 ]">
             <ul :id="listId" role="listbox" class="max-h-64 overflow-y-auto p-1.5">
                 <li v-if="filtered.length === 0" class="px-3 py-3 text-[13px] text-slate-500">
                     Tidak ada pilihan yang cocok.
@@ -220,7 +272,8 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onClickOutside
             <p v-if="filtered.length > visible.length" class="border-t border-slate-100 px-3 py-2 text-[11px] text-slate-500">
                 Menampilkan {{ visible.length }} dari {{ filtered.length }} — ketik untuk mempersempit.
             </p>
-        </div>
+            </div>
+        </Teleport>
 
         <p v-if="hint" class="mt-1.5 text-xs leading-relaxed text-slate-500">{{ hint }}</p>
         <p v-if="errorText" class="mt-1.5 text-[13px] text-rose-600">{{ errorText }}</p>

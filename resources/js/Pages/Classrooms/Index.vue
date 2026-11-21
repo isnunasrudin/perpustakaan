@@ -61,13 +61,19 @@ function promotionHint(classroom) {
     return 'Jalankan naik kelas';
 }
 
-function targetOptions(classroom) {
-    return props.allClassrooms.filter((option) => option.id !== classroom.id);
+function promotionOptions(classroom) {
+    return [
+        { value: '', label: 'Belum diatur' },
+        { value: 'graduate', label: 'Lulus ke alumni' },
+        ...props.allClassrooms
+            .filter((option) => option.id !== classroom.id)
+            .map((option) => ({ value: String(option.id), label: option.name })),
+    ];
 }
 
-function savePromotion(classroom, event) {
+function savePromotion(classroom, value) {
     router.patch(route('classrooms.promotion', classroom.id), {
-        promotion: event.target.value,
+        promotion: value,
     }, { preserveScroll: true });
 }
 
@@ -152,15 +158,15 @@ function destroy(classroom) {
                             <td class="px-5 py-3 text-slate-600">{{ classroom.major?.name ?? '—' }}</td>
                             <td class="px-5 py-3 text-slate-600">{{ classroom.users_count }}</td>
                             <td class="px-5 py-3">
-                                <select :value="promotionValue(classroom)" @change="savePromotion(classroom, $event)"
-                                        :aria-label="`Arah naik kelas ${classroom.name}`"
-                                        class="h-9 max-w-56 rounded-lg border border-slate-300 bg-white px-2 text-xs text-slate-700 outline-none transition focus:border-brand-600 focus:ring-4 focus:ring-brand-500/15">
-                                    <option value="">Belum diatur</option>
-                                    <option value="graduate">Lulus ke alumni</option>
-                                    <option v-for="option in targetOptions(classroom)" :key="option.id" :value="String(option.id)">
-                                        {{ option.name }}
-                                    </option>
-                                </select>
+                                <div class="w-52">
+                                    <SearchSelect :model-value="promotionValue(classroom)"
+                                                  :options="promotionOptions(classroom)"
+                                                  :aria-label="`Arah naik kelas ${classroom.name}`"
+                                                  placeholder="Belum diatur"
+                                                  search-placeholder="Cari kelas tujuan…"
+                                                  teleport
+                                                  @update:model-value="savePromotion(classroom, $event)" />
+                                </div>
                             </td>
                             <td class="px-5 py-3">
                                 <Badge :variant="classroom.is_active ? 'success' : 'neutral'">{{ classroom.is_active ? 'Aktif' : 'Nonaktif' }}</Badge>
