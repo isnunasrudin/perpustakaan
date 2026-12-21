@@ -44,7 +44,7 @@ class SlimsImporter
     /** @var array<string, int> */
     private array $publisherCache = [];
 
-    public function __construct(private readonly CollationParser $collation, private readonly SlimsCoverImporter $covers)
+    public function __construct(private readonly CollationParser $collation, private readonly SlimsCoverImporter $covers, private readonly DdcClassification $ddc)
     {
         $this->db = DB::connection('slims');
     }
@@ -243,14 +243,17 @@ class SlimsImporter
      */
     private function mapBook(object $row, array $categories, array $authors, array $dominant): array
     {
-        $classification = $this->cleanClassification($row->classification);
+        $classification = $this->ddc->normalize($row->classification, $row->call_number);
         $collation = $this->collation->parse($row->collation);
 
-        $categoryCode = $dominant[$row->biblio_id] ?? $this->ddcCategoryCode($classification);
+        $categoryCode = $dominant[$row->biblio_id] ?? $this->ddc->category($classification);
         $categoryId = $categories[$categoryCode] ?? $categories['000'];
 
         $authorNames = $authors[$row->biblio_id] ?? [];
-        $callNumber = $this->callNumber($row->call_number, $classification, implode('; ', $authorNames), (string) $row->title);
+        $storedCallNumber = trim((string) $row->call_number);
+        $callNumber = $storedCallNumber !== '' && ($classification === null || str_starts_with($storedCallNumber, $classification.' '))
+            ? $storedCallNumber
+            : app(CallNumberGenerator::class)->generate($classification ?? $categoryCode, implode('; ', $authorNames), (string) $row->title);
 
         return [
             'slims_biblio_id' => $row->biblio_id,
@@ -319,23 +322,6 @@ class SlimsImporter
         return null;
     }
 
-    private function callNumber(?string $stored, ?string $classification, string $author, string $title): string
-    {
-        $stored = trim((string) $stored);
-
-        if ($stored !== '') {
-            return $stored;
-        }
-
-        $raw = strtoupper(trim((string) $classification));
-
-        if (preg_match('/^(\d{1,3}(?:\.\d+)?)\s*\/\s*([A-Z]{1,4})\s*\/\s*([A-Z]{0,2})/', $raw, $m) === 1) {
-            return trim($m[1].' '.$m[2].' '.strtolower($m[3] ?? ''));
-        }
-
-        return app(CallNumberGenerator::class)->generate($classification, $author, $title);
-    }
-
     private function gmd(?string $name): string
     {
         $name = mb_strtolower(trim((string) $name));
@@ -363,12 +349,12 @@ class SlimsImporter
      *
      * @return array<int, string>
      */
-    private function dominantCollType(): array
+    private function dominantCollType(bool $legacy = false): array
     {
         $mapping = [
             'Reference' => 'REF',
             'Fiction' => 'FKS',
-            'Textbook' => 'PKT',
+            'Textbook' => $legacy ? 'PKT' : 'DDC',
             'Buku Paket' => 'PKT',
             'Buku Produktif' => 'PKK',
             'Audio Visual' => 'AV',
@@ -381,6 +367,7 @@ class SlimsImporter
             ->selectRaw('i.biblio_id, c.coll_type_name, count(*) as total')
             ->groupBy('i.biblio_id', 'c.coll_type_name')
             ->orderByDesc('total')
+            ->orderBy('c.coll_type_name')
             ->get();
 
         $dominant = [];
@@ -393,7 +380,86 @@ class SlimsImporter
             }
         }
 
-        return $dominant;
+        return array_filter($dominant, fn (string $code): bool => $code !== 'DDC');
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function repairDdc(bool $write, ?int $bookId, ConsoleProgress $progress): array
+    {
+        $categories = $this->ensureCategories($write);
+        $legacyTypes = $this->dominantCollType(true);
+        $types = $this->dominantCollType();
+        $query = Book::withTrashed()->whereNotNull('slims_biblio_id')
+            ->when($bookId !== null, fn ($query) => $query->whereKey($bookId));
+        $result = ['scanned' => 0, 'changed' => 0, 'ddc' => 0, 'category' => 0, 'call_number' => 0, 'missing' => 0, 'unresolved' => 0, 'unresolved_samples' => [], 'samples' => []];
+        $progress->start('Koreksi DDC SLiMS', $query->count());
+
+        $query->with(['authors' => fn ($query) => $query->orderBy('name')])->chunkById(200, function ($books) use ($write, $categories, $legacyTypes, $types, $progress, &$result): void {
+            $sources = $this->db->table('biblio')->whereIn('biblio_id', $books->pluck('slims_biblio_id'))
+                ->get(['biblio_id', 'classification', 'call_number'])->keyBy('biblio_id');
+
+            foreach ($books as $book) {
+                $result['scanned']++;
+                $progress->advance();
+                $source = $sources->get($book->slims_biblio_id);
+
+                if ($source === null) {
+                    $result['missing']++;
+
+                    continue;
+                }
+
+                $oldDdc = $this->cleanClassification($source->classification);
+                $newDdc = $this->ddc->normalize($source->classification, $source->call_number);
+                $oldCategory = $legacyTypes[$source->biblio_id] ?? $this->ddcCategoryCode($oldDdc);
+                $originalDdc = $book->ddc_code;
+                $originalCategory = $book->category_id;
+
+                if ($newDdc === null && filled($source->classification) && ! in_array(strtoupper(trim($source->classification)), ['NONE', '-'], true)) {
+                    $result['unresolved']++;
+                    if (count($result['unresolved_samples']) < 10) {
+                        $result['unresolved_samples'][] = [$book->id, $book->title, $source->classification, $source->call_number];
+                    }
+                }
+
+                if ($newDdc !== null && ($originalDdc === $oldDdc || ! $this->ddc->isValid($originalDdc))) {
+                    $book->ddc_code = $newDdc;
+                }
+
+                $newCategory = $types[$source->biblio_id] ?? ($this->ddc->isValid($book->ddc_code) ? $this->ddc->category($book->ddc_code) : $this->ddcCategoryCode($book->ddc_code));
+                if ($originalCategory === $categories[$oldCategory]) {
+                    $book->category_id = $categories[$newCategory];
+                }
+
+                if ($book->isDirty(['ddc_code', 'category_id']) || ($this->ddc->isValid($book->ddc_code) && ! str_starts_with((string) $book->call_number, $book->ddc_code.' '))) {
+                    $classification = $book->ddc_code ?: (string) array_search($book->category_id, $categories);
+                    $book->call_number = app(CallNumberGenerator::class)->generate($classification, $book->author_names, $book->title);
+                }
+
+                if (! $book->isDirty(['ddc_code', 'category_id', 'call_number'])) {
+                    continue;
+                }
+
+                $result['changed']++;
+                $result['ddc'] += (int) $book->isDirty('ddc_code');
+                $result['category'] += (int) $book->isDirty('category_id');
+                $result['call_number'] += (int) $book->isDirty('call_number');
+
+                if (count($result['samples']) < 10) {
+                    $result['samples'][] = [$book->id, $book->title, $originalDdc, $book->ddc_code, array_search($originalCategory, $categories), array_search($book->category_id, $categories)];
+                }
+
+                if ($write) {
+                    $book->save();
+                }
+            }
+        });
+
+        $progress->finish();
+
+        return $result;
     }
 
     /**

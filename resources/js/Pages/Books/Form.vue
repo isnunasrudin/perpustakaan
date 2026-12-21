@@ -19,6 +19,7 @@ const props = defineProps({
     gmds: { type: Array, default: () => [] },
     illustrations: { type: Array, default: () => [] },
     authorOptions: { type: Array, default: () => [] },
+    ddcOptions: { type: Array, default: () => [] },
     publisherOptions: { type: Array, default: () => [] },
 });
 
@@ -72,6 +73,18 @@ const form = useForm({
     synopsis: props.book?.synopsis ?? '',
     cover: null,
 });
+
+function selectDdc(code) {
+    form.ddc_code = code;
+    if (! /^(?:\d{3}(?:\.\d+)?|2X[0-9A-Z]?(?:\.\d+)*)$/i.test(code)) return;
+
+    const current = props.categories.find((category) => String(category.id) === String(form.category_id));
+    if (current && ! /^\d{3}$/.test(current.code)) return;
+
+    const group = code.toUpperCase().startsWith('2X') ? '200' : `${code[0]}00`;
+    const category = props.categories.find((item) => item.code === group);
+    if (category) form.category_id = category.id;
+}
 
 const categoryCode = computed(() => {
     const category = props.categories.find((item) => String(item.id) === String(form.category_id));
@@ -164,8 +177,10 @@ function submit() {
                             <option v-for="gmd in gmds" :key="gmd.value" :value="gmd.value">{{ gmd.label }}</option>
                         </Select>
 
-                        <Input v-model="form.ddc_code" name="ddc_code" label="Kode DDC" :error="form.errors.ddc_code" maxlength="20"
-                               placeholder="cth. 005.133" hint="Opsional, bila berbeda dari kode kategori." />
+                        <SearchSelect :model-value="form.ddc_code" @update:model-value="selectDdc" name="ddc_code" label="Kode DDC"
+                                      :options="ddcOptions" :error="form.errors.ddc_code" maxlength="20" creatable
+                                      placeholder="Pilih atau masukkan DDC…" search-placeholder="Cari kode atau bidang…"
+                                      hint="Cari berdasarkan bidang ilmu atau masukkan kode yang lebih rinci." />
                     </div>
 
                     <div class="grid gap-4 sm:grid-cols-2">

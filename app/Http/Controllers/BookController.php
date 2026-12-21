@@ -9,11 +9,14 @@ use App\Models\Book;
 use App\Models\Category;
 use App\Models\Publisher;
 use App\Services\BookImportService;
+use App\Services\DdcCatalog;
+use App\Services\DdcClassification;
 use App\Services\ImportTemplateService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -58,6 +61,7 @@ class BookController extends Controller
             'illustrations' => Book::ILLUSTRATIONS,
             'authorOptions' => $this->authorOptions(),
             'publisherOptions' => $this->publisherOptions(),
+            'ddcOptions' => app(DdcCatalog::class)->options(app(DdcClassification::class)),
         ]);
     }
 
@@ -149,6 +153,7 @@ class BookController extends Controller
             'illustrations' => Book::ILLUSTRATIONS,
             'authorOptions' => $this->authorOptions(),
             'publisherOptions' => $this->publisherOptions(),
+            'ddcOptions' => app(DdcCatalog::class)->options(app(DdcClassification::class)),
         ]);
     }
 
@@ -274,6 +279,14 @@ class BookController extends Controller
             'series' => ['nullable', 'string', 'max:100'],
             'cover' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ]);
+
+        if (filled($data['ddc_code'] ?? null) && $data['ddc_code'] !== $book?->ddc_code) {
+            $code = strtoupper(trim($data['ddc_code']));
+            if (! app(DdcClassification::class)->isValid($code)) {
+                throw ValidationException::withMessages(['ddc_code' => 'Masukkan kode DDC seperti 005.133 atau 2X7.3.']);
+            }
+            $data['ddc_code'] = $code;
+        }
 
         $data['isbn'] = filled($data['isbn'] ?? null) ? trim((string) $data['isbn']) : null;
 
