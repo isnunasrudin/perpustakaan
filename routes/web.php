@@ -70,6 +70,8 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
         Route::post('buku/impor/preview', [BookController::class, 'preview'])->name('books.import.preview');
         Route::post('buku/impor', [BookController::class, 'import'])->name('books.import');
 
+        Route::post('buku/saran-subjek', [BookController::class, 'suggestSubjects'])->name('books.subjects.suggest');
+
         Route::resource('buku', BookController::class)
             ->parameters(['buku' => 'book'])
             ->names('books');

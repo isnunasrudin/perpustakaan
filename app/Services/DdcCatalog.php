@@ -6,8 +6,8 @@ use App\Models\Book;
 
 class DdcCatalog
 {
-    /** @return array<int, array{value: string, label: string}> */
-    public function options(DdcClassification $ddc): array
+    /** @return array<string|int, string> */
+    private function referenceLabels(): array
     {
         $divisions = [
             'Komputer, informasi dan karya umum', 'Bibliografi', 'Perpustakaan dan informasi', 'Ensiklopedia', null,
@@ -52,6 +52,31 @@ class DdcCatalog
             '796' => 'Olahraga dan permainan atletik', '899' => 'Sastra bahasa lain termasuk Indonesia',
             '959' => 'Sejarah Asia Tenggara',
         ];
+
+        return $labels;
+    }
+
+    public function subjectLabel(string $code): ?string
+    {
+        $labels = $this->referenceLabels();
+        if (str_starts_with($code, '2X')) {
+            return 'Islam';
+        }
+
+        for ($length = strlen($code); $length >= 3; $length--) {
+            $prefix = substr($code, 0, $length);
+            if (isset($labels[$prefix])) {
+                return $labels[$prefix];
+            }
+        }
+
+        return $labels[substr($code, 0, 2).'0'] ?? null;
+    }
+
+    /** @return array<int, array{value: string, label: string}> */
+    public function options(DdcClassification $ddc): array
+    {
+        $labels = $this->referenceLabels();
 
         $codes = Book::query()->whereNotNull('ddc_code')->distinct()->pluck('ddc_code');
         foreach ($codes as $code) {

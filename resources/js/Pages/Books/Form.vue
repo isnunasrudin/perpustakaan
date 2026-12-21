@@ -1,6 +1,6 @@
 <script setup>
 import { route } from 'ziggy-js';
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useForm } from '@inertiajs/vue3';
 import { callNumber } from '@/lib/callNumber';
 import Button from '@/Components/ui/Button.vue';
@@ -75,6 +75,59 @@ const form = useForm({
     synopsis: props.book?.synopsis ?? '',
     cover: null,
 });
+
+const subjectSuggestions = ref([]);
+const suggestionsLoading = ref(false);
+const suggestionsError = ref(false);
+const suggestionRefresh = ref(0);
+const chosenSubjects = computed(() => String(form.subjects ?? '').split(';').map((value) => value.trim()).filter(Boolean));
+const availableSuggestions = computed(() => subjectSuggestions.value.filter((item) =>
+    !chosenSubjects.value.some((subject) => subject.toLocaleLowerCase('id-ID') === item.subject.toLocaleLowerCase('id-ID')),
+));
+
+function addSubject(subject) {
+    const updated = [...chosenSubjects.value, subject].join('; ');
+    if (updated.length <= 4000) {
+        form.subjects = updated;
+    }
+}
+
+watch([() => form.title, () => form.synopsis, () => form.ddc_code, () => form.isbn, suggestionRefresh],
+    ([title, synopsis, ddcCode, isbn], _, onCleanup) => {
+        subjectSuggestions.value = [];
+        suggestionsError.value = false;
+        suggestionsLoading.value = false;
+        if (String(title ?? '').trim().length < 3 && String(synopsis ?? '').trim().length < 3 && !ddcCode && !isbn) return;
+
+        const controller = new AbortController();
+        suggestionsLoading.value = true;
+        const timer = window.setTimeout(async () => {
+            try {
+                const response = await fetch(route('books.subjects.suggest'), {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content ?? '',
+                        Accept: 'application/json',
+                    },
+                    body: JSON.stringify({ title, synopsis: String(synopsis ?? '').slice(0, 5000), ddc_code: ddcCode, isbn }),
+                    signal: controller.signal,
+                });
+                if (!response.ok) throw new Error('Gagal memuat saran');
+                const data = await response.json();
+                if (!controller.signal.aborted) subjectSuggestions.value = data.suggestions ?? [];
+            } catch {
+                if (!controller.signal.aborted) suggestionsError.value = true;
+            } finally {
+                if (!controller.signal.aborted) suggestionsLoading.value = false;
+            }
+        }, 700);
+        onCleanup(() => {
+            window.clearTimeout(timer);
+            controller.abort();
+        });
+    }, { immediate: true },
+);
 
 const ddcClass = computed(() => {
     const code = String(form.ddc_code ?? '').toUpperCase();
@@ -181,8 +234,31 @@ function submit() {
                                 {{ ddcClass ? `${ddcClass.code} — ${ddcClass.name}` : 'Belum diklasifikasikan' }}
                             </div>
                         </div>
-                        <Input v-model="form.subjects" name="subjects" label="Tajuk subjek" :error="form.errors.subjects"
-                               maxlength="4000" placeholder="cth. Pernikahan; Islam" hint="Pisahkan setiap subjek dengan titik koma (;)." />
+                        <div class="space-y-2">
+                            <Input v-model="form.subjects" name="subjects" label="Tajuk subjek" :error="form.errors.subjects"
+                                   maxlength="4000" placeholder="cth. Pernikahan; Islam" hint="Pisahkan dengan titik koma (;). Saran muncul saat data buku diisi." />
+                            <div aria-live="polite" class="space-y-2">
+                                <p v-if="suggestionsLoading" class="text-xs text-slate-500">Mencari saran tajuk subjek…</p>
+                                <div v-else-if="suggestionsError" class="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                                    Saran belum dapat dimuat.
+                                    <Button variant="ghost" size="sm" @click="suggestionRefresh++">Coba lagi</Button>
+                                </div>
+                                <template v-else-if="availableSuggestions.length">
+                                    <p class="text-xs font-medium text-slate-600">Saran tajuk subjek · klik untuk menambahkan</p>
+                                    <div class="flex flex-wrap gap-1.5">
+                                        <button v-for="item in availableSuggestions" :key="item.subject" type="button"
+                                                :disabled="[...chosenSubjects, item.subject].join('; ').length > 4000"
+                                                :title="item.source"
+                                                class="inline-flex items-center gap-1 rounded-lg border border-brand-200 bg-brand-50 px-2.5 py-1.5 text-xs text-brand-800 transition hover:bg-brand-100 disabled:opacity-50"
+                                                @click="addSubject(item.subject)">
+                                            <span aria-hidden="true">+</span> {{ item.subject }}
+                                            <span class="text-[10px] text-slate-500">{{ item.source }}</span>
+                                        </button>
+                                    </div>
+                                </template>
+                                <p v-else-if="subjectSuggestions.length" class="text-xs text-slate-500">Semua saran sudah ditambahkan.</p>
+                            </div>
+                        </div>
                     </div>
                     <div class="grid gap-4 sm:grid-cols-2">
                         <div class="space-y-1.5">

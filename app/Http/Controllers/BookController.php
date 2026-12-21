@@ -13,6 +13,7 @@ use App\Services\BookImportService;
 use App\Services\DdcCatalog;
 use App\Services\DdcClassification;
 use App\Services\ImportTemplateService;
+use App\Services\SubjectSuggestionService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -68,6 +69,23 @@ class BookController extends Controller
             'publisherOptions' => $this->publisherOptions(),
             'ddcOptions' => app(DdcCatalog::class)->options(app(DdcClassification::class)),
         ]);
+    }
+
+    public function suggestSubjects(Request $request, SubjectSuggestionService $suggestions): JsonResponse
+    {
+        $data = $request->validate([
+            'title' => ['nullable', 'string', 'max:255'],
+            'synopsis' => ['nullable', 'string', 'max:5000'],
+            'ddc_code' => ['nullable', 'string', 'max:20'],
+            'isbn' => ['nullable', 'string', 'max:35'],
+        ]);
+
+        return response()->json(['suggestions' => $suggestions->suggest(
+            $data['title'] ?? '',
+            $data['synopsis'] ?? '',
+            $data['ddc_code'] ?? '',
+            $data['isbn'] ?? '',
+        )]);
     }
 
     public function store(Request $request): RedirectResponse
