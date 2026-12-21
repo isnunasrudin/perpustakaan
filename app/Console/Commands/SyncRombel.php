@@ -6,6 +6,7 @@ use App\Models\Alumnus;
 use App\Models\Classroom;
 use App\Models\User;
 use App\Services\RombelService;
+use App\Support\ConsoleProgress;
 use Illuminate\Console\Command;
 
 class SyncRombel extends Command
@@ -30,7 +31,11 @@ class SyncRombel extends Command
         $createdClasses = 0;
         $classes = [];
 
-        foreach ($students as $student) {
+        $progress = new ConsoleProgress($this->output);
+        $progress->start('Sinkronisasi rombel siswa', $students->count());
+
+        foreach ($students as $index => $student) {
+            $progress->setProgress($index);
             ['name' => $name, 'rombel' => $rombelNumber] = $rombel->split($student->name);
 
             if ($rombelNumber === null) {
@@ -63,12 +68,17 @@ class SyncRombel extends Command
             $updatedStudents++;
         }
 
+        $progress->finish();
+
         $alumniQuery = Alumnus::query()->get();
         $updatedAlumni = 0;
         $newBases = [];
         $skippedAlumni = 0;
 
-        foreach ($alumniQuery as $person) {
+        $progress->start('Sinkronisasi rombel alumni', $alumniQuery->count());
+
+        foreach ($alumniQuery as $index => $person) {
+            $progress->setProgress($index);
             ['name' => $name, 'rombel' => $rombelNumber] = $rombel->split($person->name);
 
             if ($rombelNumber === null) {
@@ -112,6 +122,8 @@ class SyncRombel extends Command
 
             $updatedAlumni++;
         }
+
+        $progress->finish();
 
         $this->newLine();
         $this->line(($write ? 'diperbarui' : 'akan diperbarui').' siswa: '.$updatedStudents);

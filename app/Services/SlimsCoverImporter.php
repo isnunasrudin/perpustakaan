@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Book;
+use App\Support\ConsoleProgress;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -15,7 +16,7 @@ class SlimsCoverImporter
     /**
      * @return array{created: int, skipped: int, samples: array<int, array<string, mixed>>, missing: int, invalid: int, message?: string}
      */
-    public function run(bool $write, ?int $limit = null): array
+    public function run(bool $write, ?int $limit = null, ?ConsoleProgress $progress = null): array
     {
         $result = ['created' => 0, 'skipped' => 0, 'samples' => [], 'missing' => 0, 'invalid' => 0];
         $archivePath = storage_path('app/private/docs.tar.gz');
@@ -28,95 +29,102 @@ class SlimsCoverImporter
         $disk = Storage::disk('public');
         $archiveEntries = null;
 
-        Book::query()
+        $query = Book::query()
             ->whereNotNull('slims_biblio_id')
             ->where(fn ($query) => $query->whereNull('cover_path')->orWhere('cover_path', ''))
             ->select(['id', 'slims_biblio_id'])
-            ->when($limit !== null, fn ($query) => $query->limit($limit))
-            ->chunkById(200, function ($books) use ($archive, $archivePath, $disk, $write, &$result, &$archiveEntries): void {
-                $images = DB::connection('slims')->table('biblio')
-                    ->whereIn('biblio_id', $books->pluck('slims_biblio_id'))
-                    ->pluck('image', 'biblio_id');
+            ->when($limit !== null, fn ($query) => $query->limit($limit));
 
-                foreach ($books as $book) {
-                    $name = (string) $images->get($book->slims_biblio_id);
+        $progress?->start('Impor sampul buku', min($limit ?? PHP_INT_MAX, $query->count()));
 
-                    if (trim($name) === '') {
-                        $result['skipped']++;
+        $query->chunkById(200, function ($books) use ($progress, $archive, $archivePath, $disk, $write, &$result, &$archiveEntries): void {
+            $images = DB::connection('slims')->table('biblio')
+                ->whereIn('biblio_id', $books->pluck('slims_biblio_id'))
+                ->pluck('image', 'biblio_id');
 
-                        continue;
-                    }
+            foreach ($books as $book) {
+                $name = (string) $images->get($book->slims_biblio_id);
 
-                    if ($name !== basename($name) || str_contains($name, '\\')) {
-                        $result['missing']++;
+                if (trim($name) === '') {
+                    $result['skipped']++;
 
-                        continue;
-                    }
+                    continue;
+                }
 
-                    $entry = 'docs/'.$name;
+                if ($name !== basename($name) || str_contains($name, '\\')) {
+                    $result['missing']++;
 
-                    if (isset($archive[$entry])) {
-                        $file = $archive[$entry];
+                    continue;
+                }
 
-                        if (! $file->isFile() || $file->isLink()) {
-                            $result['invalid']++;
+                $entry = 'docs/'.$name;
 
-                            continue;
-                        }
+                if (isset($archive[$entry])) {
+                    $file = $archive[$entry];
 
-                        $contents = $file->getContent();
-                    } else {
-                        $contents = $this->findLegacyImage($archivePath, $name, $archiveEntries);
-
-                        if ($contents === null) {
-                            $result['missing']++;
-
-                            continue;
-                        }
-                    }
-
-                    $info = @getimagesizefromstring($contents);
-                    $extension = match ($info['mime'] ?? null) {
-                        'image/jpeg' => 'jpg',
-                        'image/png' => 'png',
-                        'image/gif' => 'gif',
-                        'image/webp' => 'webp',
-                        default => null,
-                    };
-
-                    if ($extension === null) {
+                    if (! $file->isFile() || $file->isLink()) {
                         $result['invalid']++;
 
                         continue;
                     }
 
-                    $stem = preg_replace('/(?:\.(?:jpe?g|png|gif|webp))+$/i', '', $name);
-                    $slug = Str::limit(Str::slug($stem ?? $name), 120, '') ?: 'sampul';
-                    $path = 'covers/slims-'.$book->slims_biblio_id.'-'.$slug.'.'.$extension;
+                    $contents = $file->getContent();
+                } else {
+                    $contents = $this->findLegacyImage($archivePath, $name, $archiveEntries);
 
-                    if ($write) {
-                        if (! $disk->put($path, $contents)) {
-                            throw new RuntimeException('Gagal menyimpan sampul '.$path);
-                        }
+                    if ($contents === null) {
+                        $result['missing']++;
 
-                        $updated = Book::query()->whereKey($book->id)
-                            ->where(fn ($query) => $query->whereNull('cover_path')->orWhere('cover_path', ''))
-                            ->update(['cover_path' => $path]);
-
-                        if ($updated === 0) {
-                            $result['skipped']++;
-
-                            continue;
-                        }
-                    }
-
-                    $result['created']++;
-
-                    if (count($result['samples']) < 3) {
-                        $result['samples'][] = ['slims_biblio_id' => $book->slims_biblio_id, 'source' => $name, 'cover_path' => $path];
+                        continue;
                     }
                 }
-            });
+
+                $info = @getimagesizefromstring($contents);
+                $extension = match ($info['mime'] ?? null) {
+                    'image/jpeg' => 'jpg',
+                    'image/png' => 'png',
+                    'image/gif' => 'gif',
+                    'image/webp' => 'webp',
+                    default => null,
+                };
+
+                if ($extension === null) {
+                    $result['invalid']++;
+
+                    continue;
+                }
+
+                $stem = preg_replace('/(?:\.(?:jpe?g|png|gif|webp))+$/i', '', $name);
+                $slug = Str::limit(Str::slug($stem ?? $name), 120, '') ?: 'sampul';
+                $path = 'covers/slims-'.$book->slims_biblio_id.'-'.$slug.'.'.$extension;
+
+                if ($write) {
+                    if (! $disk->put($path, $contents)) {
+                        throw new RuntimeException('Gagal menyimpan sampul '.$path);
+                    }
+
+                    $updated = Book::query()->whereKey($book->id)
+                        ->where(fn ($query) => $query->whereNull('cover_path')->orWhere('cover_path', ''))
+                        ->update(['cover_path' => $path]);
+
+                    if ($updated === 0) {
+                        $result['skipped']++;
+
+                        continue;
+                    }
+                }
+
+                $result['created']++;
+
+                if (count($result['samples']) < 3) {
+                    $result['samples'][] = ['slims_biblio_id' => $book->slims_biblio_id, 'source' => $name, 'cover_path' => $path];
+                }
+            }
+
+            $progress?->advance($books->count());
+        });
+
+        $progress?->finish();
 
         return $result;
     }

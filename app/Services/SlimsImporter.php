@@ -16,6 +16,7 @@ use App\Models\Loan;
 use App\Models\Major;
 use App\Models\Publisher;
 use App\Models\User;
+use App\Support\ConsoleProgress;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -52,7 +53,7 @@ class SlimsImporter
      * @param  array{dry_run?: bool, only?: array<int, string>, limit?: int|null, loans?: string, history_since?: string|null, fast_hash?: bool}  $options
      * @return array<string, array<string, mixed>>
      */
-    public function run(array $options = []): array
+    public function run(array $options = [], ?ConsoleProgress $progress = null): array
     {
         $write = ! ($options['dry_run'] ?? false);
         $this->writing = $write;
@@ -63,19 +64,19 @@ class SlimsImporter
         $result = [];
 
         if (in_array('books', $only, true)) {
-            $result['books'] = $this->importBooks($write, $limit, $includeHidden);
+            $result['books'] = $this->importBooks($write, $limit, $includeHidden, $progress);
         }
 
         if (in_array('books', $only, true) || in_array('covers', $only, true)) {
-            $result['covers'] = $this->covers->run($write, $limit);
+            $result['covers'] = $this->covers->run($write, $limit, $progress);
         }
 
         if (in_array('copies', $only, true)) {
-            $result['copies'] = $this->importCopies($write, $limit);
+            $result['copies'] = $this->importCopies($write, $limit, $progress);
         }
 
         if (in_array('members', $only, true)) {
-            $result['members'] = $this->importMembers($write, $limit, (bool) ($options['fast_hash'] ?? false));
+            $result['members'] = $this->importMembers($write, $limit, (bool) ($options['fast_hash'] ?? false), $progress);
         }
 
         if (in_array('loans', $only, true)) {
@@ -84,6 +85,7 @@ class SlimsImporter
                 (string) ($options['loans'] ?? 'active'),
                 $options['history_since'] ?? null,
                 $limit,
+                $progress,
             );
         }
 
@@ -93,7 +95,7 @@ class SlimsImporter
     /**
      * @return array<string, mixed>
      */
-    private function importBooks(bool $write, ?int $limit, bool $includeHidden = false): array
+    private function importBooks(bool $write, ?int $limit, bool $includeHidden, ?ConsoleProgress $progress): array
     {
         $categories = $this->ensureCategories($write);
         $authors = $this->authorMap();
@@ -126,7 +128,9 @@ class SlimsImporter
             $query->limit($limit);
         }
 
-        $query->chunk(400, function ($rows) use (&$created, &$skipped, &$samples, &$batch, $write, $existing, $categories, $authors, $dominant): void {
+        $progress?->start('Impor buku', min($limit ?? PHP_INT_MAX, $query->count()));
+
+        $query->chunk(400, function ($rows) use ($progress, &$created, &$skipped, &$samples, &$batch, $write, $existing, $categories, $authors, $dominant): void {
             foreach ($rows as $row) {
                 if (isset($existing[$row->biblio_id])) {
                     $skipped++;
@@ -154,11 +158,15 @@ class SlimsImporter
                     $batch = [];
                 }
             }
+
+            $progress?->advance($rows->count());
         });
 
         if ($write && $batch !== []) {
             $this->flushBooks($batch);
         }
+
+        $progress?->finish();
 
         return [
             'created' => $created,
@@ -451,7 +459,7 @@ class SlimsImporter
     /**
      * @return array<string, mixed>
      */
-    private function importCopies(bool $write, ?int $limit): array
+    private function importCopies(bool $write, ?int $limit, ?ConsoleProgress $progress): array
     {
         $books = Book::query()->whereNotNull('slims_biblio_id')->pluck('id', 'slims_biblio_id')->all();
         $biblioExists = $this->db->table('biblio')->pluck('biblio_id')->flip()->all();
@@ -475,7 +483,9 @@ class SlimsImporter
             $query->limit($limit);
         }
 
-        $query->chunk(800, function ($rows) use (&$created, &$skipped, &$samples, &$batch, $write, $existing, $books, $biblioExists): void {
+        $progress?->start('Impor eksemplar', min($limit ?? PHP_INT_MAX, $query->count()));
+
+        $query->chunk(800, function ($rows) use ($progress, &$created, &$skipped, &$samples, &$batch, $write, $existing, $books, $biblioExists): void {
             foreach ($rows as $row) {
                 $code = trim((string) $row->item_code);
 
@@ -535,11 +545,15 @@ class SlimsImporter
                     $batch = [];
                 }
             }
+
+            $progress?->advance($rows->count());
         });
 
         if ($write && $batch !== []) {
             BookCopy::query()->insert($batch);
         }
+
+        $progress?->finish();
 
         return ['created' => $created, 'skipped' => $skipped, 'samples' => $samples];
     }
@@ -609,7 +623,7 @@ class SlimsImporter
     /**
      * @return array<string, mixed>
      */
-    private function importMembers(bool $write, ?int $limit, bool $fastHash): array
+    private function importMembers(bool $write, ?int $limit, bool $fastHash, ?ConsoleProgress $progress): array
     {
         $existing = User::query()->whereNotNull('slims_member_id')->pluck('id', 'slims_member_id')->all();
         $existingAlumni = Alumnus::query()->whereNotNull('slims_member_id')->pluck('id', 'slims_member_id')->all();
@@ -637,8 +651,11 @@ class SlimsImporter
             $query->limit($limit);
         }
 
-        $query->chunk(400, function ($rows) use (&$created, &$skipped, &$alumniCount, &$samples, &$batch, $write, $existing, $existingAlumni, &$usedUsernames, &$usedEmails, &$typeCache, $fastHash, $rombelService): void {
+        $progress?->start('Impor anggota dan alumni', min($limit ?? PHP_INT_MAX, $query->count()));
+
+        $query->chunk(400, function ($rows) use ($progress, &$created, &$skipped, &$alumniCount, &$samples, &$batch, $write, $existing, $existingAlumni, &$usedUsernames, &$usedEmails, &$typeCache, $fastHash, $rombelService): void {
             foreach ($rows as $row) {
+                $progress?->setProgress($created + $skipped + $alumniCount);
                 $username = trim((string) $row->member_id);
                 $rawName = trim((string) $row->member_name);
 
@@ -765,6 +782,8 @@ class SlimsImporter
             User::query()->insert($batch);
         }
 
+        $progress?->finish();
+
         return ['created' => $created, 'skipped' => $skipped, 'alumni' => $alumniCount, 'samples' => $samples, 'types_created' => $this->logged];
     }
 
@@ -862,7 +881,7 @@ class SlimsImporter
     /**
      * @return array<string, mixed>
      */
-    private function importLoans(bool $write, string $mode, ?string $since, ?int $limit): array
+    private function importLoans(bool $write, string $mode, ?string $since, ?int $limit, ?ConsoleProgress $progress): array
     {
         $copies = BookCopy::query()->whereNotNull('slims_item_id')->pluck('id', 'inventory_code')->all();
         $members = User::query()->whereNotNull('slims_member_id')->pluck('id', 'slims_member_id')->all();
@@ -900,7 +919,9 @@ class SlimsImporter
             $query->limit($limit);
         }
 
-        $query->chunk(600, function ($rows) use (&$created, &$skipped, &$samples, &$batch, &$activeCopyIds, $write, $copies, $members, $alumni, $existing, $itemExists, $memberExists): void {
+        $progress?->start('Impor pinjaman', min($limit ?? PHP_INT_MAX, $query->count()));
+
+        $query->chunk(600, function ($rows) use ($progress, &$created, &$skipped, &$samples, &$batch, &$activeCopyIds, $write, $copies, $members, $alumni, $existing, $itemExists, $memberExists): void {
             foreach ($rows as $row) {
                 $itemCode = trim((string) $row->item_code);
                 $memberKey = trim((string) $row->member_id);
@@ -966,6 +987,8 @@ class SlimsImporter
                     $batch = [];
                 }
             }
+
+            $progress?->advance($rows->count());
         });
 
         if ($write && $batch !== []) {
@@ -977,6 +1000,8 @@ class SlimsImporter
                 BookCopy::query()->whereIn('id', $chunk)->update(['status' => CopyStatus::Dipinjam->value]);
             }
         }
+
+        $progress?->finish();
 
         return ['mode' => $mode, 'created' => $created, 'skipped' => $skipped, 'samples' => $samples];
     }

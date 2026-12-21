@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\Alumnus;
 use App\Models\Loan;
+use App\Support\ConsoleProgress;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -29,6 +30,7 @@ class ImportAlumni extends Command
         }
 
         $slims = DB::connection('slims');
+        $progress = new ConsoleProgress($this->output);
         $write = (bool) $this->option('write');
         $limit = $this->option('limit') !== null ? (int) $this->option('limit') : null;
 
@@ -38,43 +40,53 @@ class ImportAlumni extends Command
         $logNames = [];
         $nameCount = 0;
 
-        $slims->table('system_log')
+        $logs = $slims->table('system_log')
             ->where('log_msg', 'like', '%DELETE member data%')
-            ->orderBy('log_id')
-            ->chunk(5000, function ($rows) use (&$logNames, &$nameCount): void {
-                foreach ($rows as $row) {
-                    if (preg_match('/member data \((.*)\) with ID \((.*)\)/u', (string) $row->log_msg, $matches) !== 1) {
-                        continue;
-                    }
+            ->orderBy('log_id');
+        $progress->start('Membaca log penghapusan anggota', $logs->count());
 
-                    $id = trim($matches[2]);
-
-                    if ($id === '') {
-                        continue;
-                    }
-
-                    $logNames[$id] = [
-                        'name' => trim($matches[1]),
-                        'date' => $row->log_date ? Carbon::parse($row->log_date) : null,
-                    ];
-                    $nameCount++;
+        $logs->chunk(5000, function ($rows) use (&$logNames, &$nameCount, $progress): void {
+            foreach ($rows as $row) {
+                if (preg_match('/member data \((.*)\) with ID \((.*)\)/u', (string) $row->log_msg, $matches) !== 1) {
+                    continue;
                 }
-            });
+
+                $id = trim($matches[2]);
+
+                if ($id === '') {
+                    continue;
+                }
+
+                $logNames[$id] = [
+                    'name' => trim($matches[1]),
+                    'date' => $row->log_date ? Carbon::parse($row->log_date) : null,
+                ];
+                $nameCount++;
+            }
+
+            $progress->advance($rows->count());
+        });
+        $progress->finish();
 
         /** @var array<string, array{name: ?string, classroom: ?string}> $history */
         $history = [];
 
-        $slims->table('loan_history')
+        $historyQuery = $slims->table('loan_history')
             ->select(['member_id', 'member_name', 'member_type_name'])
-            ->orderBy('loan_id')
-            ->chunk(10000, function ($rows) use (&$history): void {
-                foreach ($rows as $row) {
-                    $history[(string) $row->member_id] = [
-                        'name' => trim((string) $row->member_name) ?: null,
-                        'classroom' => trim((string) $row->member_type_name) ?: null,
-                    ];
-                }
-            });
+            ->orderBy('loan_id');
+        $progress->start('Membaca riwayat anggota', $historyQuery->count());
+
+        $historyQuery->chunk(10000, function ($rows) use (&$history, $progress): void {
+            foreach ($rows as $row) {
+                $history[(string) $row->member_id] = [
+                    'name' => trim((string) $row->member_name) ?: null,
+                    'classroom' => trim((string) $row->member_type_name) ?: null,
+                ];
+            }
+
+            $progress->advance($rows->count());
+        });
+        $progress->finish();
 
         $orphanIds = $slims->table('loan')
             ->whereNotIn('member_id', $slims->table('member')->select('member_id'))
@@ -93,7 +105,8 @@ class ImportAlumni extends Command
         $created = 0;
         $updated = 0;
 
-        $orphanIds->chunk(200)->each(function ($ids) use ($write, $logNames, $history, &$created, &$updated): void {
+        $progress->start('Rekonstruksi alumni', $orphanIds->count());
+        $orphanIds->chunk(200)->each(function ($ids) use ($write, $logNames, $history, &$created, &$updated, $progress): void {
             foreach ($ids as $id) {
                 $name = $logNames[$id]['name'] ?? $history[$id]['name'] ?? ('Alumni '.$id);
                 $classroom = $history[$id]['classroom'] ?? null;
@@ -117,7 +130,10 @@ class ImportAlumni extends Command
 
                 $alumnus->wasRecentlyCreated ? $created++ : $updated++;
             }
+
+            $progress->advance($ids->count());
         });
+        $progress->finish();
 
         $this->line($write
             ? 'alumni dibuat: '.$created.' · diperbarui: '.$updated
@@ -128,7 +144,7 @@ class ImportAlumni extends Command
         }
 
         if ($this->option('with-loans')) {
-            $this->importLoans($orphanIds->all());
+            $this->importLoans($orphanIds->all(), $progress);
         }
 
         return self::SUCCESS;
@@ -137,7 +153,7 @@ class ImportAlumni extends Command
     /**
      * @param  array<int, string>  $memberIds
      */
-    private function importLoans(array $memberIds): void
+    private function importLoans(array $memberIds, ConsoleProgress $progress): void
     {
         $slims = DB::connection('slims');
 
@@ -150,56 +166,61 @@ class ImportAlumni extends Command
         $created = 0;
         $skipped = 0;
 
-        $slims->table('loan')
+        $query = $slims->table('loan')
             ->whereIn('member_id', $memberIds)
-            ->orderBy('loan_id')
-            ->chunk(2000, function ($rows) use ($itemIds, $copies, $alumniIds, $existing, &$created, &$skipped): void {
-                $batch = [];
+            ->orderBy('loan_id');
+        $progress->start('Impor riwayat pinjaman alumni', $query->count());
 
-                foreach ($rows as $row) {
-                    $alumniId = $alumniIds[(string) $row->member_id] ?? null;
-                    $itemId = $itemIds[trim((string) $row->item_code)] ?? null;
-                    $copyId = $itemId !== null ? ($copies[$itemId] ?? null) : null;
+        $query->chunk(2000, function ($rows) use ($itemIds, $copies, $alumniIds, $existing, &$created, &$skipped, $progress): void {
+            $batch = [];
 
-                    if ($alumniId === null || $copyId === null || isset($existing[$row->loan_id])) {
-                        $skipped++;
+            foreach ($rows as $row) {
+                $alumniId = $alumniIds[(string) $row->member_id] ?? null;
+                $itemId = $itemIds[trim((string) $row->item_code)] ?? null;
+                $copyId = $itemId !== null ? ($copies[$itemId] ?? null) : null;
 
-                        continue;
-                    }
+                if ($alumniId === null || $copyId === null || isset($existing[$row->loan_id])) {
+                    $skipped++;
 
-                    $borrowedAt = $this->date($row->loan_date);
-                    $returnedAt = $this->date($row->return_date);
-
-                    if ($borrowedAt === null) {
-                        $skipped++;
-
-                        continue;
-                    }
-
-                    $batch[] = [
-                        'slims_loan_id' => $row->loan_id,
-                        'code' => 'SLIMS-'.$row->loan_id,
-                        'book_copy_id' => $copyId,
-                        'borrower_type' => Alumnus::class,
-                        'borrower_id' => $alumniId,
-                        'borrowed_at' => $borrowedAt,
-                        'due_at' => $this->date($row->due_date) ?? $borrowedAt,
-                        'returned_at' => $returnedAt,
-                        'extensions_count' => min(255, (int) ($row->renewed ?? 0)),
-                        'status' => $returnedAt !== null ? 'dikembalikan' : 'dipinjam',
-                        'notes' => 'Impor riwayat SLiMS',
-                        'created_at' => now(),
-                        'updated_at' => now(),
-                    ];
-
-                    $existing[$row->loan_id] = true;
+                    continue;
                 }
 
-                if ($batch !== []) {
-                    Loan::query()->insertOrIgnore($batch);
-                    $created += count($batch);
+                $borrowedAt = $this->date($row->loan_date);
+                $returnedAt = $this->date($row->return_date);
+
+                if ($borrowedAt === null) {
+                    $skipped++;
+
+                    continue;
                 }
-            });
+
+                $batch[] = [
+                    'slims_loan_id' => $row->loan_id,
+                    'code' => 'SLIMS-'.$row->loan_id,
+                    'book_copy_id' => $copyId,
+                    'borrower_type' => Alumnus::class,
+                    'borrower_id' => $alumniId,
+                    'borrowed_at' => $borrowedAt,
+                    'due_at' => $this->date($row->due_date) ?? $borrowedAt,
+                    'returned_at' => $returnedAt,
+                    'extensions_count' => min(255, (int) ($row->renewed ?? 0)),
+                    'status' => $returnedAt !== null ? 'dikembalikan' : 'dipinjam',
+                    'notes' => 'Impor riwayat SLiMS',
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ];
+
+                $existing[$row->loan_id] = true;
+            }
+
+            if ($batch !== []) {
+                Loan::query()->insertOrIgnore($batch);
+                $created += count($batch);
+            }
+
+            $progress->advance($rows->count());
+        });
+        $progress->finish();
 
         $this->line('riwayat pinjaman alumni diimpor: '.$created.' · dilewati: '.$skipped);
     }

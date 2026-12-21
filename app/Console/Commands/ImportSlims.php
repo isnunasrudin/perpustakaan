@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Services\SlimsImporter;
+use App\Support\ConsoleProgress;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Throwable;
@@ -51,7 +52,7 @@ class ImportSlims extends Command
             'history_since' => $this->option('history-since'),
             'fast_hash' => (bool) $this->option('fast-hash'),
             'include_hidden' => (bool) $this->option('include-hidden'),
-        ]);
+        ], new ConsoleProgress($this->output));
 
         foreach ($result as $section => $data) {
             $this->newLine();

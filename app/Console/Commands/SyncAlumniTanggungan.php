@@ -6,6 +6,7 @@ use App\Models\Fine;
 use App\Models\Loan;
 use App\Models\User;
 use App\Services\AlumniService;
+use App\Support\ConsoleProgress;
 use Illuminate\Console\Command;
 use Throwable;
 
@@ -39,7 +40,11 @@ class SyncAlumniTanggungan extends Command
         $fines = 0;
         $errors = [];
 
-        foreach ($users as $user) {
+        $progress = new ConsoleProgress($this->output);
+        $progress->start('Sinkronisasi alumni dengan tanggungan', $users->count());
+
+        foreach ($users as $index => $user) {
+            $progress->setProgress($index);
             $marker = preg_match('/\s*\(\s*ALUMNI\b([^)]*)\)\s*$/i', $user->name, $matches) === 1;
 
             if (! $marker) {
@@ -80,6 +85,8 @@ class SyncAlumniTanggungan extends Command
                 $errors[] = $user->name.': '.$exception->getMessage();
             }
         }
+
+        $progress->finish();
 
         $this->newLine();
         $this->line($write ? 'dipindahkan: '.$moved : 'akan dipindahkan: '.$moved);
