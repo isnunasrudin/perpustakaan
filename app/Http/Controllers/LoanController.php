@@ -25,13 +25,13 @@ class LoanController extends Controller
             ->when($status === 'hilang', fn ($query) => $query->where('status', 'hilang'))
             ->when($search !== '', function ($query) use ($search): void {
                 $query->where(function ($query) use ($search): void {
-                    $query->where('code', 'like', "%{$search}%")
+                    $query->whereLike('code', "%{$search}%")
                         ->orWhereHas('borrower', function ($query) use ($search): void {
-                            $query->where('name', 'like', "%{$search}%")
-                                ->orWhere('username', 'like', "%{$search}%")
-                                ->orWhere('nis_nip', 'like', "%{$search}%");
+                            $query->whereLike('name', "%{$search}%")
+                                ->orWhereLike('username', "%{$search}%")
+                                ->orWhereLike('nis_nip', "%{$search}%");
                         })
-                        ->orWhereHas('copy', fn ($query) => $query->where('inventory_code', 'like', "%{$search}%"));
+                        ->orWhereHas('copy', fn ($query) => $query->whereLike('inventory_code', "%{$search}%"));
                 });
             })
             ->orderByRaw("case when status = 'dipinjam' then 0 else 1 end")

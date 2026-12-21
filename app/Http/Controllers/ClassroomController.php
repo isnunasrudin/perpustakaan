@@ -27,7 +27,7 @@ class ClassroomController extends Controller
         $classrooms = Classroom::query()
             ->with(['major', 'promotionTarget'])
             ->withCount('users')
-            ->when($search !== '', fn ($query) => $query->where('name', 'like', "%{$search}%"))
+            ->when($search !== '', fn ($query) => $query->whereLike('name', "%{$search}%"))
             ->when($majorId, fn ($query) => $query->where('major_id', $majorId))
             ->when($status === 'aktif', fn ($query) => $query->where('is_active', true))
             ->when($status === 'nonaktif', fn ($query) => $query->where('is_active', false))

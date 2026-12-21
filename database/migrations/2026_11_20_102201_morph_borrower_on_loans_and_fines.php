@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\User;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -16,19 +17,20 @@ return new class extends Migration
 
             DB::table($table)->whereNull('borrower_id')->orderBy('id')->chunkById(500, function ($rows) use ($table): void {
                 DB::table($table)->whereIn('id', $rows->pluck('id'))->update([
-                    'borrower_type' => 'App\\Models\\User',
+                    'borrower_type' => User::class,
                     'borrower_id' => DB::raw('user_id'),
                 ]);
             });
 
             Schema::table($table, function (Blueprint $blueprint) use ($table): void {
+                $blueprint->dropForeign(['user_id']);
+
                 if ($table === 'loans') {
                     $blueprint->dropIndex(['user_id', 'status']);
                 } else {
                     $blueprint->dropIndex(['user_id']);
                 }
 
-                $blueprint->dropForeign(['user_id']);
                 $blueprint->dropColumn('user_id');
             });
         }
@@ -41,11 +43,9 @@ return new class extends Migration
                 $blueprint->foreignId('user_id')->nullable()->after('id');
             });
 
-            DB::table($table)->orderBy('id')->chunkById(500, function ($rows) use ($table): void {
-                DB::table($table)->whereIn('id', $rows->pluck('id'))->update([
-                    'user_id' => DB::raw("case when borrower_type = 'App\\Models\\User' then borrower_id else null end"),
-                ]);
-            });
+            DB::table($table)->where('borrower_type', User::class)->update([
+                'user_id' => DB::raw('borrower_id'),
+            ]);
 
             Schema::table($table, function (Blueprint $blueprint) use ($table): void {
                 if ($table === 'loans') {
@@ -54,6 +54,7 @@ return new class extends Migration
                     $blueprint->index('user_id');
                 }
 
+                $blueprint->foreign('user_id')->references('id')->on('users')->restrictOnDelete();
                 $blueprint->dropMorphs('borrower');
             });
         }

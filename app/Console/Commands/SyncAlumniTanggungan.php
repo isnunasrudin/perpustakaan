@@ -21,7 +21,7 @@ class SyncAlumniTanggungan extends Command
         $write = (bool) $this->option('write');
 
         $users = User::query()
-            ->where('name', 'like', '%ALUMNI%')
+            ->whereLike('name', '%ALUMNI%')
             ->orderBy('id')
             ->get();
 

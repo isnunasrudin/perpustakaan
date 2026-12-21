@@ -38,7 +38,7 @@ class InventoryCodeGenerator
         $prefix = $this->prefix($category, $year, $padding);
 
         $existing = BookCopy::withTrashed()
-            ->where('inventory_code', 'like', $prefix.'%')
+            ->whereLike('inventory_code', $prefix.'%')
             ->pluck('inventory_code')
             ->all();
 
@@ -109,7 +109,7 @@ class InventoryCodeGenerator
         $last = 0;
 
         BookCopy::withTrashed()
-            ->where('inventory_code', 'like', $prefix.'%')
+            ->whereLike('inventory_code', $prefix.'%')
             ->pluck('inventory_code')
             ->each(function (string $code) use ($prefix, $padding, &$last): void {
                 $tail = substr($code, strlen($prefix));

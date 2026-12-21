@@ -119,11 +119,11 @@ class Book extends Model
         $isbnTerm = strtoupper((string) preg_replace('/[^0-9Xx]/', '', $term));
 
         return $query->where(function (Builder $query) use ($term, $isbnTerm): void {
-            $query->where('title', 'like', "%{$term}%")
-                ->orWhereHas('authors', fn (Builder $query) => $query->where('name', 'like', "%{$term}%"))
-                ->orWhereHas('publisher', fn (Builder $query) => $query->where('name', 'like', "%{$term}%"))
-                ->orWhere('isbn', 'like', "%{$term}%")
-                ->orWhere('ddc_code', 'like', "%{$term}%");
+            $query->whereLike('title', "%{$term}%")
+                ->orWhereHas('authors', fn (Builder $query) => $query->whereLike('name', "%{$term}%"))
+                ->orWhereHas('publisher', fn (Builder $query) => $query->whereLike('name', "%{$term}%"))
+                ->orWhereLike('isbn', "%{$term}%")
+                ->orWhereLike('ddc_code', "%{$term}%");
 
             if ($isbnTerm !== '') {
                 $query->orWhereRaw(

@@ -19,8 +19,8 @@ class MajorController extends Controller
             ->withCount('classrooms')
             ->when($search !== '', function ($query) use ($search): void {
                 $query->where(function ($query) use ($search): void {
-                    $query->where('code', 'like', "%{$search}%")
-                        ->orWhere('name', 'like', "%{$search}%");
+                    $query->whereLike('code', "%{$search}%")
+                        ->orWhereLike('name', "%{$search}%");
                 });
             })
             ->orderBy('code')

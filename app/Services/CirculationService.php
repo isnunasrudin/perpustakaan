@@ -370,7 +370,7 @@ class CirculationService
         $prefix = 'PJM-'.now()->format('Ymd').'-';
 
         $last = Loan::query()
-            ->where('code', 'like', $prefix.'%')
+            ->whereLike('code', $prefix.'%')
             ->orderByDesc('code')
             ->value('code');
 

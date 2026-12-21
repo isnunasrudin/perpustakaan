@@ -287,7 +287,7 @@ class CirculationController extends Controller
             ->where(function ($builder) use ($query): void {
                 $builder->where('username', $query)
                     ->orWhere('nis_nip', $query)
-                    ->orWhere('name', 'like', '%'.$query.'%');
+                    ->orWhereLike('name', '%'.$query.'%');
             })
             ->orderByRaw('case when username = ? or nis_nip = ? then 0 else 1 end', [$query, $query])
             ->orderBy('name')
@@ -312,7 +312,7 @@ class CirculationController extends Controller
 
         $matches = BookCopy::query()
             ->with('book')
-            ->where('inventory_code', 'like', '%'.$code.'%')
+            ->whereLike('inventory_code', '%'.$code.'%')
             ->orderBy('inventory_code')
             ->limit(6)
             ->get();

@@ -27,8 +27,8 @@ class BookCopyController extends Controller
         $copies = $book->copies()
             ->when($search !== '', function ($query) use ($search): void {
                 $query->where(function ($query) use ($search): void {
-                    $query->where('inventory_code', 'like', "%{$search}%")
-                        ->orWhere('shelf_location', 'like', "%{$search}%");
+                    $query->whereLike('inventory_code', "%{$search}%")
+                        ->orWhereLike('shelf_location', "%{$search}%");
                 });
             })
             ->when(in_array($status, CopyStatus::values(), true), fn ($query) => $query->where('status', $status))

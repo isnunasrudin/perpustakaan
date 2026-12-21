@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\CopyStatus;
 use App\Enums\LoanStatus;
+use App\Models\Book;
 use App\Models\BookCopy;
 use App\Models\Fine;
 use App\Models\Loan;
@@ -178,23 +179,21 @@ class ReportService
      */
     private function popularBooksReport(CarbonInterface $from, CarbonInterface $to, ?int $perPage): array
     {
-        $query = DB::table('loans')
-            ->join('book_copies', 'loans.book_copy_id', '=', 'book_copies.id')
-            ->join('books', 'book_copies.book_id', '=', 'books.id')
-            ->leftJoin('book_author', 'book_author.book_id', '=', 'books.id')
-            ->leftJoin('authors', 'authors.id', '=', 'book_author.author_id')
-            ->whereNull('books.deleted_at')
+        $query = Book::query()
+            ->with(['authors' => fn ($query) => $query->orderBy('authors.name')])
+            ->join('book_copies', 'book_copies.book_id', '=', 'books.id')
+            ->join('loans', 'loans.book_copy_id', '=', 'book_copies.id')
             ->whereBetween('loans.borrowed_at', [$from->copy()->startOfDay(), $to->copy()->endOfDay()])
             ->groupBy('books.id', 'books.title')
-            ->selectRaw("books.title as title, group_concat(authors.name, '; ') as author, count(*) as total")
+            ->selectRaw('books.id, books.title, count(*) as total')
             ->orderByDesc('total');
 
         $total = (int) DB::query()->fromSub($query, 'r')->sum('r.total');
 
-        $rows = $this->rows($query, $perPage, fn ($row): array => [
-            'title' => $row->title,
-            'author' => $row->author ?: '—',
-            'total' => $row->total.' kali',
+        $rows = $this->rows($query, $perPage, fn (Book $book): array => [
+            'title' => $book->title,
+            'author' => $book->author_names ?: '—',
+            'total' => $book->total.' kali',
         ]);
 
         return [

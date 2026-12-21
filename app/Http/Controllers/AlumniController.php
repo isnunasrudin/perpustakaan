@@ -28,9 +28,9 @@ class AlumniController extends Controller
             ->withCount(['loans', 'fines'])
             ->when($search !== '', function ($query) use ($search): void {
                 $query->where(function ($query) use ($search): void {
-                    $query->where('name', 'like', "%{$search}%")
-                        ->orWhere('username', 'like', "%{$search}%")
-                        ->orWhere('nis_nip', 'like', "%{$search}%");
+                    $query->whereLike('name', "%{$search}%")
+                        ->orWhereLike('username', "%{$search}%")
+                        ->orWhereLike('nis_nip', "%{$search}%");
                 });
             })
             ->when($classId !== null, fn ($query) => $query->where('class_id', $classId))

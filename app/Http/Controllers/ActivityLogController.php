@@ -21,7 +21,7 @@ class ActivityLogController extends Controller
 
         $logs = ActivityLog::query()
             ->with('user:id,name,username')
-            ->when($search !== '', fn ($query) => $query->where('description', 'like', "%{$search}%"))
+            ->when($search !== '', fn ($query) => $query->whereLike('description', "%{$search}%"))
             ->when($userId, fn ($query) => $query->where('user_id', $userId))
             ->when(in_array($action, ['created', 'updated', 'deleted'], true), fn ($query) => $query->where('action', $action))
             ->when($from, fn ($query) => $query->where('created_at', '>=', Carbon::parse($from)->startOfDay()))

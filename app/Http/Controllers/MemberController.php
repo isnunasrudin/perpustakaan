@@ -31,9 +31,9 @@ class MemberController extends Controller
             ->with(['classroom:id,name', 'major:id,code'])
             ->when($search !== '', function ($query) use ($search): void {
                 $query->where(function ($query) use ($search): void {
-                    $query->where('name', 'like', "%{$search}%")
-                        ->orWhere('username', 'like', "%{$search}%")
-                        ->orWhere('nis_nip', 'like', "%{$search}%");
+                    $query->whereLike('name', "%{$search}%")
+                        ->orWhereLike('username', "%{$search}%")
+                        ->orWhereLike('nis_nip', "%{$search}%");
                 });
             })
             ->when(in_array($role, Role::values(), true), fn ($query) => $query->where('role', $role))
@@ -185,11 +185,11 @@ class MemberController extends Controller
             $message = 'Siap diimpor.';
             $role = Role::tryFrom(strtolower(trim((string) ($row['role'] ?? 'siswa')))) ?? Role::Siswa;
             $classroom = filled($row['class'] ?? null)
-                ? Classroom::query()->where('name', 'like', trim((string) $row['class']))->first()
+                ? Classroom::query()->whereLike('name', trim((string) $row['class']))->first()
                 : null;
             $major = filled($row['major'] ?? null)
                 ? Major::query()->where('code', strtoupper(trim((string) $row['major'])))
-                    ->orWhere('name', 'like', trim((string) $row['major']))->first()
+                    ->orWhereLike('name', trim((string) $row['major']))->first()
                 : null;
 
             if (str_starts_with(mb_strtolower($name), 'contoh')) {
@@ -282,11 +282,11 @@ class MemberController extends Controller
 
             $role = Role::tryFrom(strtolower(trim((string) ($row['role'] ?? 'siswa')))) ?? Role::Siswa;
             $classroom = filled($row['class'] ?? null)
-                ? Classroom::query()->where('name', 'like', trim((string) $row['class']))->first()
+                ? Classroom::query()->whereLike('name', trim((string) $row['class']))->first()
                 : null;
             $major = filled($row['major'] ?? null)
                 ? Major::query()->where('code', strtoupper(trim((string) $row['major'])))
-                    ->orWhere('name', 'like', trim((string) $row['major']))->first()
+                    ->orWhereLike('name', trim((string) $row['major']))->first()
                 : null;
 
             DB::transaction(function () use ($row, $name, $username, $role, $classroom, $major): void {

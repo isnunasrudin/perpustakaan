@@ -34,10 +34,10 @@ class FineController extends Controller
             ->when($search !== '', function ($query) use ($search): void {
                 $query->where(function ($query) use ($search): void {
                     $query->whereHas('borrower', function ($query) use ($search): void {
-                        $query->where('name', 'like', "%{$search}%")
-                            ->orWhere('username', 'like', "%{$search}%")
-                            ->orWhere('nis_nip', 'like', "%{$search}%");
-                    })->orWhereHas('loan', fn ($query) => $query->where('code', 'like', "%{$search}%"));
+                        $query->whereLike('name', "%{$search}%")
+                            ->orWhereLike('username', "%{$search}%")
+                            ->orWhereLike('nis_nip', "%{$search}%");
+                    })->orWhereHas('loan', fn ($query) => $query->whereLike('code', "%{$search}%"));
                 });
             })
             ->latest('id')
