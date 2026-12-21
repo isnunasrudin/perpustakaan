@@ -124,6 +124,12 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
     });
 
     Route::middleware('role:admin')->group(function () {
+        Route::resource('users', MemberController::class)
+            ->parameters(['users' => 'member'])
+            ->except('show');
+        Route::patch('users/{member}/aktif', [MemberController::class, 'toggleActive'])->name('users.toggle-active');
+        Route::post('users/{member}/reset-sandi', [MemberController::class, 'resetPassword'])->name('users.reset-password');
+
         Route::resource('aturan-pinjam', LoanRuleController::class)
             ->parameters(['aturan-pinjam' => 'rule'])
             ->names('rules')

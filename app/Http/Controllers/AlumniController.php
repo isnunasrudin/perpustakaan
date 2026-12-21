@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\Role;
 use App\Exceptions\CirculationException;
 use App\Models\Alumnus;
 use App\Models\Classroom;
@@ -73,6 +74,8 @@ class AlumniController extends Controller
 
     public function transfer(Request $request, User $member): RedirectResponse
     {
+        abort_unless($member->role === Role::Siswa, 403, 'Hanya akun siswa yang dapat dipindahkan ke alumni.');
+
         $data = $request->validate([
             'graduation_year' => ['nullable', 'integer', 'min:1990', 'max:2100'],
             'notes' => ['nullable', 'string', 'max:255'],

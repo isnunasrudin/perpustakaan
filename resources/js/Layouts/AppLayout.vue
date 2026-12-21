@@ -33,7 +33,7 @@ const groupLabels = {
     Koleksi: ['Katalog', 'Buku', 'Kategori'],
     Keanggotaan: ['Anggota', 'Alumni', 'Jurusan', 'Kelas'],
     Layanan: ['Sirkulasi', 'Pinjaman', 'Denda', 'Laporan', 'Riwayat saya'],
-    Sistem: ['Aturan pinjam', 'Log aktivitas', 'Pengaturan'],
+    Sistem: ['Users', 'Aturan pinjam', 'Log aktivitas', 'Pengaturan'],
 };
 
 const navGroups = computed(() =>

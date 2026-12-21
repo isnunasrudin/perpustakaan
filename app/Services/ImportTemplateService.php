@@ -133,7 +133,7 @@ class ImportTemplateService
             'Wajib. Nama lengkap anggota.',
             'Wajib. Huruf, angka, garis bawah, atau strip. Dipakai untuk login.',
             'NIS/NIP. Juga dipakai sebagai kata sandi awal.',
-            'admin, pustakawan, guru, atau siswa.',
+            'guru atau siswa.',
             'Wajib untuk siswa. Nama kelas harus sama dengan data kelas.',
             'Kode atau nama jurusan (untuk guru).',
             'Nomor telepon/HP.',
@@ -165,7 +165,7 @@ class ImportTemplateService
 
         $classrooms = Classroom::query()->orderBy('name')->pluck('name')->all();
         $majorCodes = Major::query()->orderBy('code')->pluck('code')->all();
-        $roles = ['admin', 'pustakawan', 'guru', 'siswa'];
+        $roles = ['guru', 'siswa'];
 
         $references = $this->referenceSheet(
             $spreadsheet,
@@ -178,7 +178,7 @@ class ImportTemplateService
         $this->listValidation($sheet, 'F3:F2001', $this->range($references, 'B', count($majorCodes)), 'Pilih kode jurusan dari daftar.');
 
         $this->guideSheet($spreadsheet, 'Petunjuk Impor Anggota', [
-            'Impor anggota dipakai untuk membuat akun siswa, guru, dan petugas sekaligus.',
+            'Impor anggota dipakai untuk membuat akun siswa dan guru sekaligus.',
             '',
             'LANGKAH',
             '1. Baris 2 sudah berisi contoh (berwarna kuning) — hapus atau biarkan; sistem mengabaikan baris berawalan "Contoh:".',

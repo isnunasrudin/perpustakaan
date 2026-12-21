@@ -16,6 +16,7 @@ class EnsurePasswordChanged
     public function handle(Request $request, Closure $next): Response
     {
         $user = $request->user();
+        abort_if($user !== null && ! $user->is_active, 403, 'Akun Anda tidak aktif.');
 
         $isExempt = $request->routeIs('profile.*') || $request->routeIs('logout');
 

@@ -80,6 +80,7 @@ class HandleInertiaRequests extends Middleware
             ['route' => 'fines.index', 'label' => 'Denda', 'icon' => 'cash', 'roles' => $staff],
             ['route' => 'reports.index', 'label' => 'Laporan', 'icon' => 'chart', 'roles' => $staff],
             ['route' => 'my.loans', 'label' => 'Riwayat saya', 'icon' => 'list', 'roles' => ['siswa', 'guru']],
+            ['route' => 'users.index', 'label' => 'Users', 'icon' => 'users', 'roles' => ['admin']],
             ['route' => 'rules.index', 'label' => 'Aturan pinjam', 'icon' => 'cash', 'roles' => ['admin']],
             ['route' => 'logs.index', 'label' => 'Log aktivitas', 'icon' => 'list', 'roles' => ['admin']],
             ['route' => 'settings.index', 'label' => 'Pengaturan', 'icon' => 'cog', 'roles' => ['admin']],

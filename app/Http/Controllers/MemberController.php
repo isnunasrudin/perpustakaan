@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Enums\Role;
 use App\Models\ActivityLog;
 use App\Models\Classroom;
+use App\Models\Fine;
+use App\Models\Loan;
 use App\Models\Major;
 use App\Models\User;
 use App\Services\ImportTemplateService;
@@ -14,6 +16,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -26,14 +29,22 @@ class MemberController extends Controller
         $search = trim((string) $request->query('q', ''));
         $role = (string) $request->query('role', '');
         $classId = $request->integer('class_id') ?: null;
+        $managingUsers = $this->managingUsers();
+        $status = (string) $request->query('status', '');
 
         $members = User::query()
             ->with(['classroom:id,name', 'major:id,code'])
-            ->when($search !== '', function ($query) use ($search): void {
-                $query->where(function ($query) use ($search): void {
+            ->when(! $managingUsers, fn ($query) => $query->whereIn('role', [Role::Siswa->value, Role::Guru->value]))
+            ->when($managingUsers && in_array($status, ['active', 'inactive'], true), fn ($query) => $query->where('is_active', $status === 'active'))
+            ->when($search !== '', function ($query) use ($search, $managingUsers): void {
+                $query->where(function ($query) use ($search, $managingUsers): void {
                     $query->whereLike('name', "%{$search}%")
                         ->orWhereLike('username', "%{$search}%")
                         ->orWhereLike('nis_nip', "%{$search}%");
+
+                    if ($managingUsers) {
+                        $query->orWhereLike('email', "%{$search}%");
+                    }
                 });
             })
             ->when(in_array($role, Role::values(), true), fn ($query) => $query->where('role', $role))
@@ -42,12 +53,19 @@ class MemberController extends Controller
             ->paginate(15)
             ->withQueryString();
 
+        if ($managingUsers) {
+            return Inertia::render('Users/Index', [
+                'users' => $members,
+                'roles' => $this->roleOptions(),
+                'filters' => ['q' => $search, 'role' => $role, 'status' => $status],
+            ]);
+        }
+
         return Inertia::render('Members/Index', [
             'members' => $members,
             'classrooms' => Classroom::query()->orderBy('name')->get(['id', 'name']),
-            'roles' => $this->roleOptions(),
+            'roles' => $this->roleOptions($this->assignableRoles()),
             'filters' => ['q' => $search, 'role' => $role, 'class_id' => $classId],
-            'canManageAdmins' => (bool) $request->user()?->isAdmin(),
         ]);
     }
 
@@ -55,6 +73,7 @@ class MemberController extends Controller
     {
         return Inertia::render('Members/Form', [
             'member' => null,
+            'managingUsers' => $this->managingUsers(),
             'roles' => $this->roleOptions($this->assignableRoles()),
             'classrooms' => Classroom::query()->with('major:id,code')->orderBy('name')->get(['id', 'name', 'major_id']),
             'majors' => Major::query()->orderBy('code')->get(['id', 'code', 'name']),
@@ -67,24 +86,28 @@ class MemberController extends Controller
         $generated = blank($data['password'] ?? null);
 
         $data['password'] = $generated
-            ? ($data['nis_nip'] ?: $data['username'])
+            ? (Role::from($data['role'])->isStaff() ? Str::password(16) : ($data['nis_nip'] ?? $data['username']))
             : $data['password'];
-        $data['must_change_password'] = $generated;
+        $data['must_change_password'] = $generated || Role::from($data['role'])->isStaff();
         $data['is_active'] = $request->boolean('is_active', true);
 
         $member = User::query()->create($data);
 
-        ActivityLog::record('created', $member, 'Menambah anggota "'.$member->name.'"');
+        ActivityLog::record('created', $member, 'Menambah akun "'.$member->name.'"');
 
-        return redirect()->route('members.index')
-            ->with('status', 'Anggota "'.$member->name.'" berhasil ditambahkan.'
+        return redirect()->route($this->indexRoute())
+            ->with('status', 'Akun "'.$member->name.'" berhasil ditambahkan.'
                 .($generated ? ' Kata sandi awal: '.$data['password'].' (wajib diganti saat login pertama).' : ''));
     }
 
     public function edit(User $member): Response
     {
+        $this->ensureManageable($member);
+
         return Inertia::render('Members/Form', [
             'member' => $member->load(['classroom:id,name', 'major:id,code']),
+            'managingUsers' => $this->managingUsers(),
+            'editingSelf' => $member->is(auth()->user()),
             'roles' => $this->roleOptions($this->assignableRoles()),
             'classrooms' => Classroom::query()->with('major:id,code')->orderBy('name')->get(['id', 'name', 'major_id']),
             'majors' => Major::query()->orderBy('code')->get(['id', 'code', 'name']),
@@ -93,38 +116,66 @@ class MemberController extends Controller
 
     public function update(Request $request, User $member): RedirectResponse
     {
+        $this->ensureManageable($member);
         $data = $this->validated($request, $member);
-        $data['is_active'] = $request->boolean('is_active', true);
+        $data['is_active'] = $request->boolean('is_active', $member->is_active);
 
-        if (blank($data['password'] ?? null)) {
+        if ($member->is($request->user())) {
+            if ($data['role'] !== $member->role->value || ! $data['is_active']) {
+                return back()->withErrors(['role' => 'Anda tidak dapat mengubah peran atau menonaktifkan akun sendiri.']);
+            }
+
+            if (filled($data['password'] ?? null)) {
+                return back()->withErrors(['password' => 'Ubah kata sandi akun sendiri melalui halaman Profil.']);
+            }
+        }
+
+        $promotedToStaff = ! $member->isStaff() && Role::from($data['role'])->isStaff();
+        $temporaryPassword = $promotedToStaff && blank($data['password'] ?? null) ? Str::password(16) : null;
+
+        if ($temporaryPassword !== null) {
+            $data['password'] = $temporaryPassword;
+            $data['must_change_password'] = true;
+        } elseif (blank($data['password'] ?? null)) {
             unset($data['password']);
         } else {
-            $data['must_change_password'] = false;
+            $data['must_change_password'] = Role::from($data['role'])->isStaff();
         }
 
         $member->update($data);
 
-        ActivityLog::record('updated', $member, 'Mengubah data anggota "'.$member->name.'"');
+        ActivityLog::record('updated', $member, 'Mengubah data akun "'.$member->name.'"');
 
-        return redirect()->route('members.index')
-            ->with('status', 'Data anggota "'.$member->name.'" berhasil diperbarui.');
+        return redirect()->route($this->indexRoute())
+            ->with('status', 'Data akun "'.$member->name.'" berhasil diperbarui.'
+                .($temporaryPassword !== null ? ' Kata sandi sementara: '.$temporaryPassword.' (wajib diganti saat login berikutnya).' : ''));
     }
 
     public function destroy(User $member): RedirectResponse
     {
+        $this->ensureManageable($member);
+
         if ($member->is(auth()->user())) {
             return back()->withErrors(['member' => 'Anda tidak dapat menghapus akun sendiri.']);
         }
 
-        ActivityLog::record('deleted', $member, 'Menghapus anggota "'.$member->name.'"');
+        if ($member->loans()->exists() || $member->fines()->exists()
+            || Loan::query()->where('borrowed_by', $member->id)->orWhere('returned_to', $member->id)->exists()
+            || Fine::query()->where('processed_by', $member->id)->exists()) {
+            return back()->withErrors(['member' => 'Akun memiliki riwayat pinjaman atau denda. Nonaktifkan akun untuk mempertahankan riwayat.']);
+        }
+
+        ActivityLog::record('deleted', $member, 'Menghapus akun "'.$member->name.'"');
         $member->delete();
 
-        return redirect()->route('members.index')
-            ->with('status', 'Anggota "'.$member->name.'" berhasil dihapus.');
+        return redirect()->route($this->indexRoute())
+            ->with('status', 'Akun "'.$member->name.'" berhasil dihapus.');
     }
 
     public function toggleActive(User $member): RedirectResponse
     {
+        $this->ensureManageable($member);
+
         if ($member->is(auth()->user())) {
             return back()->withErrors(['member' => 'Anda tidak dapat menonaktifkan akun sendiri.']);
         }
@@ -139,7 +190,13 @@ class MemberController extends Controller
 
     public function resetPassword(User $member): RedirectResponse
     {
-        $password = $member->nis_nip ?: $member->username;
+        $this->ensureManageable($member);
+
+        if ($member->is(auth()->user())) {
+            return back()->withErrors(['member' => 'Ubah kata sandi akun sendiri melalui halaman Profil.']);
+        }
+
+        $password = $member->isStaff() ? Str::password(16) : ($member->nis_nip ?: $member->username);
 
         $member->update([
             'password' => $password,
@@ -195,6 +252,9 @@ class MemberController extends Controller
             if (str_starts_with(mb_strtolower($name), 'contoh')) {
                 $status = 'skipped';
                 $message = 'Baris contoh template — otomatis dilewati.';
+            } elseif ($role->isStaff()) {
+                $status = 'error';
+                $message = 'Akun petugas dikelola melalui menu Users.';
             } elseif ($username === '' || $name === '') {
                 $status = 'error';
                 $message = 'Kolom nama dan username wajib diisi.';
@@ -281,6 +341,14 @@ class MemberController extends Controller
             }
 
             $role = Role::tryFrom(strtolower(trim((string) ($row['role'] ?? 'siswa')))) ?? Role::Siswa;
+
+            if ($role->isStaff()) {
+                $skipped++;
+                $errors[] = "Baris {$line}: akun petugas dikelola melalui menu Users.";
+
+                continue;
+            }
+
             $classroom = filled($row['class'] ?? null)
                 ? Classroom::query()->whereLike('name', trim((string) $row['class']))->first()
                 : null;
@@ -334,9 +402,22 @@ class MemberController extends Controller
      */
     private function assignableRoles(): array
     {
-        return auth()->user()?->isAdmin()
-            ? Role::cases()
-            : [Role::Siswa, Role::Guru, Role::Pustakawan];
+        return $this->managingUsers() ? Role::cases() : [Role::Siswa, Role::Guru];
+    }
+
+    private function managingUsers(): bool
+    {
+        return request()->routeIs('users.*') && auth()->user()?->isAdmin();
+    }
+
+    private function indexRoute(): string
+    {
+        return $this->managingUsers() ? 'users.index' : 'members.index';
+    }
+
+    private function ensureManageable(User $member): void
+    {
+        abort_if($member->isStaff() && ! $this->managingUsers(), 403, 'Akun petugas dikelola melalui menu Users.');
     }
 
     /**
@@ -353,9 +434,11 @@ class MemberController extends Controller
             'email' => ['nullable', 'email', 'max:255', Rule::unique('users', 'email')->ignore($member)],
             'phone' => ['nullable', 'string', 'max:20'],
             'role' => ['required', Rule::in($roleValues)],
-            'class_id' => ['nullable', 'integer', 'exists:classes,id', 'required_if:role,'.Role::Siswa->value],
+            'class_id' => ['nullable', 'integer', 'exists:classes,id', Rule::requiredIf(fn (): bool => $request->input('role') === Role::Siswa->value
+                && ($member === null || $member->role !== Role::Siswa || $member->class_id !== null))],
             'major_id' => ['nullable', 'integer', 'exists:majors,id'],
-            'password' => ['nullable', 'string', 'min:8'],
+            'password' => ['nullable', 'string', 'min:8', 'max:72'],
+            'is_active' => ['sometimes', 'boolean'],
         ]);
 
         if (($data['role'] ?? null) !== Role::Siswa->value) {
