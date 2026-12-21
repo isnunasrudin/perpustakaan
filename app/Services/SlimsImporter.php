@@ -43,7 +43,7 @@ class SlimsImporter
     /** @var array<string, int> */
     private array $publisherCache = [];
 
-    public function __construct(private readonly CollationParser $collation)
+    public function __construct(private readonly CollationParser $collation, private readonly SlimsCoverImporter $covers)
     {
         $this->db = DB::connection('slims');
     }
@@ -64,6 +64,10 @@ class SlimsImporter
 
         if (in_array('books', $only, true)) {
             $result['books'] = $this->importBooks($write, $limit, $includeHidden);
+        }
+
+        if (in_array('books', $only, true) || in_array('covers', $only, true)) {
+            $result['covers'] = $this->covers->run($write, $limit);
         }
 
         if (in_array('copies', $only, true)) {

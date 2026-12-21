@@ -11,14 +11,14 @@ class ImportSlims extends Command
 {
     protected $signature = 'sip:import-slims
         {--write : Benar-benar menulis ke database (tanpa ini = dry-run)}
-        {--only=books,copies,members,loans : Bagian yang diimpor}
+        {--only=books,covers,copies,members,loans : Bagian yang diimpor (books,covers,copies,members,loans)}
         {--loans=active : active | history | all | none}
         {--history-since= : Batasi riwayat pinjam (YYYY-MM-DD)}
         {--limit= : Batasi jumlah baris per bagian untuk uji coba}
         {--fast-hash : Hash kata sandi dengan cost lebih rendah}
         {--include-hidden : Ikutkan judul yang disembunyikan di OPAC (opac_hide=1)}';
 
-    protected $description = 'Impor katalog, eksemplar, anggota, dan pinjaman dari database SLiMS';
+    protected $description = 'Impor katalog, sampul, eksemplar, anggota, dan pinjaman dari SLiMS';
 
     public function handle(SlimsImporter $importer): int
     {
@@ -57,6 +57,14 @@ class ImportSlims extends Command
             $this->newLine();
             $this->line('<fg=cyan>== '.strtoupper($section).' ==</>');
             $this->line('dibuat/diproses: '.$data['created'].' · dilewati: '.$data['skipped']);
+
+            if ($section === 'covers') {
+                $this->line('berkas tidak ditemukan: '.$data['missing'].' · gambar tidak valid: '.$data['invalid']);
+
+                if (isset($data['message'])) {
+                    $this->warn($data['message']);
+                }
+            }
 
             if (! empty($data['categories_created'])) {
                 $this->line('kategori baru: '.collect($data['categories_created'])->pluck('name')->implode(', '));
