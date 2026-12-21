@@ -33,8 +33,7 @@ class BookCopyController extends Controller
             })
             ->when(in_array($status, CopyStatus::values(), true), fn ($query) => $query->where('status', $status))
             ->orderBy('inventory_code')
-            ->paginate(25)
-            ->withQueryString();
+            ->get();
 
         $counts = ['total' => (int) $book->copies()->count()];
 
@@ -105,11 +104,8 @@ class BookCopyController extends Controller
             $book->copies()->insert($chunk);
         }
 
-        $total = $book->copies()->count();
-        $lastPage = max(1, (int) ceil($total / 25));
-
         return redirect()
-            ->route('copies.index', ['book' => $book->id, 'page' => $lastPage])
+            ->route('copies.index', $book)
             ->with('status', $count.' eksemplar dibuat otomatis ('.$codes[0].'–'.$codes[$count - 1].').');
     }
 
