@@ -8,6 +8,7 @@ use App\Enums\Gmd;
 use App\Models\Author;
 use App\Models\Book;
 use App\Models\Category;
+use App\Models\CollectionType;
 use App\Models\Publisher;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -82,9 +83,16 @@ class BookImportService
 
             $category = $this->category($row['category'] ?? '');
 
-            if (! $category instanceof Category) {
+            if (! $category instanceof CollectionType) {
                 $skipped++;
-                $errors[] = "Baris {$line}: kategori \"".($row['category'] ?? '').'" tidak ditemukan.';
+                $errors[] = "Baris {$line}: jenis koleksi \"".($row['category'] ?? '').'" tidak ditemukan.';
+
+                continue;
+            }
+
+            if (filled($row['ddc_code'] ?? null) && $this->classification($row) === null) {
+                $skipped++;
+                $errors[] = "Baris {$line}: kode DDC tidak dikenali.";
 
                 continue;
             }
@@ -97,9 +105,10 @@ class BookImportService
                         'publish_place' => $this->text($row['publish_place'] ?? null, 100),
                         'published_year' => $year,
                         'isbn' => $this->text($isbn, 30),
-                        'category_id' => $category->id,
+                        'collection_type_id' => $category->id,
+                        'subjects' => array_values(array_unique(array_filter(array_map('trim', explode(';', $row['subjects'] ?? ''))))),
                         'gmd' => $this->gmd($row['gmd'] ?? '')->value,
-                        'ddc_code' => $this->text($row['ddc_code'] ?? null, 20),
+                        'ddc_code' => $this->classification($row),
                         'language' => $this->text($row['language'] ?? null, 30) ?? 'Indonesia',
                         'pages' => $this->integer($row['pages'] ?? null, 1, 100000),
                         'preliminary_pages' => $this->text($row['preliminary_pages'] ?? null, 20),
@@ -121,7 +130,7 @@ class BookImportService
 
                     for ($i = 0; $i < $count; $i++) {
                         $book->copies()->create([
-                            'inventory_code' => $this->codes->nextUnique($category),
+                            'inventory_code' => $this->codes->nextUnique($book->category),
                             'source' => BookSource::Pembelian->value,
                             'acquired_at' => now()->toDateString(),
                             'status' => CopyStatus::Tersedia->value,
@@ -233,9 +242,12 @@ class BookImportService
             } elseif ($this->isDuplicate($title, $isbn, $year)) {
                 $status = 'skipped';
                 $message = 'Sudah ada di katalog (ISBN atau judul + tahun sama).';
-            } elseif (! $category instanceof Category) {
+            } elseif (! $category instanceof CollectionType) {
                 $status = 'error';
-                $message = 'Kategori "'.($row['category'] ?? '').'" tidak ditemukan.';
+                $message = 'Jenis koleksi "'.($row['category'] ?? '').'" tidak ditemukan.';
+            } elseif (filled($row['ddc_code'] ?? null) && $this->classification($row) === null) {
+                $status = 'error';
+                $message = 'Kode DDC tidak dikenali.';
             }
 
             $summary[$status === 'skipped' ? 'skipped' : ($status === 'error' ? 'error' : 'valid')]++;
@@ -269,7 +281,8 @@ class BookImportService
             'tempat_terbit' => 'publish_place', 'kota' => 'publish_place', 'publish_place' => 'publish_place',
             'tahun' => 'published_year', 'tahun_terbit' => 'published_year', 'year' => 'published_year',
             'isbn' => 'isbn',
-            'kategori' => 'category', 'category' => 'category', 'kode_kategori' => 'category',
+            'jenis_koleksi' => 'category', 'collection_type' => 'category', 'kategori' => 'category', 'category' => 'category', 'kode_kategori' => 'category',
+            'tajuk_subjek' => 'subjects', 'subjects' => 'subjects', 'subjek' => 'subjects',
             'gmd' => 'gmd', 'bentuk' => 'gmd', 'media' => 'gmd',
             'ddc' => 'ddc_code', 'kode_ddc' => 'ddc_code', 'ddc_code' => 'ddc_code', 'klasifikasi' => 'ddc_code',
             'bahasa' => 'language', 'language' => 'language',
@@ -303,7 +316,7 @@ class BookImportService
             ->exists();
     }
 
-    private function category(string $value): ?Category
+    private function category(string $value): ?CollectionType
     {
         $value = trim($value);
 
@@ -311,10 +324,24 @@ class BookImportService
             return null;
         }
 
-        return Category::query()
+        return CollectionType::query()
             ->whereRaw('lower(code) = ?', [mb_strtolower($value)])
             ->orWhereRaw('lower(name) = ?', [mb_strtolower($value)])
-            ->first();
+            ->first() ?? ($this->legacyClass($value) !== null ? CollectionType::query()->where('code', CollectionType::DEFAULT_CODE)->first() : null);
+    }
+
+    private function legacyClass(string $value): ?string
+    {
+        return Category::query()->ddcClasses()->where('code', '!=', 'UNK')->where(function ($query) use ($value): void {
+            $query->whereRaw('lower(code) = ?', [mb_strtolower($value)])->orWhereRaw('lower(name) = ?', [mb_strtolower($value)]);
+        })->value('code');
+    }
+
+    private function classification(array $row): ?string
+    {
+        $raw = $row['ddc_code'] ?? '';
+
+        return $raw !== '' ? app(DdcClassification::class)->normalize($raw) : $this->legacyClass($row['category'] ?? '');
     }
 
     private function publisher(string $value): ?int

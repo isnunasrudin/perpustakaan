@@ -53,8 +53,16 @@ async function destroy() {
 
                     <dl class="grid flex-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
                         <div>
-                            <dt class="text-slate-500">Kategori</dt>
+                            <dt class="text-slate-500">Kelas DDC</dt>
                             <dd class="font-medium text-slate-800">{{ book.category?.code }} — {{ book.category?.name }}</dd>
+                        </div>
+                        <div>
+                            <dt class="text-slate-500">Jenis koleksi</dt>
+                            <dd class="font-medium text-slate-800">{{ book.collection_type?.name || '—' }}</dd>
+                        </div>
+                        <div>
+                            <dt class="text-slate-500">Tajuk subjek</dt>
+                            <dd class="font-medium text-slate-800">{{ book.subjects?.join('; ') || '—' }}</dd>
                         </div>
                         <div>
                             <dt class="text-slate-500">Kode DDC</dt>

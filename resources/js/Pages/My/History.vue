@@ -31,7 +31,7 @@ function extend(loan) {
         <section class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
                 <p class="text-sm text-slate-500">Pinjaman aktif</p>
-                <p class="mt-1 text-2xl font-semibold text-slate-900">{{ quotas.active }} / {{ quotas.max }}</p>
+                <p class="mt-1 text-2xl font-semibold text-slate-900">{{ quotas.active }}</p>
             </div>
             <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
                 <p class="text-sm text-slate-500">Lama pinjam</p>

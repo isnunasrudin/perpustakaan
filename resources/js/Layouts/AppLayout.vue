@@ -30,7 +30,7 @@ const today = new Date().toLocaleDateString('id-ID', {
 
 const groupLabels = {
     Ringkasan: ['Dashboard'],
-    Koleksi: ['Katalog', 'Buku', 'Kategori'],
+    Koleksi: ['Katalog', 'Buku', 'Jenis koleksi'],
     Keanggotaan: ['Anggota', 'Alumni', 'Jurusan', 'Kelas'],
     Layanan: ['Sirkulasi', 'Pinjaman', 'Denda', 'Laporan', 'Riwayat saya'],
     Sistem: ['Users', 'Aturan pinjam', 'Log aktivitas', 'Pengaturan'],

@@ -6,6 +6,7 @@ use App\Enums\CopyStatus;
 use App\Enums\LoanStatus;
 use App\Models\Book;
 use App\Models\BookCopy;
+use App\Models\Category;
 use App\Models\Fine;
 use App\Models\Loan;
 use Carbon\CarbonInterface;
@@ -34,8 +35,12 @@ class ReportService
             'description' => 'Peringkat judul berdasarkan jumlah peminjaman.',
         ],
         'inventaris' => [
-            'label' => 'Inventaris per kategori',
+            'label' => 'Inventaris per kelas DDC',
             'description' => 'Rekap judul dan eksemplar beserta statusnya.',
+        ],
+        'inventaris-jenis' => [
+            'label' => 'Inventaris per jenis koleksi',
+            'description' => 'Rekap koleksi berdasarkan jenis operasional.',
         ],
         'denda' => [
             'label' => 'Rekap denda',
@@ -58,6 +63,7 @@ class ReportService
             'terlambat' => $this->lateReport($from, $to, $perPage),
             'buku-populer' => $this->popularBooksReport($from, $to, $perPage),
             'inventaris' => $this->inventoryReport($perPage),
+            'inventaris-jenis' => $this->inventoryReport($perPage, true),
             'denda' => $this->finesReport($from, $to, $perPage),
             'eksemplar-bermasalah' => $this->problemCopiesReport($perPage),
             default => $this->circulationReport($from, $to, $perPage),
@@ -215,24 +221,28 @@ class ReportService
     /**
      * @return array{columns: array<int, array<string, string>>, rows: mixed, summary: array<int, array<string, mixed>>, total: int}
      */
-    private function inventoryReport(?int $perPage): array
+    private function inventoryReport(?int $perPage, bool $byType = false): array
     {
-        $query = DB::table('categories')
-            ->leftJoin('books', function ($join): void {
-                $join->on('books.category_id', '=', 'categories.id')->whereNull('books.deleted_at');
+        $table = $byType ? 'collection_types' : 'categories';
+        $foreignKey = $byType ? 'collection_type_id' : 'category_id';
+        $label = $byType ? 'Jenis koleksi' : 'Kelas DDC';
+        $query = DB::table($table)
+            ->when(! $byType, fn ($query) => $query->whereIn('categories.code', array_map('strval', array_keys(Category::DDC_CLASSES))))
+            ->leftJoin('books', function ($join) use ($table, $foreignKey): void {
+                $join->on('books.'.$foreignKey, '=', $table.'.id')->whereNull('books.deleted_at');
             })
             ->leftJoin('book_copies', function ($join): void {
                 $join->on('book_copies.book_id', '=', 'books.id')->whereNull('book_copies.deleted_at');
             })
-            ->groupBy('categories.id', 'categories.code', 'categories.name')
-            ->selectRaw("categories.code as code, categories.name as name,
+            ->groupBy($table.'.id', $table.'.code', $table.'.name')
+            ->selectRaw("{$table}.code as code, {$table}.name as name,
                 count(distinct books.id) as titles,
                 count(book_copies.id) as copies,
                 sum(case when book_copies.status = 'tersedia' then 1 else 0 end) as available,
                 sum(case when book_copies.status = 'dipinjam' then 1 else 0 end) as borrowed,
                 sum(case when book_copies.status = 'rusak' then 1 else 0 end) as damaged,
                 sum(case when book_copies.status = 'hilang' then 1 else 0 end) as lost")
-            ->orderBy('categories.code');
+            ->orderBy($table.'.code');
 
         $totals = DB::query()->fromSub((clone $query)->reorder(), 'inventory')
             ->selectRaw('count(*) as categories, sum(titles) as titles, sum(copies) as copies, sum(damaged) as damaged, sum(lost) as lost')
@@ -252,7 +262,7 @@ class ReportService
         return [
             'columns' => [
                 ['key' => 'code', 'label' => 'Kode'],
-                ['key' => 'name', 'label' => 'Kategori'],
+                ['key' => 'name', 'label' => $label],
                 ['key' => 'titles', 'label' => 'Judul'],
                 ['key' => 'copies', 'label' => 'Eksemplar'],
                 ['key' => 'available', 'label' => 'Tersedia'],
@@ -262,7 +272,7 @@ class ReportService
             ],
             'rows' => $rows,
             'summary' => [
-                ['label' => 'Kategori', 'value' => (int) $totals->categories],
+                ['label' => $label, 'value' => (int) $totals->categories],
                 ['label' => 'Judul', 'value' => (int) $totals->titles],
                 ['label' => 'Eksemplar', 'value' => (int) $totals->copies],
                 ['label' => 'Rusak / hilang', 'value' => (int) $totals->damaged + (int) $totals->lost],

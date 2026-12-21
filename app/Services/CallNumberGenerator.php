@@ -8,7 +8,7 @@ namespace App\Services;
  *   {klasifikasi} {3 huruf pengarang} {huruf awal judul}
  *   contoh: 005.133 BUD p
  *
- * Klasifikasi diambil dari kode DDC buku; bila kosong memakai kode kategori.
+ * Klasifikasi diambil dari kode DDC buku; bila kosong memakai 000.
  */
 class CallNumberGenerator
 {

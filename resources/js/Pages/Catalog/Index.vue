@@ -5,6 +5,7 @@ import Badge from '@/Components/ui/Badge.vue';
 import Button from '@/Components/ui/Button.vue';
 import Empty from '@/Components/ui/Empty.vue';
 import Icon from '@/Components/ui/Icon.vue';
+import SearchSelect from '@/Components/ui/SearchSelect.vue';
 import Pagination from '@/Components/ui/Pagination.vue';
 import PublicLayout from '@/Layouts/PublicLayout.vue';
 import { angka } from '@/lib/format';
@@ -12,6 +13,7 @@ import { cleanParams } from '@/lib/url';
 
 const props = defineProps({
     books: { type: Object, required: true },
+    collectionTypes: { type: Array, default: () => [] },
     categories: { type: Array, default: () => [] },
     highlights: { type: Object, default: () => ({ available_books: 0, categories: 0 }) },
     filters: { type: Object, default: () => ({}) },
@@ -19,6 +21,7 @@ const props = defineProps({
 
 const filters = reactive({
     q: props.filters.q ?? '',
+    collection_type_id: props.filters.collection_type_id ?? '',
     category_id: props.filters.category_id ?? '',
     tersedia: Boolean(props.filters.tersedia),
     sort: props.filters.sort ?? 'terbaru',
@@ -39,7 +42,7 @@ const activeCategory = computed(() =>
 );
 
 const hasFilter = computed(() =>
-    filters.q !== '' || filters.category_id !== '' || filters.tersedia || filters.sort !== 'terbaru',
+    filters.q !== '' || filters.category_id !== '' || filters.collection_type_id !== '' || filters.tersedia || filters.sort !== 'terbaru',
 );
 
 function visit(params) {
@@ -93,6 +96,7 @@ function goToPage() {
 function resetFilters() {
     filters.q = '';
     filters.category_id = '';
+    filters.collection_type_id = '';
     filters.tersedia = false;
     filters.sort = 'terbaru';
     pageError.value = '';
@@ -189,16 +193,19 @@ function categoryClass(category, index) {
                     <Icon name="tag" class="size-5" />
                 </span>
                 <span class="min-w-0 flex-1">
-                    <span class="block text-[13px] font-semibold text-slate-800">Kategori koleksi</span>
+                    <span class="block text-[13px] font-semibold text-slate-800">Kelas DDC</span>
                     <span class="block text-xs text-slate-600">{{ angka(highlights.categories) }} kelompok subjek</span>
                 </span>
                 <Icon name="arrow-right" class="size-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-brand-700" />
             </a>
         </section>
 
-        <section id="kategori" class="mt-7 scroll-mt-24" aria-label="Filter kategori">
+        <section id="kategori" class="mt-7 scroll-mt-24" aria-label="Filter kelas DDC">
+            <SearchSelect v-model="filters.collection_type_id" @update:model-value="apply" class="mb-3 max-w-xs"
+                          :options="collectionTypes.map((type) => ({ value: type.id, label: type.name }))"
+                          placeholder="Semua jenis koleksi" search-placeholder="Cari jenis koleksi…" aria-label="Jenis koleksi" />
             <div class="flex items-baseline justify-between gap-3">
-                <h2 class="text-[11px] font-semibold tracking-[0.16em] text-slate-600 uppercase">Kategori</h2>
+                <h2 class="text-[11px] font-semibold tracking-[0.16em] text-slate-600 uppercase">Kelas DDC</h2>
                 <span class="text-xs text-slate-600">{{ categories.length }} kelompok</span>
             </div>
 
@@ -211,7 +218,7 @@ function categoryClass(category, index) {
                                 : 'border border-slate-300 bg-white text-slate-600 hover:border-slate-400 hover:text-slate-900',
                         ]"
                         @click="chooseCategory('')">
-                    Semua kategori
+                    Semua kelas DDC
                 </button>
                 <button v-for="(category, index) in categories" :key="category.id" type="button"
                         :class="categoryClass(category, index)"
@@ -223,7 +230,7 @@ function categoryClass(category, index) {
                         class="inline-flex h-11 items-center rounded-full border border-dashed border-slate-400 bg-white px-4 text-[13px] font-medium text-slate-600 transition hover:border-slate-500 hover:text-slate-900 sm:hidden"
                         :aria-expanded="showAllCategories"
                         @click="showAllCategories = ! showAllCategories">
-                    {{ showAllCategories ? 'Ringkas kategori' : `Lainnya (${categories.length - 4})` }}
+                    {{ showAllCategories ? 'Ringkas kelas' : `Lainnya (${categories.length - 4})` }}
                 </button>
             </div>
         </section>
@@ -235,7 +242,7 @@ function categoryClass(category, index) {
                     <template v-else>
                         <span class="font-semibold text-slate-900">{{ angka(books.total) }}</span> koleksi ditemukan
                         <span v-if="filters.q"> untuk “{{ filters.q }}”</span>
-                        <span v-if="activeCategory"> di kategori {{ activeCategory.code }}</span>
+                        <span v-if="activeCategory"> di kelas {{ activeCategory.code }}</span>
                     </template>
                 </p>
                 <p class="mt-0.5 text-xs text-slate-600">Halaman {{ books.current_page }} dari {{ books.last_page }}</p>
@@ -277,7 +284,7 @@ function categoryClass(category, index) {
         </div>
 
         <Empty v-if="! loadError && books.data.length === 0" title="Koleksi tidak ditemukan"
-               description="Coba kata kunci lain, pilih kategori berbeda, atau reset filter." class="mt-4">
+               description="Coba kata kunci lain, pilih kelas berbeda, atau reset filter." class="mt-4">
             <template #action>
                 <Button variant="secondary" size="sm" @click="resetFilters">Reset semua filter</Button>
             </template>
@@ -296,7 +303,7 @@ function categoryClass(category, index) {
                         </Badge>
                     </span>
                     <span class="absolute top-3 right-3 rounded-full bg-white/90 px-2.5 py-1 font-mono text-xs font-semibold text-slate-700 ring-1 ring-slate-200">
-                        {{ book.category?.code ?? '—' }}
+                        {{ book.ddc_code || '—' }}
                     </span>
                 </div>
 
@@ -306,7 +313,7 @@ function categoryClass(category, index) {
                         Tanpa sampul
                     </span>
                     <span class="flex items-center gap-2">
-                        <span class="font-mono text-xs font-semibold text-slate-600">{{ book.category?.code ?? '—' }}</span>
+                        <span class="font-mono text-xs font-semibold text-slate-600">{{ book.ddc_code || '—' }}</span>
                         <Badge :variant="book.available_copies_count > 0 ? 'success' : 'warning'">
                             {{ book.available_copies_count > 0 ? `${book.available_copies_count} tersedia` : 'Dipinjam' }}
                         </Badge>

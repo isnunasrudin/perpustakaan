@@ -4,8 +4,8 @@ namespace App\Services;
 
 use App\Enums\Gmd;
 use App\Models\Book;
-use App\Models\Category;
 use App\Models\Classroom;
+use App\Models\CollectionType;
 use App\Models\Major;
 use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\Cell\DataValidation;
@@ -36,8 +36,8 @@ class ImportTemplateService
 
         $headers = [
             'judul', 'pengarang', 'penerbit', 'tempat_terbit', 'tahun_terbit', 'isbn',
-            'kategori', 'gmd', 'ddc', 'bahasa', 'kolasi', 'edisi', 'seri', 'sinopsis',
-            'jumlah_eksemplar',
+            'jenis_koleksi', 'gmd', 'ddc', 'bahasa', 'kolasi', 'edisi', 'seri', 'sinopsis',
+            'jumlah_eksemplar', 'tajuk_subjek',
         ];
 
         $notes = [
@@ -47,7 +47,7 @@ class ImportTemplateService
             'Kota/tempat terbit, contoh: Malang.',
             'Empat digit, contoh: 2026.',
             'ISBN boleh memakai strip. Duplikat ISBN (tanpa/tanpa strip) dilewati.',
-            'Wajib. Isi kode kategori (lihat sheet Referensi).',
+            'Wajib. Isi kode jenis koleksi (lihat sheet Referensi).',
             'Bentuk/media. Pilih dari daftar, default teks.',
             'Kode DDC, contoh: 813.6. Opsional.',
             'Bahasa buku, default Indonesia.',
@@ -57,46 +57,48 @@ class ImportTemplateService
             'Nama seri/kelas buku bila ada.',
             'Ringkasan isi buku (teks panjang).',
             'Angka 0-200. Eksemplar dibuat otomatis dengan kode inventaris.',
+            'Subjek buku, pisahkan dengan titik koma (;).',
         ];
 
-        $required = ['judul', 'kategori'];
+        $required = ['judul', 'jenis_koleksi'];
 
         $this->writeHeader($sheet, $headers, $notes, $required, count($headers));
 
-        $widths = [40, 30, 24, 18, 14, 18, 14, 14, 12, 14, 44, 16, 22, 44, 18];
+        $widths = [40, 30, 24, 18, 14, 18, 14, 14, 12, 14, 44, 16, 22, 44, 18, 28];
         foreach ($widths as $index => $width) {
             $sheet->getColumnDimensionByColumn($index + 1)->setWidth($width);
         }
 
         // Format kolom saja (bukan seluruh area data) agar berkas tetap ringan.
         $sheet->getStyle('E:F')->getNumberFormat()->setFormatCode(NumberFormat::FORMAT_TEXT);
+        $sheet->getStyle('I:I')->getNumberFormat()->setFormatCode(NumberFormat::FORMAT_TEXT);
         $sheet->getStyle('O:O')->getNumberFormat()->setFormatCode('0');
 
         // Contoh baris pertama data — diabaikan otomatis saat impor.
         $example = [
             'Contoh: Laskar Pelangi', 'Contoh: Andrea Hirata', 'Contoh: Bentang Pustaka', 'Yogyakarta',
-            '2005', '978-979-3062-79-2', '800', 'Teks', '813.6', 'Indonesia',
-            'xii, 529 hlm. : ilus., bibl. ; 21 cm', '', '', 'Kisah sepuluh anak Belitung.', '3',
+            '2005', '978-979-3062-79-2', 'FKS', 'Teks', '813.6', 'Indonesia',
+            'xii, 529 hlm. : ilus., bibl. ; 21 cm', '', '', 'Kisah sepuluh anak Belitung.', '3', 'Pendidikan; Persahabatan',
         ];
         $sheet->fromArray($example, null, 'A2');
-        $sheet->getStyle('A2:O2')->applyFromArray([
+        $sheet->getStyle('A2:P2')->applyFromArray([
             'font' => ['italic' => true, 'color' => ['argb' => 'FF6B411A']],
             'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['argb' => self::GOLD]],
             'alignment' => ['vertical' => Alignment::VERTICAL_TOP, 'wrapText' => true],
         ]);
         $sheet->getRowDimension(2)->setRowHeight(30);
 
-        $categoryCodes = Category::query()->orderBy('code')->pluck('code')->all();
+        $categoryCodes = CollectionType::query()->orderBy('code')->pluck('code')->all();
         $gmdValues = Gmd::values();
         $illustrations = Book::ILLUSTRATIONS;
 
         $references = $this->referenceSheet(
             $spreadsheet,
-            ['Kategori (kode)', 'Nama kategori', 'Kelas', 'Jurusan (kode)', 'GMD', 'Ilustrasi'],
+            ['Jenis koleksi (kode)', 'Nama jenis koleksi', 'Kelas', 'Jurusan (kode)', 'GMD', 'Ilustrasi'],
             $this->referenceRows($categoryCodes, $gmdValues, $illustrations),
         );
 
-        $this->listValidation($sheet, 'G3:G2001', $this->range($references, 'A', count($categoryCodes)), 'Pilih kode kategori dari sheet Referensi.');
+        $this->listValidation($sheet, 'G3:G2001', $this->range($references, 'A', count($categoryCodes)), 'Pilih kode jenis koleksi dari sheet Referensi.');
         $this->listValidation($sheet, 'H3:H2001', $this->range($references, 'E', count($gmdValues)), 'Pilih GMD dari sheet Referensi.');
 
         $this->guideSheet($spreadsheet, 'Petunjuk Impor Buku', [
@@ -105,11 +107,11 @@ class ImportTemplateService
             'LANGKAH',
             '1. Baris 2 sudah berisi contoh (berwarna kuning) — hapus atau biarkan; sistem mengabaikan baris berawalan "Contoh:".',
             '2. Isi data mulai baris 3 pada sheet "Buku". Jangan mengubah nama kolom di baris 1.',
-            '3. Gunakan sheet "Referensi" untuk melihat kode kategori dan pilihan GMD.',
+            '3. Gunakan sheet "Referensi" untuk melihat kode jenis koleksi dan pilihan GMD.',
             '4. Simpan sebagai .xlsx, lalu unggah lewat menu Buku → Impor buku dari Excel / CSV.',
             '',
             'ATURAN PENTING',
-            '• Header berlatar emas = kolom wajib (judul dan kategori).',
+            '• Header berlatar emas = kolom wajib (judul dan jenis koleksi).',
             '• Beberapa pengarang dipisah titik koma (;). Contoh: Ahmad; Siti.',
             '• Kolom kolasi diisi satu kesatuan. Sistem memecah menjadi halaman pendahuluan, jumlah halaman, ilustrasi, catatan, ukuran, dan materi pendamping.',
             '• Duplikat dicek dari ISBN, atau judul + tahun terbit — baris duplikat dilewati.',
@@ -284,7 +286,7 @@ class ImportTemplateService
      */
     private function referenceRows(array $categories, array $gmds, array $illustrations): array
     {
-        $names = Category::query()->orderBy('code')->pluck('name', 'code')->all();
+        $names = CollectionType::query()->orderBy('code')->pluck('name', 'code')->all();
         $classrooms = Classroom::query()->orderBy('name')->pluck('name')->all();
         $majors = Major::query()->orderBy('code')->pluck('code')->all();
         $count = max(count($categories), count($gmds), count($illustrations), count($classrooms), count($majors));

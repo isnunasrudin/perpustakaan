@@ -18,12 +18,14 @@ import { cleanParams } from '@/lib/url';
 
 const props = defineProps({
     books: { type: Object, required: true },
+    collectionTypes: { type: Array, default: () => [] },
     categories: { type: Array, default: () => [] },
     filters: { type: Object, default: () => ({}) },
 });
 
 const filters = reactive({
     q: props.filters.q ?? '',
+    collection_type_id: props.filters.collection_type_id ?? '',
     category_id: props.filters.category_id ?? '',
     availability: props.filters.availability ?? '',
 });
@@ -50,10 +52,10 @@ function applyFilter() {
             <template #help>
                 <p class="text-sm leading-relaxed text-slate-600">
                     Baris pertama harus berisi nama kolom. Kolom yang dikenali:
-                    <code class="rounded bg-slate-100 px-1 py-0.5 text-xs">judul, pengarang, penerbit, tempat_terbit, tahun_terbit, isbn, kategori, gmd, ddc, bahasa,
-                    kolasi, edisi, seri, sinopsis, jumlah_eksemplar</code>.
+                    <code class="rounded bg-slate-100 px-1 py-0.5 text-xs">judul, pengarang, penerbit, tempat_terbit, tahun_terbit, isbn, jenis_koleksi, gmd, ddc, bahasa,
+                    kolasi, edisi, seri, sinopsis, jumlah_eksemplar, tajuk_subjek</code>.
                     Wajib: <code class="rounded bg-slate-100 px-1 py-0.5 text-xs">judul</code> dan
-                    <code class="rounded bg-slate-100 px-1 py-0.5 text-xs">kategori</code> (kode atau nama).
+                    <code class="rounded bg-slate-100 px-1 py-0.5 text-xs">jenis_koleksi</code> (kode atau nama).
                     Beberapa pengarang dipisah <code class="rounded bg-slate-100 px-1 py-0.5 text-xs">;</code>. ISBN boleh memakai strip.
                     Kolom <code class="rounded bg-slate-100 px-1 py-0.5 text-xs">kolasi</code> diisi satu kesatuan, sistem memecahnya otomatis.
                     <code class="rounded bg-slate-100 px-1 py-0.5 text-xs">jumlah_eksemplar</code> membuat eksemplar otomatis
@@ -66,11 +68,14 @@ function applyFilter() {
         <Card :padded="false">
             <template #actions>
                 <form class="flex flex-wrap items-center gap-2" @submit.prevent="applyFilter">
-                    <Input v-model="filters.q" placeholder="Judul, pengarang, ISBN…" aria-label="Cari buku" class="w-52" />
-                    <SearchSelect v-model="filters.category_id" aria-label="Kategori" class="w-40"
+                    <Input v-model="filters.q" placeholder="Judul, pengarang, subjek…" aria-label="Cari buku" class="w-52" />
+                    <SearchSelect v-model="filters.category_id" aria-label="Kelas DDC" class="w-40"
                                   :options="categories.map((category) => ({ value: category.id, label: `${category.code} — ${category.name}` }))"
-                                  placeholder="Semua kategori" search-placeholder="Cari kategori…">
+                                  placeholder="Semua kelas DDC" search-placeholder="Cari kelas DDC…">
                     </SearchSelect>
+                    <SearchSelect v-model="filters.collection_type_id" aria-label="Jenis koleksi" class="w-40"
+                                  :options="collectionTypes.map((type) => ({ value: type.id, label: type.name }))"
+                                  placeholder="Semua jenis koleksi" search-placeholder="Cari jenis koleksi…" />
                     <Select v-model="filters.availability" aria-label="Ketersediaan" class="w-48">
                         <option value="">Semua stok</option>
                         <option value="tersedia">Ada eksemplar tersedia</option>
@@ -97,7 +102,7 @@ function applyFilter() {
                     <thead class="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
                         <tr>
                             <th class="px-5 py-3">Buku</th>
-                            <th class="px-5 py-3">Kategori</th>
+                            <th class="px-5 py-3">DDC / Jenis</th>
                             <th class="px-5 py-3">GMD</th>
                             <th class="px-5 py-3">Eksemplar</th>
                             <th class="px-5 py-3">Tersedia</th>
@@ -126,7 +131,7 @@ function applyFilter() {
                                     </div>
                                 </div>
                             </td>
-                            <td class="px-5 py-3 text-slate-600"><Badge variant="neutral">{{ book.category?.code ?? '—' }}</Badge></td>
+                            <td class="px-5 py-3 text-slate-600"><Badge variant="neutral">{{ book.category?.code === 'UNK' ? '—' : book.category?.code }}</Badge><div class="mt-1 text-xs">{{ book.collection_type?.name || '—' }}</div></td>
                             <td class="px-5 py-3 text-slate-600">{{ book.gmd_label }}</td>
                             <td class="px-5 py-3 text-slate-600">{{ book.copies_count }}</td>
                             <td class="px-5 py-3">

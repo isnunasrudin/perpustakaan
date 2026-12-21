@@ -94,6 +94,7 @@ class FineCalculator
         return LoanRule::for(
             $loan->borrower?->role ?? Role::Siswa,
             $loan->copy?->book?->category_id,
+            $loan->copy?->book?->collection_type_id,
         );
     }
 }

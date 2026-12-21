@@ -24,7 +24,7 @@ class MyLoanController extends Controller
 
         $active = $user->loans()
             ->active()
-            ->with('copy.book:id,title,category_id')
+            ->with('copy.book:id,title,category_id,collection_type_id')
             ->orderBy('due_at')
             ->orderBy('id')
             ->paginate(15, ['*'], 'active_page')
@@ -33,7 +33,7 @@ class MyLoanController extends Controller
         $active->getCollection()->each(function (Loan $loan) use ($user): void {
             $loan->setAttribute(
                 'max_extensions',
-                $this->circulation->ruleFor($user, $loan->copy?->book?->category_id)->max_extensions,
+                $this->circulation->ruleFor($user, $loan->copy?->book?->category_id, $loan->copy?->book?->collection_type_id)->max_extensions,
             );
         });
 

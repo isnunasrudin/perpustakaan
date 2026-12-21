@@ -505,8 +505,8 @@ onMounted(() => {
                           :description="[view.member.username, view.member.role_label, view.member.classroom?.name].filter(Boolean).join(' · ')">
                         <div class="grid gap-4 border-b border-slate-200 px-5 py-4 sm:grid-cols-4">
                             <div>
-                                <p class="text-xs text-slate-500">Pinjaman aktif</p>
-                                <p class="text-lg font-semibold text-slate-900">{{ view.quotas.active }} / {{ view.quotas.max }}</p>
+                                <p class="text-xs text-slate-500">Pinjaman aktif (total)</p>
+                                <p class="text-lg font-semibold text-slate-900">{{ view.quotas.active }}</p>
                             </div>
                             <div>
                                 <p class="text-xs text-slate-500">Lama pinjam</p>
@@ -525,12 +525,12 @@ onMounted(() => {
                         </div>
 
                         <div v-if="view.quotas?.rules?.length" class="border-b border-slate-200 px-5 py-4">
-                            <p class="text-sm font-medium text-slate-700">Kuota &amp; denda per kategori</p>
+                            <p class="text-sm font-medium text-slate-700">Kuota &amp; denda koleksi</p>
                             <div class="mt-2 overflow-x-auto">
                                 <table class="w-full text-left text-xs">
                                     <thead class="text-slate-500">
                                         <tr>
-                                            <th class="py-1 pr-3 font-medium">Kategori</th>
+                                            <th class="py-1 pr-3 font-medium">Lingkup</th>
                                             <th class="py-1 pr-3 text-center font-medium">Dipinjam</th>
                                             <th class="py-1 pr-3 text-center font-medium">Maks</th>
                                             <th class="py-1 pr-3 text-center font-medium">Lama</th>
@@ -626,7 +626,7 @@ onMounted(() => {
                     <!-- Panel eksemplar -->
                     <Card v-if="mode === 'copy' && view.copy" :padded="false"
                           :title="`Eksemplar: ${view.copy.inventory_code}`"
-                          :description="[view.copy.book?.title, view.copy.book?.category?.code, view.copy.shelf_location ? `rak ${view.copy.shelf_location}` : null].filter(Boolean).join(' · ')">
+                          :description="[view.copy.book?.title, view.copy.book?.collection_type?.name, view.copy.shelf_location ? `rak ${view.copy.shelf_location}` : null].filter(Boolean).join(' · ')">
                         <div class="flex flex-wrap items-center gap-3 border-b border-slate-200 px-5 py-4">
                             <Badge :variant="view.copy.status_variant">{{ view.copy.status_label }}</Badge>
                             <span v-if="view.copy.price" class="text-sm text-slate-500">Harga buku {{ rupiah(view.copy.price) }}</span>

@@ -85,7 +85,7 @@ const quickLinks = [
                             :labels="charts.daily?.labels ?? []" :values="charts.daily?.values ?? []"
                             label="Peminjaman" type="line" />
 
-                <ChartPanel title="Koleksi per kategori" description="Jumlah eksemplar"
+                <ChartPanel title="Koleksi per kelas DDC" description="Jumlah eksemplar"
                             :labels="charts.categories?.labels ?? []" :values="charts.categories?.values ?? []"
                             label="Eksemplar" type="doughnut" />
             </section>

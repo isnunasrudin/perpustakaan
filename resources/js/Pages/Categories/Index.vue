@@ -25,8 +25,8 @@ function applyFilter() {
 
 async function destroy(category) {
     const confirmed = await confirmAction({
-        title: 'Hapus kategori?',
-        text: `Kategori ${category.code} — ${category.name} akan dihapus.`,
+        title: 'Hapus jenis koleksi?',
+        text: `Jenis koleksi ${category.code} — ${category.name} akan dihapus.`,
         confirmButtonText: 'Hapus',
         danger: true,
     });
@@ -38,25 +38,25 @@ async function destroy(category) {
 </script>
 
 <template>
-    <AppLayout title="Kategori">
-        <PageHeader title="Kategori"
-                    description="Kategori mengikuti klasifikasi DDC (000–900) ditambah kategori praktis seperti Fiksi dan Referensi.">
+    <AppLayout title="Jenis koleksi">
+        <PageHeader title="Jenis koleksi"
+                    description="Kelola jenis koleksi untuk sirkulasi, seperti Umum, Fiksi, Referensi, dan Buku Paket.">
             <template #actions>
-                <Button :href="route('categories.create')">Tambah kategori</Button>
+                <Button :href="route('categories.create')">Tambah jenis koleksi</Button>
             </template>
         </PageHeader>
 
         <Card :padded="false">
             <template #actions>
                 <form class="flex items-center gap-2" @submit.prevent="applyFilter">
-                    <Input v-model="filters.q" placeholder="Cari kode atau nama…" aria-label="Cari kategori" class="w-48" />
+                    <Input v-model="filters.q" placeholder="Cari kode atau nama…" aria-label="Cari jenis koleksi" class="w-48" />
                     <Button type="submit" variant="secondary" size="sm">Cari</Button>
                 </form>
             </template>
 
-            <Empty v-if="categories.data.length === 0" title="Belum ada kategori"
-                   description="Tambahkan kategori seperti 000 Karya Umum, 600 Teknologi, atau Fiksi.">
-                <template #action><Button :href="route('categories.create')" size="sm">Tambah kategori</Button></template>
+            <Empty v-if="categories.data.length === 0" title="Belum ada jenis koleksi"
+                   description="Tambahkan jenis koleksi sesuai kebutuhan perpustakaan.">
+                <template #action><Button :href="route('categories.create')" size="sm">Tambah jenis koleksi</Button></template>
             </Empty>
 
             <div v-else class="overflow-x-auto">
@@ -64,7 +64,7 @@ async function destroy(category) {
                     <thead class="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
                         <tr>
                             <th class="px-5 py-3">Kode</th>
-                            <th class="px-5 py-3">Nama kategori</th>
+                            <th class="px-5 py-3">Nama jenis koleksi</th>
                             <th class="px-5 py-3">Keterangan</th>
                             <th class="px-5 py-3">Judul buku</th>
                             <th class="px-5 py-3 text-right">Aksi</th>

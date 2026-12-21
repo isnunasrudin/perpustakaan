@@ -13,6 +13,7 @@ import AppLayout from '@/Layouts/AppLayout.vue';
 const props = defineProps({
     rule: { type: Object, default: null },
     roles: { type: Array, default: () => [] },
+    collectionTypes: { type: Array, default: () => [] },
     categories: { type: Array, default: () => [] },
 });
 
@@ -21,6 +22,7 @@ const editing = Boolean(props.rule);
 const form = useForm({
     role: props.rule?.role ?? 'siswa',
     category_id: props.rule?.category_id ?? '',
+    collection_type_id: props.rule?.collection_type_id ?? '',
     max_books: props.rule?.max_books ?? 3,
     loan_days: props.rule?.loan_days ?? 7,
     max_extensions: props.rule?.max_extensions ?? 1,
@@ -34,7 +36,8 @@ const categoryOptions = computed(() => props.categories.map((category) => ({
     label: `${category.code} — ${category.name}`,
 })));
 
-const isDefault = computed(() => form.category_id === '');
+const typeOptions = computed(() => props.collectionTypes.map((type) => ({ value: type.id, label: type.name })));
+const isDefault = computed(() => !form.category_id && !form.collection_type_id);
 
 function submit() {
     if (editing) {
@@ -48,7 +51,7 @@ function submit() {
 <template>
     <AppLayout :title="editing ? `Ubah aturan — ${rule.label}` : 'Tambah aturan pinjam'">
         <PageHeader :title="editing ? `Ubah aturan — ${rule.label}` : 'Tambah aturan pinjam'"
-                    description="Satu kombinasi peran dan kategori hanya boleh memiliki satu aturan." />
+                    description="Satu kombinasi peran dan lingkup hanya boleh memiliki satu aturan." />
 
         <Card class="max-w-3xl">
             <form class="space-y-4" @submit.prevent="submit">
@@ -57,23 +60,22 @@ function submit() {
                         <option v-for="role in roles" :key="role.value" :value="role.value">{{ role.label }}</option>
                     </Select>
 
-                    <SearchSelect v-model="form.category_id" name="category_id" label="Kategori" :error="form.errors.category_id"
-                                  :options="categoryOptions" placeholder="Semua kategori…" search-placeholder="Cari kategori…">
-                        <option value="">Semua kategori (bawaan)</option>
-                        <option v-for="category in categories" :key="category.id" :value="category.id">
-                            {{ category.code }} — {{ category.name }}
-                        </option>
-                    </SearchSelect>
+                    <SearchSelect v-model="form.collection_type_id" @update:model-value="form.category_id = ''" name="collection_type_id"
+                                  label="Jenis koleksi" :error="form.errors.collection_type_id" :options="typeOptions"
+                                  placeholder="Semua jenis koleksi" search-placeholder="Cari jenis koleksi…" />
+                    <SearchSelect v-model="form.category_id" @update:model-value="form.collection_type_id = ''" name="category_id"
+                                  label="Kelas DDC (opsional)" :error="form.errors.category_id" :options="categoryOptions"
+                                  placeholder="Semua kelas DDC" search-placeholder="Cari kelas DDC…" />
                 </div>
 
                 <p v-if="isDefault" class="rounded-lg bg-brand-50 px-3 py-2 text-xs text-brand-900">
-                    Aturan ini menjadi nilai bawaan untuk semua kategori pada peran terpilih.
+                    Aturan ini menjadi nilai bawaan per jenis koleksi pada peran terpilih.
                 </p>
 
                 <div class="grid gap-4 sm:grid-cols-2">
                     <Input v-model="form.max_books" name="max_books" type="number" label="Maks. buku dipinjam"
                            :error="form.errors.max_books" min="1" max="20" required
-                           hint="Batas jumlah eksemplar untuk kategori ini." />
+                           hint="Batas jumlah eksemplar untuk lingkup ini." />
 
                     <Input v-model="form.loan_days" name="loan_days" type="number" label="Lama pinjam (hari)"
                            :error="form.errors.loan_days" min="1" max="180" required />

@@ -31,15 +31,15 @@ async function destroy(rule) {
 <template>
     <AppLayout title="Aturan pinjam">
         <PageHeader title="Aturan pinjam"
-                    description="Atur kuota, lama pinjam, perpanjangan, dan denda untuk setiap kombinasi peran dan kategori.">
+                    description="Atur kuota, lama pinjam, perpanjangan, dan denda untuk setiap kombinasi peran dan jenis koleksi / kelas DDC.">
             <template #actions>
                 <Button :href="route('rules.create')">Tambah aturan</Button>
             </template>
         </PageHeader>
 
         <div class="mb-5 rounded-xl border border-brand-200 bg-brand-50 px-4 py-3 text-sm text-brand-900">
-            Aturan <span class="font-semibold">“Semua kategori”</span> menjadi nilai bawaan untuk peran tersebut.
-            Aturan dengan kategori tertentu <span class="font-semibold">menimpa</span> bawaan hanya untuk kategori itu.
+            Aturan <span class="font-semibold">“Semua koleksi”</span> menjadi nilai bawaan per jenis koleksi untuk peran tersebut.
+            Aturan khusus <span class="font-semibold">menimpa</span> bawaan hanya untuk lingkup itu.
         </div>
 
         <Card :padded="false">
@@ -53,7 +53,7 @@ async function destroy(rule) {
                     <thead class="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
                         <tr>
                             <th class="px-5 py-3">Peran</th>
-                            <th class="px-5 py-3">Kategori</th>
+                            <th class="px-5 py-3">Lingkup</th>
                             <th class="px-5 py-3 text-center">Maks buku</th>
                             <th class="px-5 py-3 text-center">Lama pinjam</th>
                             <th class="px-5 py-3 text-center">Perpanjangan</th>
@@ -69,8 +69,9 @@ async function destroy(rule) {
                                 <Badge :variant="rule.role === 'guru' ? 'warning' : 'info'">{{ rule.role_label }}</Badge>
                             </td>
                             <td class="px-5 py-3">
-                                <span v-if="rule.category" class="text-slate-800">{{ rule.category.code }} — {{ rule.category.name }}</span>
-                                <span v-else class="font-medium text-slate-900">Semua kategori <span class="text-xs text-slate-500">(bawaan)</span></span>
+                                <span v-if="rule.collection_type" class="text-slate-800">{{ rule.collection_type.code }} — {{ rule.collection_type.name }}</span>
+                                <span v-else-if="rule.category" class="text-slate-800">{{ rule.category.code }} — {{ rule.category.name }}</span>
+                                <span v-else class="font-medium text-slate-900">Semua koleksi <span class="text-xs text-slate-500">(bawaan)</span></span>
                             </td>
                             <td class="px-5 py-3 text-center text-slate-700">{{ rule.max_books }}</td>
                             <td class="px-5 py-3 text-center text-slate-700">{{ rule.loan_days }} hari</td>

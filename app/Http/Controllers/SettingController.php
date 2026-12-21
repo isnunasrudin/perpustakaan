@@ -79,7 +79,7 @@ class SettingController extends Controller
     public function index(): Response
     {
         $values = Setting::allCached();
-        $categories = Category::query()->orderBy('code')->limit(1)->value('code') ?? '600';
+        $categories = Category::query()->ddcClasses()->orderBy('code')->limit(1)->value('code') ?? '600';
 
         $year = (int) date('Y');
 

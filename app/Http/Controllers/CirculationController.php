@@ -206,7 +206,7 @@ class CirculationController extends Controller
             $activeLoans->getCollection()->each(function (Loan $loan) use ($member): void {
                 $loan->setAttribute(
                     'max_extensions',
-                    $this->circulation->ruleFor($member, $loan->copy?->book?->category_id)->max_extensions,
+                    $this->circulation->ruleFor($member, $loan->copy?->book?->category_id, $loan->copy?->book?->collection_type_id)->max_extensions,
                 );
             });
 
@@ -226,7 +226,7 @@ class CirculationController extends Controller
         $finePreview = null;
 
         if ($copy) {
-            $copy->load('book.category');
+            $copy->load(['book.category', 'book.collectionType']);
 
             $activeLoan = $copy->loans()
                 ->active()

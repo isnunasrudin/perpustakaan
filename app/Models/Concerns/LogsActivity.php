@@ -32,7 +32,8 @@ trait LogsActivity
         return match (class_basename($this)) {
             'Major' => 'jurusan',
             'Classroom' => 'kelas',
-            'Category' => 'kategori',
+            'Category' => 'kelas DDC',
+            'CollectionType' => 'jenis koleksi',
             'Book' => 'buku',
             'BookCopy' => 'eksemplar',
             'User' => 'anggota',

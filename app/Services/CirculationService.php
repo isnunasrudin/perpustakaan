@@ -7,6 +7,7 @@ use App\Enums\FineType;
 use App\Enums\LoanStatus;
 use App\Exceptions\CirculationException;
 use App\Models\BookCopy;
+use App\Models\CollectionType;
 use App\Models\Fine;
 use App\Models\Loan;
 use App\Models\LoanExtension;
@@ -28,7 +29,7 @@ class CirculationService
         return DB::transaction(function () use ($copy, $member, $officer, $notes): Loan {
             $locked = BookCopy::query()->with('book.category')->lockForUpdate()->findOrFail($copy->getKey());
 
-            $rule = LoanRule::for($member->role, $locked->book?->category_id);
+            $rule = LoanRule::for($member->role, $locked->book?->category_id, $locked->book?->collection_type_id);
 
             $this->ensureBorrowable($locked, $member, $rule);
 
@@ -126,12 +127,12 @@ class CirculationService
                 throw new CirculationException('Pinjaman '.$locked->code.' sudah melewati jatuh tempo. Selesaikan pengembalian (dan denda) terlebih dahulu.');
             }
 
-            $rule = LoanRule::for($locked->borrower?->role, $locked->copy->book?->category_id);
+            $rule = LoanRule::for($locked->borrower?->role, $locked->copy->book?->category_id, $locked->copy->book?->collection_type_id);
 
             $max = max(0, $rule->max_extensions);
 
             if ($locked->extensions_count >= $max) {
-                throw new CirculationException('Batas perpanjangan untuk kategori ini sudah tercapai ('.$max.' kali).');
+                throw new CirculationException('Batas perpanjangan untuk koleksi ini sudah tercapai ('.$max.' kali).');
             }
 
             $previous = $locked->due_at;
@@ -238,9 +239,9 @@ class CirculationService
         return LoanRule::defaultFor($member->role);
     }
 
-    public function ruleFor(User $member, ?int $categoryId = null): LoanRule
+    public function ruleFor(User $member, ?int $categoryId = null, ?int $collectionTypeId = null): LoanRule
     {
-        return LoanRule::for($member->role, $categoryId);
+        return LoanRule::for($member->role, $categoryId, $collectionTypeId);
     }
 
     public function maxBooks(User $member): int
@@ -279,24 +280,28 @@ class CirculationService
         $rules = LoanRule::query()
             ->active()
             ->where('role', $member->role->value)
-            ->with('category:id,code,name')
+            ->with(['category:id,code,name', 'collectionType:id,code,name'])
             ->get()
-            ->sortBy(fn (LoanRule $rule) => $rule->category_id === null ? 0 : 1)
+            ->sortBy(fn (LoanRule $rule) => $rule->category_id === null && $rule->collection_type_id === null ? 0 : 1)
             ->values();
 
-        if ($rules->isEmpty()) {
-            $rules = collect([LoanRule::fallback($member->role)]);
-        }
+        $specific = $rules->filter(fn (LoanRule $rule): bool => $rule->category_id !== null || $rule->collection_type_id !== null);
+        $default = $rules->first(fn (LoanRule $rule): bool => $rule->category_id === null && $rule->collection_type_id === null) ?? LoanRule::fallback($member->role);
+        $defaultRules = CollectionType::query()->whereNotIn('id', $specific->pluck('collection_type_id')->filter())->orderBy('code')->get()
+            ->map(function (CollectionType $type) use ($default): LoanRule {
+                $rule = clone $default;
+                $rule->collection_type_id = $type->id;
+                $rule->setRelation('collectionType', $type);
+
+                return $rule;
+            });
+        $rules = $defaultRules->concat($specific);
 
         return $rules->map(function (LoanRule $rule) use ($member): array {
-            $used = $rule->category_id === null
-                ? $member->loans()->active()->count()
-                : $this->activeCountInCategory($member, $rule->category_id);
+            $used = $this->activeCountForRule($member, $rule);
 
             return [
-                'label' => $rule->category_id === null
-                    ? 'Semua kategori (bawaan)'
-                    : ($rule->category?->code.' — '.$rule->category?->name),
+                'label' => $rule->collectionType?->name ?? ($rule->category ? 'DDC '.$rule->category->code.' — '.$rule->category->name : 'Semua koleksi (bawaan)'),
                 'max' => max(1, $rule->max_books),
                 'used' => $used,
                 'days' => max(1, $rule->loan_days),
@@ -304,6 +309,19 @@ class CirculationService
                 'fine' => max(0, $rule->fine_per_day),
             ];
         })->all();
+    }
+
+    private function activeCountForRule(User $member, LoanRule $rule, ?int $defaultTypeId = null): int
+    {
+        if ($rule->collection_type_id !== null || ($rule->category_id === null && $defaultTypeId !== null)) {
+            $typeId = $rule->collection_type_id ?? $defaultTypeId;
+
+            return $member->loans()->active()->whereHas('copy.book', fn ($query) => $query->where('collection_type_id', $typeId))->count();
+        }
+
+        return $rule->category_id !== null
+            ? $this->activeCountInCategory($member, $rule->category_id)
+            : $member->loans()->active()->count();
     }
 
     public function activeLoanCount(User $member): int
@@ -351,12 +369,11 @@ class CirculationService
             throw new CirculationException($member->name.' masih memiliki denda belum lunas sebesar '.formatRupiah($outstanding).'.');
         }
 
-        $categoryId = $copy->book?->category_id;
         $max = max(1, $rule->max_books);
-        $active = $this->activeCountInCategory($member, $categoryId);
+        $active = $this->activeCountForRule($member, $rule, $copy->book->collection_type_id);
 
         if ($active >= $max) {
-            $categoryName = $copy->book?->category?->name ?? 'kategori ini';
+            $categoryName = $rule->collectionType?->name ?? ($rule->category?->name ?? $copy->book->collectionType?->name ?? 'jenis koleksi ini');
 
             throw new CirculationException(
                 'Batas peminjaman '.$member->name.' untuk '.$categoryName.' sudah tercapai ('.$active.'/'.$max.' eksemplar).'

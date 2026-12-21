@@ -3,7 +3,7 @@
 namespace Database\Factories;
 
 use App\Models\Book;
-use App\Models\Category;
+use App\Models\CollectionType;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -18,10 +18,10 @@ class BookFactory extends Factory
     {
         return [
             'title' => ucfirst(fake()->unique()->sentence(4)),
-            'publisher' => fake()->company(),
+
             'published_year' => fake()->numberBetween(2005, (int) date('Y')),
             'isbn' => fake()->optional()->isbn13(),
-            'category_id' => Category::factory(),
+            'collection_type_id' => CollectionType::factory(),
             'ddc_code' => fake()->numerify('###.##'),
             'language' => 'Indonesia',
             'pages' => fake()->numberBetween(60, 600),

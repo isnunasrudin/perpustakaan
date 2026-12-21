@@ -15,6 +15,7 @@ import AppLayout from '@/Layouts/AppLayout.vue';
 
 const props = defineProps({
     book: { type: Object, default: null },
+    collectionTypes: { type: Array, default: () => [] },
     categories: { type: Array, default: () => [] },
     gmds: { type: Array, default: () => [] },
     illustrations: { type: Array, default: () => [] },
@@ -26,8 +27,8 @@ const props = defineProps({
 const editing = Boolean(props.book);
 const preview = ref(props.book?.cover_url ?? null);
 
-const categoryOptions = computed(() =>
-    props.categories.map((category) => ({
+const collectionTypeOptions = computed(() =>
+    props.collectionTypes.map((category) => ({
         value: category.id,
         label: `${category.code} — ${category.name}`,
     })),
@@ -58,7 +59,8 @@ const form = useForm({
     publish_place: props.book?.publish_place ?? '',
     published_year: props.book?.published_year ?? '',
     isbn: props.book?.isbn ?? '',
-    category_id: props.book?.category_id ?? '',
+    collection_type_id: props.book?.collection_type_id ?? props.collectionTypes.find((type) => type.code === 'UMM')?.id ?? '',
+    subjects: (props.book?.subjects ?? []).join('; '),
     gmd: props.book?.gmd ?? 'teks',
     ddc_code: props.book?.ddc_code ?? '',
     language: props.book?.language ?? 'Indonesia',
@@ -74,22 +76,11 @@ const form = useForm({
     cover: null,
 });
 
-function selectDdc(code) {
-    form.ddc_code = code;
-    if (! /^(?:\d{3}(?:\.\d+)?|2X[0-9A-Z]?(?:\.\d+)*)$/i.test(code)) return;
-
-    const current = props.categories.find((category) => String(category.id) === String(form.category_id));
-    if (current && ! /^\d{3}$/.test(current.code)) return;
-
-    const group = code.toUpperCase().startsWith('2X') ? '200' : `${code[0]}00`;
-    const category = props.categories.find((item) => item.code === group);
-    if (category) form.category_id = category.id;
-}
-
-const categoryCode = computed(() => {
-    const category = props.categories.find((item) => String(item.id) === String(form.category_id));
-
-    return category?.code ?? null;
+const ddcClass = computed(() => {
+    const code = String(form.ddc_code ?? '').toUpperCase();
+    if (! /^(?:\d{3}(?:\.\d+)?|2X[0-9A-Z]?(?:\.\d+)*)$/.test(code)) return null;
+    const group = code.startsWith('2X') ? '200' : `${code[0]}00`;
+    return props.categories.find((category) => category.code === group);
 });
 
 // Pratinjau langsung, mengikuti aturan yang sama dengan server.
@@ -115,7 +106,7 @@ const collationPreview = computed(() => {
 });
 
 const callNumberPreview = computed(() =>
-    callNumber(form.ddc_code || categoryCode.value, form.authors.join('; '), form.title),
+    callNumber(form.ddc_code, form.authors.join('; '), form.title),
 );
 
 const callNumberChanged = computed(() =>
@@ -168,21 +159,31 @@ function submit() {
                     </div>
 
                     <div class="grid gap-4 sm:grid-cols-3">
-                        <SearchSelect v-model="form.category_id" name="category_id" label="Kategori" required
-                                      :options="categoryOptions" :error="form.errors.category_id"
-                                      placeholder="Pilih kategori…" search-placeholder="Cari kategori…" />
+                        <SearchSelect v-model="form.collection_type_id" name="collection_type_id" label="Jenis koleksi" required
+                                      :options="collectionTypeOptions" :error="form.errors.collection_type_id"
+                                      placeholder="Pilih jenis koleksi…" search-placeholder="Cari jenis koleksi…" />
 
                         <Select v-model="form.gmd" name="gmd" label="GMD" :error="form.errors.gmd" required
                                 hint="Bentuk/media koleksi.">
                             <option v-for="gmd in gmds" :key="gmd.value" :value="gmd.value">{{ gmd.label }}</option>
                         </Select>
 
-                        <SearchSelect :model-value="form.ddc_code" @update:model-value="selectDdc" name="ddc_code" label="Kode DDC"
+                        <SearchSelect v-model="form.ddc_code" name="ddc_code" label="Kode DDC"
                                       :options="ddcOptions" :error="form.errors.ddc_code" maxlength="20" creatable
                                       placeholder="Pilih atau masukkan DDC…" search-placeholder="Cari kode atau bidang…"
                                       hint="Cari berdasarkan bidang ilmu atau masukkan kode yang lebih rinci." />
                     </div>
 
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <div class="space-y-1.5">
+                            <label class="block text-[13px] font-medium text-slate-700">Kelas DDC (otomatis)</label>
+                            <div class="flex min-h-11 items-center rounded-lg border border-slate-200 bg-canvas px-3 text-sm text-slate-700">
+                                {{ ddcClass ? `${ddcClass.code} — ${ddcClass.name}` : 'Belum diklasifikasikan' }}
+                            </div>
+                        </div>
+                        <Input v-model="form.subjects" name="subjects" label="Tajuk subjek" :error="form.errors.subjects"
+                               maxlength="4000" placeholder="cth. Pernikahan; Islam" hint="Pisahkan setiap subjek dengan titik koma (;)." />
+                    </div>
                     <div class="grid gap-4 sm:grid-cols-2">
                         <div class="space-y-1.5">
                             <label class="flex items-center gap-2 text-sm font-medium text-slate-700">
@@ -195,7 +196,7 @@ function submit() {
                                 {{ callNumberPreview || '—' }}
                             </div>
                             <p class="text-xs text-slate-500">
-                                Pratinjau langsung: DDC/(kategori/GMD) + 3 huruf pengarang + huruf awal judul.
+                                Pratinjau langsung: DDC + 3 huruf pengarang + huruf awal judul.
                             </p>
                         </div>
                         <Input v-model="form.edition" name="edition" label="Edisi" :error="form.errors.edition" maxlength="50" />

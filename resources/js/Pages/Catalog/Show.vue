@@ -50,6 +50,8 @@ const details = computed(() => [
                     {{ book.available_copies_count > 0 ? `${book.available_copies_count} eksemplar tersedia` : 'Tidak ada eksemplar tersedia' }}
                 </Badge>
                 <Badge variant="neutral">{{ book.category?.code }} — {{ book.category?.name }}</Badge>
+                <Badge v-if="book.collection_type" variant="neutral">{{ book.collection_type.name }}</Badge>
+                <Badge v-for="subject in book.subjects ?? []" :key="subject" variant="neutral">{{ subject }}</Badge>
                 <Badge v-if="book.published_year" variant="neutral">{{ book.published_year }}</Badge>
             </div>
         </header>

@@ -81,7 +81,7 @@ class FineController extends Controller
         $accruingSummary = Cache::remember('fines.accruing.summary', now()->addMinute(), function (): array {
             $loans = Loan::query()
                 ->overdue()
-                ->with(['borrower', 'copy:id,price', 'copy.book:id,category_id'])
+                ->with(['borrower', 'copy:id,price', 'copy.book:id,category_id,collection_type_id'])
                 ->select(['id', 'borrower_type', 'borrower_id', 'book_copy_id', 'due_at'])
                 ->lazyById(500);
 

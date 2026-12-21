@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\Gmd;
 use App\Models\Concerns\LogsActivity;
 use App\Services\CallNumberGenerator;
+use App\Services\DdcClassification;
 use Database\Factories\BookFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -16,7 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 #[Fillable([
-    'slims_biblio_id', 'title', 'publisher_id', 'publish_place', 'published_year', 'isbn', 'category_id', 'gmd',
+    'slims_biblio_id', 'title', 'publisher_id', 'publish_place', 'published_year', 'isbn', 'category_id', 'collection_type_id', 'subjects', 'gmd',
     'ddc_code', 'call_number', 'language', 'pages', 'preliminary_pages', 'illustration', 'size_cm',
     'accompanying', 'collation_note', 'synopsis', 'cover_path', 'edition', 'series', 'created_by',
 ])]
@@ -52,18 +53,18 @@ class Book extends Model
 
     protected static function booted(): void
     {
-        // Nomor panggil selalu dibuat otomatis dari DDC/kategori + pengarang + judul.
+        // Kelas utama dan nomor panggil mengikuti kode DDC.
         static::saving(function (Book $book): void {
+            $classCode = app(DdcClassification::class)->classCode($book->ddc_code);
+            $book->category_id = Category::query()->where('code', $classCode)->value('id');
+            $book->collection_type_id ??= CollectionType::query()->where('code', CollectionType::DEFAULT_CODE)->value('id');
+
             if (! static::$generateCallNumber) {
                 return;
             }
 
-            $categoryCode = $book->category_id
-                ? Category::query()->whereKey($book->category_id)->value('code')
-                : null;
-
             $book->call_number = app(CallNumberGenerator::class)->generate(
-                $book->ddc_code ?: $categoryCode,
+                $book->ddc_code ?: null,
                 $book->author_names,
                 $book->title,
             );
@@ -77,6 +78,7 @@ class Book extends Model
     {
         return [
             'published_year' => 'integer',
+            'subjects' => 'array',
             'pages' => 'integer',
             'size_cm' => 'integer',
             'gmd' => Gmd::class,
@@ -86,6 +88,11 @@ class Book extends Model
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);
+    }
+
+    public function collectionType(): BelongsTo
+    {
+        return $this->belongsTo(CollectionType::class);
     }
 
     public function authors(): BelongsToMany
@@ -123,7 +130,8 @@ class Book extends Model
                 ->orWhereHas('authors', fn (Builder $query) => $query->whereLike('name', "%{$term}%"))
                 ->orWhereHas('publisher', fn (Builder $query) => $query->whereLike('name', "%{$term}%"))
                 ->orWhereLike('isbn', "%{$term}%")
-                ->orWhereLike('ddc_code', "%{$term}%");
+                ->orWhereLike('ddc_code', "%{$term}%")
+                ->orWhereLike('subjects', "%{$term}%");
 
             if ($isbnTerm !== '') {
                 $query->orWhereRaw(

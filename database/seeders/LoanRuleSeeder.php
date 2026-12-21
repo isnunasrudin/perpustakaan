@@ -18,7 +18,7 @@ class LoanRuleSeeder extends Seeder
             $values = LoanRule::FALLBACKS[$role->value];
 
             LoanRule::query()->updateOrCreate(
-                ['role' => $role->value, 'category_id' => null],
+                ['role' => $role->value, 'category_id' => null, 'collection_type_id' => null],
                 [
                     ...$values,
                     'is_active' => true,

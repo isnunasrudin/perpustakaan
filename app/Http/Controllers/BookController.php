@@ -7,6 +7,7 @@ use App\Enums\Gmd;
 use App\Models\Author;
 use App\Models\Book;
 use App\Models\Category;
+use App\Models\CollectionType;
 use App\Models\Publisher;
 use App\Services\BookImportService;
 use App\Services\DdcCatalog;
@@ -27,16 +28,18 @@ class BookController extends Controller
     {
         $search = trim((string) $request->query('q', ''));
         $categoryId = $request->integer('category_id') ?: null;
+        $collectionTypeId = $request->integer('collection_type_id') ?: null;
         $availability = (string) $request->query('availability', '');
 
         $books = Book::query()
-            ->with(['category', 'authors', 'publisher'])
+            ->with(['category', 'collectionType', 'authors', 'publisher'])
             ->withCount([
                 'copies',
                 'copies as available_copies_count' => fn ($query) => $query->where('status', CopyStatus::Tersedia->value),
             ])
             ->search($search)
             ->when($categoryId, fn ($query) => $query->where('category_id', $categoryId))
+            ->when($collectionTypeId, fn ($query) => $query->where('collection_type_id', $collectionTypeId))
             ->when($availability === 'tersedia', fn ($query) => $query->whereHas(
                 'copies',
                 fn ($query) => $query->where('status', CopyStatus::Tersedia->value),
@@ -47,8 +50,9 @@ class BookController extends Controller
 
         return Inertia::render('Books/Index', [
             'books' => $books,
-            'categories' => Category::query()->orderBy('code')->get(['id', 'code', 'name']),
-            'filters' => ['q' => $search, 'category_id' => $categoryId, 'availability' => $availability],
+            'categories' => Category::query()->ddcClasses()->orderBy('code')->get(['id', 'code', 'name']),
+            'collectionTypes' => CollectionType::query()->orderBy('code')->get(['id', 'code', 'name']),
+            'filters' => ['q' => $search, 'category_id' => $categoryId, 'collection_type_id' => $collectionTypeId, 'availability' => $availability],
         ]);
     }
 
@@ -56,7 +60,8 @@ class BookController extends Controller
     {
         return Inertia::render('Books/Form', [
             'book' => null,
-            'categories' => Category::query()->orderBy('code')->get(['id', 'code', 'name']),
+            'categories' => Category::query()->ddcClasses()->orderBy('code')->get(['id', 'code', 'name']),
+            'collectionTypes' => CollectionType::query()->orderBy('code')->get(['id', 'code', 'name']),
             'gmds' => Gmd::options(),
             'illustrations' => Book::ILLUSTRATIONS,
             'authorOptions' => $this->authorOptions(),
@@ -129,6 +134,7 @@ class BookController extends Controller
     {
         $book->load([
             'category',
+            'collectionType',
             'authors',
             'publisher',
             'creator',
@@ -148,7 +154,8 @@ class BookController extends Controller
     {
         return Inertia::render('Books/Form', [
             'book' => $book->load(['authors', 'publisher']),
-            'categories' => Category::query()->orderBy('code')->get(['id', 'code', 'name']),
+            'categories' => Category::query()->ddcClasses()->orderBy('code')->get(['id', 'code', 'name']),
+            'collectionTypes' => CollectionType::query()->orderBy('code')->get(['id', 'code', 'name']),
             'gmds' => Gmd::options(),
             'illustrations' => Book::ILLUSTRATIONS,
             'authorOptions' => $this->authorOptions(),
@@ -269,7 +276,8 @@ class BookController extends Controller
             'accompanying' => ['nullable', 'string', 'max:100'],
             'published_year' => ['nullable', 'integer', 'min:1900', 'max:'.((int) date('Y') + 1)],
             'isbn' => ['nullable', 'string', 'max:35'],
-            'category_id' => ['required', 'integer', 'exists:categories,id'],
+            'collection_type_id' => ['required', 'integer', 'exists:collection_types,id'],
+            'subjects' => ['nullable', 'string', 'max:4000'],
             'gmd' => ['required', 'in:'.implode(',', Gmd::values())],
             'ddc_code' => ['nullable', 'string', 'max:20'],
             'language' => ['nullable', 'string', 'max:30'],
@@ -288,6 +296,9 @@ class BookController extends Controller
             $data['ddc_code'] = $code;
         }
 
+        if (array_key_exists('subjects', $data)) {
+            $data['subjects'] = array_values(array_unique(array_filter(array_map('trim', explode(';', $data['subjects'] ?? '')), fn (string $subject): bool => $subject !== '')));
+        }
         $data['isbn'] = filled($data['isbn'] ?? null) ? trim((string) $data['isbn']) : null;
 
         return $data;

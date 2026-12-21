@@ -18,6 +18,7 @@ class DatabaseSeeder extends Seeder
     {
         $this->call(SettingsSeeder::class);
         $this->call(CategorySeeder::class);
+        $this->call(CollectionTypeSeeder::class);
         $this->call(LoanRuleSeeder::class);
 
         User::query()->firstOrCreate(

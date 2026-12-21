@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\Role;
 use App\Models\Book;
 use App\Models\BookCopy;
+use App\Models\Category;
 use App\Models\Loan;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -34,6 +35,7 @@ class DashboardController extends Controller
             ->get();
 
         $categories = DB::table('categories')
+            ->whereIn('categories.code', array_map('strval', array_keys(Category::DDC_CLASSES)))
             ->leftJoin('books', function ($join): void {
                 $join->on('books.category_id', '=', 'categories.id')->whereNull('books.deleted_at');
             })

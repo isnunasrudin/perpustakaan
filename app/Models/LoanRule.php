@@ -9,13 +9,12 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Aturan peminjaman untuk kombinasi peran × kategori (many-to-many).
+ * Aturan peminjaman per peran, jenis koleksi, atau kelas DDC.
  *
- * Baris dengan `category_id` = null adalah aturan bawaan untuk seluruh kategori
- * pada peran tersebut; baris dengan kategori tertentu menimpa aturan bawaan.
+ * Aturan tanpa kedua lingkup berlaku sebagai bawaan per jenis koleksi.
  */
 #[Fillable([
-    'role', 'category_id', 'max_books', 'loan_days', 'max_extensions',
+    'role', 'category_id', 'collection_type_id', 'max_books', 'loan_days', 'max_extensions',
     'fine_per_day', 'fine_max_percent', 'is_active',
 ])]
 class LoanRule extends Model
@@ -65,27 +64,20 @@ class LoanRule extends Model
         return $query->where('is_active', true);
     }
 
-    /**
-     * Aturan yang berlaku: spesifik kategori → bawaan peran → fallback kode.
-     */
-    public static function for(Role $role, ?int $categoryId): self
+    public function collectionType(): BelongsTo
     {
-        $rules = static::query()
-            ->where('role', $role->value)
-            ->where('is_active', true)
-            ->where(function ($query) use ($categoryId): void {
-                $query->whereNull('category_id');
+        return $this->belongsTo(CollectionType::class);
+    }
 
-                if ($categoryId !== null) {
-                    $query->orWhere('category_id', $categoryId);
-                }
-            })
-            ->get();
+    /** Aturan jenis koleksi didahulukan, lalu kelas DDC dan bawaan peran. */
+    public static function for(Role $role, ?int $categoryId, ?int $collectionTypeId = null): self
+    {
+        $rules = static::query()->where('role', $role->value)->active()->get();
+        $byType = $collectionTypeId === null ? null : $rules->firstWhere('collection_type_id', $collectionTypeId);
+        $byClass = $categoryId === null ? null : $rules->whereNull('collection_type_id')->firstWhere('category_id', $categoryId);
+        $default = $rules->whereNull('collection_type_id')->firstWhere('category_id', null);
 
-        $specific = $categoryId === null ? null : $rules->firstWhere('category_id', $categoryId);
-        $default = $rules->firstWhere('category_id', null);
-
-        return $specific ?? $default ?? static::fallback($role);
+        return $byType ?? $byClass ?? $default ?? static::fallback($role);
     }
 
     public static function defaultFor(Role $role): self
@@ -117,7 +109,7 @@ class LoanRule extends Model
 
     public function label(): string
     {
-        return $this->role->label().' · '.($this->category?->name ?? 'Semua kategori');
+        return $this->role->label().' · '.($this->collectionType?->name ?? ($this->category ? 'DDC '.$this->category->code.' — '.$this->category->name : 'Semua koleksi'));
     }
 
     public function activityLabel(): string

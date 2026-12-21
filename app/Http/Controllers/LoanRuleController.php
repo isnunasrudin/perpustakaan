@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\Role;
 use App\Models\Category;
+use App\Models\CollectionType;
 use App\Models\LoanRule;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -17,10 +18,10 @@ class LoanRuleController extends Controller
     public function index(): Response
     {
         $rules = LoanRule::query()
-            ->with('category:id,code,name')
+            ->with(['category:id,code,name', 'collectionType:id,code,name'])
             ->orderBy('role')
-            ->orderByRaw('category_id is null desc')
-            ->orderBy('category_id')
+            ->orderByRaw('(category_id is null and collection_type_id is null) desc')
+            ->orderBy('collection_type_id')->orderBy('category_id')
             ->orderBy('id')
             ->paginate(15)
             ->withQueryString();
@@ -35,7 +36,8 @@ class LoanRuleController extends Controller
         return Inertia::render('Rules/Form', [
             'rule' => null,
             'roles' => $this->roleOptions(),
-            'categories' => Category::query()->orderBy('code')->get(['id', 'code', 'name']),
+            'categories' => Category::query()->ddcClasses()->orderBy('code')->get(['id', 'code', 'name']),
+            'collectionTypes' => CollectionType::query()->orderBy('code')->get(['id', 'code', 'name']),
         ]);
     }
 
@@ -52,9 +54,10 @@ class LoanRuleController extends Controller
     public function edit(LoanRule $rule): Response
     {
         return Inertia::render('Rules/Form', [
-            'rule' => $rule->load('category:id,code,name'),
+            'rule' => $rule->load(['category:id,code,name', 'collectionType:id,code,name']),
             'roles' => $this->roleOptions(),
-            'categories' => Category::query()->orderBy('code')->get(['id', 'code', 'name']),
+            'categories' => Category::query()->ddcClasses()->orderBy('code')->get(['id', 'code', 'name']),
+            'collectionTypes' => CollectionType::query()->orderBy('code')->get(['id', 'code', 'name']),
         ]);
     }
 
@@ -93,7 +96,8 @@ class LoanRuleController extends Controller
     {
         $data = $request->validate([
             'role' => ['required', Rule::in([Role::Siswa->value, Role::Guru->value])],
-            'category_id' => ['nullable', 'integer', 'exists:categories,id'],
+            'category_id' => ['nullable', 'integer', Rule::exists('categories', 'id')->whereIn('code', array_map('strval', array_keys(Category::DDC_CLASSES))), 'prohibits:collection_type_id'],
+            'collection_type_id' => ['nullable', 'integer', 'exists:collection_types,id', 'prohibits:category_id'],
             'max_books' => ['required', 'integer', 'min:1', 'max:20'],
             'loan_days' => ['required', 'integer', 'min:1', 'max:180'],
             'max_extensions' => ['required', 'integer', 'min:0', 'max:10'],
@@ -103,10 +107,12 @@ class LoanRuleController extends Controller
         ]);
 
         $data['category_id'] = $data['category_id'] ?? null;
+        $data['collection_type_id'] = $data['collection_type_id'] ?? null;
         $data['is_active'] = $request->boolean('is_active', true);
 
         $duplicate = LoanRule::query()
             ->where('role', $data['role'])
+            ->where('collection_type_id', $data['collection_type_id'])
             ->when(
                 $data['category_id'] === null,
                 fn ($query) => $query->whereNull('category_id'),
@@ -117,7 +123,7 @@ class LoanRuleController extends Controller
 
         if ($duplicate) {
             throw ValidationException::withMessages([
-                'category_id' => 'Aturan untuk kombinasi peran dan kategori ini sudah ada. Ubah aturan tersebut.',
+                'collection_type_id' => 'Aturan untuk kombinasi peran dan lingkup ini sudah ada. Ubah aturan tersebut.',
             ]);
         }
 

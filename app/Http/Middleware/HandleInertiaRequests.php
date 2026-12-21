@@ -70,7 +70,7 @@ class HandleInertiaRequests extends Middleware
             ['route' => 'dashboard', 'label' => 'Dashboard', 'icon' => 'home', 'roles' => $staff],
             ['route' => 'catalog.index', 'label' => 'Katalog', 'icon' => 'book', 'roles' => null],
             ['route' => 'books.index', 'label' => 'Buku', 'icon' => 'book', 'roles' => $staff],
-            ['route' => 'categories.index', 'label' => 'Kategori', 'icon' => 'tag', 'roles' => $staff],
+            ['route' => 'categories.index', 'label' => 'Jenis koleksi', 'icon' => 'tag', 'roles' => $staff],
             ['route' => 'majors.index', 'label' => 'Jurusan', 'icon' => 'building', 'roles' => $staff],
             ['route' => 'classrooms.index', 'label' => 'Kelas', 'icon' => 'grid', 'roles' => $staff],
             ['route' => 'members.index', 'label' => 'Anggota', 'icon' => 'users', 'roles' => $staff],

@@ -4,7 +4,7 @@ namespace App\Enums;
 
 /**
  * GMD (General Material Designation) — bentuk/media koleksi.
- * Berbeda dari kategori yang menunjukkan subjek/kelompok koleksi.
+ * GMD menunjukkan bentuk media koleksi.
  */
 enum Gmd: string
 {

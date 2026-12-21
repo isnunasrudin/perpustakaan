@@ -38,6 +38,11 @@ class DdcClassification
             && preg_match('/^(?:\d{3}(?:\.\d+)?|2X[0-9A-Z]?(?:\.\d+)*)$/D', $code) === 1;
     }
 
+    public function classCode(?string $classification): string
+    {
+        return $this->isValid($classification) ? $this->category($classification) : 'UNK';
+    }
+
     public function category(?string $classification): string
     {
         if ($classification !== null && str_starts_with($classification, '2X')) {

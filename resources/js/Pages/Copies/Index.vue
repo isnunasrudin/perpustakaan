@@ -84,7 +84,7 @@ async function destroy(copy) {
 <template>
     <AppLayout :title="`Eksemplar — ${book.title}`">
         <PageHeader :title="`Eksemplar — ${book.title}`"
-                    :description="`Kategori ${book.category?.code ?? '—'} · ${counts.total ?? 0} eksemplar · ${counts.tersedia ?? 0} tersedia · ${counts.dipinjam ?? 0} dipinjam`">
+                    :description="`Kelas DDC ${book.category?.code ?? '—'} · ${counts.total ?? 0} eksemplar · ${counts.tersedia ?? 0} tersedia · ${counts.dipinjam ?? 0} dipinjam`">
             <template #actions>
                 <Button :href="route('print.labels', book.id)" variant="secondary">Cetak label</Button>
                 <Button :href="route('books.show', book.id)" variant="secondary">Detail buku</Button>
