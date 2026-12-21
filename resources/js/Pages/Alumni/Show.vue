@@ -12,7 +12,7 @@ import { angka, rupiah, tanggal } from '@/lib/format';
 defineProps({
     alumnus: { type: Object, required: true },
     loans: { type: Object, required: true },
-    fines: { type: Array, default: () => [] },
+    fines: { type: Object, required: true },
 });
 </script>
 
@@ -97,10 +97,10 @@ defineProps({
                 </Card>
 
                 <Card title="Denda" :padded="false">
-                    <Empty v-if="fines.length === 0" title="Tidak ada denda" />
+                    <Empty v-if="fines.data.length === 0" title="Tidak ada denda" />
 
                     <ul v-else class="divide-y divide-slate-100">
-                        <li v-for="fine in fines" :key="fine.id" class="flex items-center justify-between gap-4 px-5 py-3 text-sm">
+                        <li v-for="fine in fines.data" :key="fine.id" class="flex items-center justify-between gap-4 px-5 py-3 text-sm">
                             <div>
                                 <p class="text-slate-800">{{ fine.type?.label ?? fine.type }} · {{ fine.loan?.code || '—' }}</p>
                                 <p class="text-xs text-slate-500">{{ fine.created_at ? tanggal(fine.created_at) : '' }}</p>
@@ -111,6 +111,7 @@ defineProps({
                             </div>
                         </li>
                     </ul>
+                    <div v-if="fines.total" class="border-t border-slate-200 px-5 py-3"><Pagination :links="fines.links" /></div>
                 </Card>
             </div>
         </div>

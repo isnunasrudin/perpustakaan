@@ -57,9 +57,9 @@ class ReportService
         $payload = match ($jenis) {
             'terlambat' => $this->lateReport($from, $to, $perPage),
             'buku-populer' => $this->popularBooksReport($from, $to, $perPage),
-            'inventaris' => $this->inventoryReport(),
+            'inventaris' => $this->inventoryReport($perPage),
             'denda' => $this->finesReport($from, $to, $perPage),
-            'eksemplar-bermasalah' => $this->problemCopiesReport(),
+            'eksemplar-bermasalah' => $this->problemCopiesReport($perPage),
             default => $this->circulationReport($from, $to, $perPage),
         };
 
@@ -215,9 +215,9 @@ class ReportService
     /**
      * @return array{columns: array<int, array<string, string>>, rows: mixed, summary: array<int, array<string, mixed>>, total: int}
      */
-    private function inventoryReport(): array
+    private function inventoryReport(?int $perPage): array
     {
-        $rows = DB::table('categories')
+        $query = DB::table('categories')
             ->leftJoin('books', function ($join): void {
                 $join->on('books.category_id', '=', 'categories.id')->whereNull('books.deleted_at');
             })
@@ -232,10 +232,13 @@ class ReportService
                 sum(case when book_copies.status = 'dipinjam' then 1 else 0 end) as borrowed,
                 sum(case when book_copies.status = 'rusak' then 1 else 0 end) as damaged,
                 sum(case when book_copies.status = 'hilang' then 1 else 0 end) as lost")
-            ->orderBy('categories.code')
-            ->get();
+            ->orderBy('categories.code');
 
-        $mapped = $rows->map(fn ($row): array => [
+        $totals = DB::query()->fromSub((clone $query)->reorder(), 'inventory')
+            ->selectRaw('count(*) as categories, sum(titles) as titles, sum(copies) as copies, sum(damaged) as damaged, sum(lost) as lost')
+            ->first();
+
+        $rows = $this->rows($query, $perPage, fn ($row): array => [
             'code' => $row->code,
             'name' => $row->name,
             'titles' => (int) $row->titles,
@@ -244,7 +247,7 @@ class ReportService
             'borrowed' => (int) $row->borrowed,
             'damaged' => (int) $row->damaged,
             'lost' => (int) $row->lost,
-        ])->all();
+        ]);
 
         return [
             'columns' => [
@@ -257,14 +260,14 @@ class ReportService
                 ['key' => 'damaged', 'label' => 'Rusak'],
                 ['key' => 'lost', 'label' => 'Hilang'],
             ],
-            'rows' => $mapped,
+            'rows' => $rows,
             'summary' => [
-                ['label' => 'Kategori', 'value' => count($mapped)],
-                ['label' => 'Judul', 'value' => array_sum(array_column($mapped, 'titles'))],
-                ['label' => 'Eksemplar', 'value' => array_sum(array_column($mapped, 'copies'))],
-                ['label' => 'Rusak / hilang', 'value' => array_sum(array_column($mapped, 'damaged')) + array_sum(array_column($mapped, 'lost'))],
+                ['label' => 'Kategori', 'value' => (int) $totals->categories],
+                ['label' => 'Judul', 'value' => (int) $totals->titles],
+                ['label' => 'Eksemplar', 'value' => (int) $totals->copies],
+                ['label' => 'Rusak / hilang', 'value' => (int) $totals->damaged + (int) $totals->lost],
             ],
-            'total' => count($mapped),
+            'total' => (int) $totals->categories,
         ];
     }
 
@@ -291,7 +294,9 @@ class ReportService
             'status' => $fine->statusLabel(),
         ]);
 
-        $all = $summaryQuery->get();
+        $totals = $summaryQuery->reorder()->toBase()
+            ->selectRaw('count(*) as total, sum(amount) as amount, sum(paid_amount) as paid, sum(case when amount > paid_amount then amount - paid_amount else 0 end) as outstanding')
+            ->first();
 
         return [
             'columns' => [
@@ -306,34 +311,35 @@ class ReportService
             ],
             'rows' => $rows,
             'summary' => [
-                ['label' => 'Catatan denda', 'value' => $all->count()],
-                ['label' => 'Total denda', 'value' => formatRupiah((int) $all->sum('amount'))],
-                ['label' => 'Dibayar', 'value' => formatRupiah((int) $all->sum('paid_amount'))],
-                ['label' => 'Sisa', 'value' => formatRupiah((int) $all->sum(fn (Fine $fine) => $fine->outstanding()))],
+                ['label' => 'Catatan denda', 'value' => (int) $totals->total],
+                ['label' => 'Total denda', 'value' => formatRupiah((int) $totals->amount)],
+                ['label' => 'Dibayar', 'value' => formatRupiah((int) $totals->paid)],
+                ['label' => 'Sisa', 'value' => formatRupiah((int) $totals->outstanding)],
             ],
-            'total' => $all->count(),
+            'total' => (int) $totals->total,
         ];
     }
 
     /**
      * @return array{columns: array<int, array<string, string>>, rows: mixed, summary: array<int, array<string, mixed>>, total: int}
      */
-    private function problemCopiesReport(): array
+    private function problemCopiesReport(?int $perPage): array
     {
-        $copies = BookCopy::query()
+        $query = BookCopy::query()
             ->with('book:id,title')
             ->whereIn('status', [CopyStatus::Rusak->value, CopyStatus::Hilang->value])
-            ->orderBy('inventory_code')
-            ->get();
+            ->orderBy('inventory_code');
 
-        $rows = $copies->map(fn (BookCopy $copy): array => [
+        $damaged = (clone $query)->where('status', CopyStatus::Rusak->value)->count();
+        $lost = (clone $query)->where('status', CopyStatus::Hilang->value)->count();
+        $rows = $this->rows($query, $perPage, fn (BookCopy $copy): array => [
             'inventory_code' => $copy->inventory_code,
             'title' => $copy->book?->title ?? '—',
             'shelf_location' => $copy->shelf_location ?: '—',
             'status' => $copy->status_label,
             'price' => $copy->price ? formatRupiah($copy->price) : '—',
             'condition_note' => $copy->condition_note ?: '—',
-        ])->all();
+        ]);
 
         return [
             'columns' => [
@@ -346,11 +352,11 @@ class ReportService
             ],
             'rows' => $rows,
             'summary' => [
-                ['label' => 'Rusak', 'value' => $copies->where('status', CopyStatus::Rusak)->count()],
-                ['label' => 'Hilang', 'value' => $copies->where('status', CopyStatus::Hilang)->count()],
-                ['label' => 'Total', 'value' => $copies->count()],
+                ['label' => 'Rusak', 'value' => $damaged],
+                ['label' => 'Hilang', 'value' => $lost],
+                ['label' => 'Total', 'value' => $damaged + $lost],
             ],
-            'total' => $copies->count(),
+            'total' => $damaged + $lost,
         ];
     }
 

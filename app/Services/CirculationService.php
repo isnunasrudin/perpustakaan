@@ -318,8 +318,7 @@ class CirculationService
 
     public function outstandingFineTotal(User $member): int
     {
-        return (int) $member->fines()->unpaid()->get()
-            ->sum(fn (Fine $fine): int => $fine->outstanding());
+        return (int) $member->fines()->unpaid()->sum(DB::raw('amount - paid_amount'));
     }
 
     protected function ensureBorrowable(BookCopy $copy, User $member, LoanRule $rule): void

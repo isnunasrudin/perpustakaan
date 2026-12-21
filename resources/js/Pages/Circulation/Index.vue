@@ -10,6 +10,7 @@ import Empty from '@/Components/ui/Empty.vue';
 import Icon from '@/Components/ui/Icon.vue';
 import SearchSelect from '@/Components/ui/SearchSelect.vue';
 import PageHeader from '@/Components/ui/PageHeader.vue';
+import Pagination from '@/Components/ui/Pagination.vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import { rupiah, tanggal } from '@/lib/format';
 
@@ -20,7 +21,7 @@ const props = defineProps({
     memberCandidates: { type: Array, default: () => [] },
     copy: { type: Object, default: null },
     copyCandidates: { type: Array, default: () => [] },
-    activeLoans: { type: Array, default: () => [] },
+    activeLoans: { type: Object, default: () => ({ data: [], links: [], total: 0 }) },
     quotas: { type: Object, default: null },
     unpaidFine: { type: Number, default: 0 },
     overdueCount: { type: Number, default: 0 },
@@ -64,7 +65,7 @@ const mode = ref(props.codeQuery !== '' ? 'copy' : (props.memberQuery !== '' ? '
 const view = computed(() => result.value ?? propsState());
 
 watch(
-    () => [props.memberQuery, props.codeQuery, props.member?.id, props.copy?.id],
+    () => [props.memberQuery, props.codeQuery, props.member?.id, props.copy?.id, props.activeLoans],
     () => {
         result.value = null;
         memberQ.value = props.memberQuery;
@@ -560,7 +561,7 @@ onMounted(() => {
                             </div>
                         </div>
 
-                        <Empty v-if="view.activeLoans.length === 0" title="Tidak ada pinjaman aktif"
+                        <Empty v-if="view.activeLoans.data.length === 0" title="Tidak ada pinjaman aktif"
                                description="Anggota ini dapat meminjam buku baru sesuai kuota." />
 
                         <div v-else class="overflow-x-auto">
@@ -574,7 +575,7 @@ onMounted(() => {
                                     </tr>
                                 </thead>
                                 <tbody class="divide-y divide-slate-100">
-                                    <tr v-for="loan in view.activeLoans" :key="loan.id" class="hover:bg-slate-50">
+                                    <tr v-for="loan in view.activeLoans.data" :key="loan.id" class="hover:bg-slate-50">
                                         <td class="px-5 py-3">
                                             <p class="font-medium text-slate-800">{{ loan.copy?.book?.title }}</p>
                                             <p class="font-mono text-xs text-slate-500">{{ loan.copy?.inventory_code }}</p>
@@ -597,6 +598,10 @@ onMounted(() => {
                                     </tr>
                                 </tbody>
                             </table>
+                        </div>
+
+                        <div v-if="view.activeLoans.total" class="border-t border-slate-200 px-5 py-3">
+                            <Pagination :links="view.activeLoans.links" />
                         </div>
 
                         <div class="border-t border-slate-200 px-5 py-4">

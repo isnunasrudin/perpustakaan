@@ -10,13 +10,14 @@ import CopyForm from '@/Components/CopyForm.vue';
 import Empty from '@/Components/ui/Empty.vue';
 import Input from '@/Components/ui/Input.vue';
 import PageHeader from '@/Components/ui/PageHeader.vue';
+import Pagination from '@/Components/ui/Pagination.vue';
 import Select from '@/Components/ui/Select.vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import { cleanParams } from '@/lib/url';
 
 const props = defineProps({
     book: { type: Object, required: true },
-    copies: { type: Array, default: () => [] },
+    copies: { type: Object, required: true },
     counts: { type: Object, default: () => ({}) },
     filters: { type: Object, default: () => ({}) },
     statuses: { type: Array, default: () => [] },
@@ -93,7 +94,7 @@ async function destroy(copy) {
 
         <div class="grid gap-6 lg:grid-cols-3">
             <div class="lg:col-span-2">
-                <Card title="Daftar eksemplar" :description="copies.length !== counts.total ? `${copies.length} eksemplar ditemukan` : null" :padded="false">
+                <Card title="Daftar eksemplar" :description="copies.total !== counts.total ? `${copies.total} eksemplar ditemukan` : null" :padded="false">
                     <template #actions>
                         <form class="flex flex-wrap items-center gap-2" @submit.prevent="applyFilter">
                             <Input v-model="filters.q" placeholder="Cari kode / rak…" aria-label="Cari eksemplar" class="w-40" />
@@ -105,7 +106,7 @@ async function destroy(copy) {
                         </form>
                     </template>
 
-                    <Empty v-if="copies.length === 0" :title="counts.total ? 'Eksemplar tidak ditemukan' : 'Belum ada eksemplar'"
+                    <Empty v-if="copies.data.length === 0" :title="counts.total ? 'Eksemplar tidak ditemukan' : 'Belum ada eksemplar'"
                            :description="counts.total ? 'Ubah filter pencarian.' : 'Gunakan formulir di samping untuk menambahkan eksemplar.'" />
 
                     <div v-else class="overflow-x-auto">
@@ -120,7 +121,7 @@ async function destroy(copy) {
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-slate-100">
-                                <tr v-for="copy in copies" :key="copy.id" class="hover:bg-slate-50">
+                                <tr v-for="copy in copies.data" :key="copy.id" class="hover:bg-slate-50">
                                     <td class="px-5 py-3">
                                         <p class="font-mono text-xs font-semibold text-slate-700">{{ copy.inventory_code }}</p>
                                         <p v-if="copy.condition_note" class="mt-0.5 text-xs text-amber-700">{{ copy.condition_note }}</p>
@@ -138,6 +139,11 @@ async function destroy(copy) {
                                 </tr>
                             </tbody>
                         </table>
+                    </div>
+
+                    <div v-if="copies.total" class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 px-5 py-3">
+                        <p class="text-xs text-slate-500">{{ copies.from ?? 0 }}–{{ copies.to ?? 0 }} dari {{ copies.total }} eksemplar</p>
+                        <Pagination :links="copies.links" />
                     </div>
                 </Card>
             </div>

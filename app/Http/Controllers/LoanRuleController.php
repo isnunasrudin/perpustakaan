@@ -21,7 +21,9 @@ class LoanRuleController extends Controller
             ->orderBy('role')
             ->orderByRaw('category_id is null desc')
             ->orderBy('category_id')
-            ->get();
+            ->orderBy('id')
+            ->paginate(15)
+            ->withQueryString();
 
         return Inertia::render('Rules/Index', [
             'rules' => $rules,

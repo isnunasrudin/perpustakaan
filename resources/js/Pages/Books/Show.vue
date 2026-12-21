@@ -8,11 +8,13 @@ import Card from '@/Components/ui/Card.vue';
 import Empty from '@/Components/ui/Empty.vue';
 import Icon from '@/Components/ui/Icon.vue';
 import PageHeader from '@/Components/ui/PageHeader.vue';
+import Pagination from '@/Components/ui/Pagination.vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import { angka } from '@/lib/format';
 
 const props = defineProps({
     book: { type: Object, required: true },
+    copies: { type: Object, required: true },
 });
 
 async function destroy() {
@@ -121,19 +123,15 @@ async function destroy() {
                 </Card>
 
                 <Card title="Daftar eksemplar" :padded="false">
-                    <Empty v-if="book.copies.length === 0" title="Belum ada eksemplar"
+                    <Empty v-if="copies.data.length === 0" title="Belum ada eksemplar"
                            description="Tambahkan eksemplar agar buku dapat dipinjam.">
                         <template #action>
                             <Button :href="route('copies.index', book.id)" size="sm">Tambah eksemplar</Button>
                         </template>
                     </Empty>
 
-                    <p v-if="book.copies_count > book.copies.length" class="border-b border-slate-100 px-5 py-2 text-xs text-slate-500">
-                        Menampilkan {{ book.copies.length }} dari {{ book.copies_count }} eksemplar.
-                    </p>
-
-                    <ul v-if="book.copies.length" class="divide-y divide-slate-100">
-                        <li v-for="copy in book.copies" :key="copy.id" class="flex items-center justify-between gap-3 px-5 py-2.5">
+                    <ul v-if="copies.data.length" class="divide-y divide-slate-100">
+                        <li v-for="copy in copies.data" :key="copy.id" class="flex items-center justify-between gap-3 px-5 py-2.5">
                             <div class="min-w-0">
                                 <p class="truncate font-mono text-xs font-semibold text-slate-700">{{ copy.inventory_code }}</p>
                                 <p class="truncate text-xs text-slate-500">{{ copy.shelf_location || 'Tanpa lokasi rak' }}</p>
@@ -141,6 +139,10 @@ async function destroy() {
                             <Badge :variant="copy.status_variant">{{ copy.status_label }}</Badge>
                         </li>
                     </ul>
+                    <div v-if="copies.total" class="space-y-2 border-t border-slate-200 px-5 py-3">
+                        <p class="text-xs text-slate-500">{{ copies.from ?? 0 }}–{{ copies.to ?? 0 }} dari {{ angka(copies.total) }} eksemplar</p>
+                        <Pagination :links="copies.links" />
+                    </div>
                 </Card>
             </div>
         </div>

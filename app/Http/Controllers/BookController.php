@@ -128,14 +128,16 @@ class BookController extends Controller
             'authors',
             'publisher',
             'creator',
-            'copies' => fn ($query) => $query->orderBy('inventory_code')->limit(10),
         ]);
         $book->loadCount([
             'copies',
             'copies as available_copies_count' => fn ($query) => $query->where('status', CopyStatus::Tersedia->value),
         ]);
 
-        return Inertia::render('Books/Show', ['book' => $book]);
+        return Inertia::render('Books/Show', [
+            'book' => $book,
+            'copies' => $book->copies()->orderBy('inventory_code')->paginate(10, ['*'], 'copies_page')->withQueryString(),
+        ]);
     }
 
     public function edit(Book $book): Response

@@ -5,15 +5,15 @@ import Button from '@/Components/ui/Button.vue';
 import Card from '@/Components/ui/Card.vue';
 import SearchSelect from '@/Components/ui/SearchSelect.vue';
 import PageHeader from '@/Components/ui/PageHeader.vue';
+import Pagination from '@/Components/ui/Pagination.vue';
+import Select from '@/Components/ui/Select.vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import { cleanParams } from '@/lib/url';
 
 const props = defineProps({
-    cards: { type: Array, default: () => [] },
+    cards: { type: Object, required: true },
     classrooms: { type: Array, default: () => [] },
     filters: { type: Object, default: () => ({}) },
-    truncated: { type: Boolean, default: false },
-    limit: { type: Number, default: 240 },
 });
 
 const classOptions = computed(() => props.classrooms.map((classroom) => ({ value: classroom.id, label: classroom.name })));
@@ -46,7 +46,7 @@ function print() {
                         description="Kartu berukuran 85×54 mm, dua kolom per halaman A4. Gunakan tombol Cetak lalu pilih printer/PDF.">
                 <template #actions>
                     <Button :href="route('members.index')" variant="secondary">Daftar anggota</Button>
-                    <Button :disabled="cards.length === 0" @click="print">Cetak</Button>
+                    <Button :disabled="cards.data.length === 0" @click="print">Cetak halaman ini</Button>
                 </template>
             </PageHeader>
 
@@ -64,14 +64,14 @@ function print() {
                 </form>
 
                 <p class="mt-3 text-xs text-slate-500">
-                    {{ cards.length }} kartu siap dicetak.
-                    <span v-if="truncated">Dibatasi {{ limit }} kartu per pencetakan — persempit filter kelas untuk sisanya.</span>
+                    {{ cards.from ?? 0 }}–{{ cards.to ?? 0 }} dari {{ cards.total }} kartu anggota.
                 </p>
+                <div class="mt-3"><Pagination :links="cards.links" /></div>
             </Card>
         </div>
 
         <div class="print-grid print-grid--cards grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div v-for="card in cards" :key="card.id"
+            <div v-for="card in cards.data" :key="card.id"
                  class="print-card flex w-full max-w-[85mm] flex-col justify-between overflow-hidden rounded-xl border border-slate-300 bg-white p-4"
                  style="height: 54mm">
                 <div class="flex items-center justify-between gap-2">
@@ -98,7 +98,7 @@ function print() {
             </div>
         </div>
 
-        <p v-if="cards.length === 0" class="no-print rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        <p v-if="cards.data.length === 0" class="no-print rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
             Tidak ada anggota aktif pada filter ini.
         </p>
     </AppLayout>

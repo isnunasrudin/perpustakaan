@@ -12,6 +12,7 @@ use App\Services\FineCalculator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -184,7 +185,7 @@ class CirculationController extends Controller
             ? [null, collect()]
             : $this->resolveCopy($codeQuery);
 
-        $activeLoans = collect();
+        $activeLoans = new LengthAwarePaginator([], 0, 15, 1, ['pageName' => 'active_page']);
         $quotas = null;
         $unpaidFine = 0;
         $overdueCount = 0;
@@ -196,11 +197,13 @@ class CirculationController extends Controller
                 ->active()
                 ->with('copy.book')
                 ->orderBy('due_at')
-                ->get();
+                ->orderBy('id')
+                ->paginate(15, ['*'], 'active_page')
+                ->withPath(route('circulation.member', ['member' => $member->username]));
 
             $rule = $this->circulation->defaultRule($member);
 
-            $activeLoans->each(function (Loan $loan) use ($member): void {
+            $activeLoans->getCollection()->each(function (Loan $loan) use ($member): void {
                 $loan->setAttribute(
                     'max_extensions',
                     $this->circulation->ruleFor($member, $loan->copy?->book?->category_id)->max_extensions,
@@ -208,7 +211,7 @@ class CirculationController extends Controller
             });
 
             $quotas = [
-                'active' => $activeLoans->count(),
+                'active' => $activeLoans->total(),
                 'max' => max(1, $rule->max_books),
                 'days' => max(1, $rule->loan_days),
                 'extensions' => max(0, $rule->max_extensions),
@@ -216,7 +219,7 @@ class CirculationController extends Controller
             ];
 
             $unpaidFine = $this->circulation->outstandingFineTotal($member);
-            $overdueCount = $activeLoans->filter(fn (Loan $loan): bool => $loan->isOverdue())->count();
+            $overdueCount = $this->circulation->overdueLoanCount($member);
         }
 
         $activeLoan = null;

@@ -12,23 +12,25 @@ use Throwable;
 class BookLabelController extends Controller
 {
     /**
-     * Halaman cetak label barcode untuk seluruh eksemplar satu judul.
+     * Halaman cetak label barcode per kelompok eksemplar satu judul.
      */
     public function show(Book $book): Response
     {
-        $book->load([
-            'category',
-            'copies' => fn ($query) => $query->where('status', '!=', CopyStatus::Dihapus->value)->orderBy('inventory_code'),
-        ]);
+        $book->load('category');
 
         $generator = new BarcodeGeneratorSVG;
 
-        $labels = $book->copies->map(fn ($copy): array => [
-            'id' => $copy->id,
-            'code' => $copy->inventory_code,
-            'shelf' => $copy->shelf_location,
-            'barcode' => $this->barcode($generator, $copy->inventory_code),
-        ])->all();
+        $labels = $book->copies()
+            ->where('status', '!=', CopyStatus::Dihapus->value)
+            ->orderBy('inventory_code')
+            ->paginate(120)
+            ->withQueryString()
+            ->through(fn ($copy): array => [
+                'id' => $copy->id,
+                'code' => $copy->inventory_code,
+                'shelf' => $copy->shelf_location,
+                'barcode' => $this->barcode($generator, $copy->inventory_code),
+            ]);
 
         return Inertia::render('Print/Labels', [
             'book' => [

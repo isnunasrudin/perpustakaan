@@ -6,11 +6,12 @@ import Button from '@/Components/ui/Button.vue';
 import Card from '@/Components/ui/Card.vue';
 import Empty from '@/Components/ui/Empty.vue';
 import PageHeader from '@/Components/ui/PageHeader.vue';
+import Pagination from '@/Components/ui/Pagination.vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import { rupiah } from '@/lib/format';
 
 defineProps({
-    rules: { type: Array, default: () => [] },
+    rules: { type: Object, required: true },
 });
 
 async function destroy(rule) {
@@ -42,7 +43,7 @@ async function destroy(rule) {
         </div>
 
         <Card :padded="false">
-            <Empty v-if="rules.length === 0" title="Belum ada aturan"
+            <Empty v-if="rules.data.length === 0" title="Belum ada aturan"
                    description="Tambahkan aturan bawaan untuk siswa dan guru terlebih dahulu.">
                 <template #action><Button :href="route('rules.create')" size="sm">Tambah aturan</Button></template>
             </Empty>
@@ -63,7 +64,7 @@ async function destroy(rule) {
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
-                        <tr v-for="rule in rules" :key="rule.id" class="hover:bg-slate-50">
+                        <tr v-for="rule in rules.data" :key="rule.id" class="hover:bg-slate-50">
                             <td class="px-5 py-3">
                                 <Badge :variant="rule.role === 'guru' ? 'warning' : 'info'">{{ rule.role_label }}</Badge>
                             </td>
@@ -89,6 +90,9 @@ async function destroy(rule) {
                         </tr>
                     </tbody>
                 </table>
+            </div>
+            <div v-if="rules.total" class="border-t border-slate-200 px-5 py-3">
+                <Pagination :links="rules.links" />
             </div>
         </Card>
     </AppLayout>

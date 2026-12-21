@@ -10,9 +10,9 @@ import AppLayout from '@/Layouts/AppLayout.vue';
 import { rupiah, tanggal } from '@/lib/format';
 
 const props = defineProps({
-    active: { type: Array, default: () => [] },
+    active: { type: Object, required: true },
     history: { type: Object, required: true },
-    fines: { type: Array, default: () => [] },
+    fines: { type: Object, required: true },
     quotas: { type: Object, default: () => ({}) },
     unpaidFine: { type: Number, default: 0 },
     overdueCount: { type: Number, default: 0 },
@@ -49,7 +49,7 @@ function extend(loan) {
 
         <div class="space-y-6">
             <Card title="Pinjaman aktif" :padded="false">
-                <Empty v-if="active.length === 0" title="Tidak ada pinjaman aktif"
+                <Empty v-if="active.data.length === 0" title="Tidak ada pinjaman aktif"
                        description="Anda dapat meminjam di perpustakaan sesuai kuota." />
 
                 <div v-else class="overflow-x-auto">
@@ -64,7 +64,7 @@ function extend(loan) {
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100">
-                            <tr v-for="loan in active" :key="loan.id" class="hover:bg-slate-50">
+                            <tr v-for="loan in active.data" :key="loan.id" class="hover:bg-slate-50">
                                 <td class="px-5 py-3">
                                     <p class="font-medium text-slate-800">{{ loan.copy?.book?.title }}</p>
                                     <p class="text-xs text-slate-500">{{ loan.code }}</p>
@@ -88,13 +88,14 @@ function extend(loan) {
                         </tbody>
                     </table>
                 </div>
+                <div v-if="active.total" class="border-t border-slate-200 px-5 py-3"><Pagination :links="active.links" /></div>
             </Card>
 
             <Card title="Denda" :padded="false">
-                <Empty v-if="fines.length === 0" title="Tidak ada denda" description="Terima kasih, tidak ada tunggakan." />
+                <Empty v-if="fines.data.length === 0" title="Tidak ada denda" description="Terima kasih, tidak ada tunggakan." />
 
                 <ul v-else class="divide-y divide-slate-100">
-                    <li v-for="fine in fines" :key="fine.id" class="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm">
+                    <li v-for="fine in fines.data" :key="fine.id" class="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm">
                         <div class="min-w-0">
                             <p class="font-medium text-slate-800">
                                 {{ fine.type === 'terlambat' ? 'Keterlambatan' : (fine.type === 'rusak' ? 'Kerusakan' : 'Kehilangan') }}
@@ -108,6 +109,7 @@ function extend(loan) {
                         </div>
                     </li>
                 </ul>
+                <div v-if="fines.total" class="border-t border-slate-200 px-5 py-3"><Pagination :links="fines.links" /></div>
             </Card>
 
             <Card title="Riwayat" :padded="false">

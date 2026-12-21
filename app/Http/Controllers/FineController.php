@@ -10,6 +10,7 @@ use App\Services\FineCalculator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -45,7 +46,7 @@ class FineController extends Controller
             ->withQueryString();
 
         $summary = [
-            'belum' => (int) Fine::query()->unpaid()->get()->sum(fn (Fine $fine): int => $fine->outstanding()),
+            'belum' => (int) Fine::query()->unpaid()->sum(DB::raw('amount - paid_amount')),
             'jumlah_belum' => Fine::query()->unpaid()->count(),
             'lunas_bulan_ini' => (int) Fine::query()
                 ->whereColumn('paid_amount', '>=', 'amount')
@@ -81,17 +82,20 @@ class FineController extends Controller
             $loans = Loan::query()
                 ->overdue()
                 ->with(['borrower', 'copy:id,price', 'copy.book:id,category_id'])
-                ->get(['id', 'borrower_type', 'borrower_id', 'book_copy_id', 'due_at']);
+                ->select(['id', 'borrower_type', 'borrower_id', 'book_copy_id', 'due_at'])
+                ->lazyById(500);
 
             $total = 0;
+            $count = 0;
             $members = [];
 
             foreach ($loans as $loan) {
+                $count++;
                 $total += $this->calculator->summary($loan)['amount'];
                 $members[$loan->borrower_type.'#'.$loan->borrower_id] = true;
             }
 
-            return ['count' => $loans->count(), 'total' => $total, 'members' => count($members)];
+            return ['count' => $count, 'total' => $total, 'members' => count($members)];
         });
 
         return Inertia::render('Fines/Index', [

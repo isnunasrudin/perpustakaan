@@ -26,9 +26,11 @@ class MyLoanController extends Controller
             ->active()
             ->with('copy.book:id,title,category_id')
             ->orderBy('due_at')
-            ->get();
+            ->orderBy('id')
+            ->paginate(15, ['*'], 'active_page')
+            ->withQueryString();
 
-        $active->each(function (Loan $loan) use ($user): void {
+        $active->getCollection()->each(function (Loan $loan) use ($user): void {
             $loan->setAttribute(
                 'max_extensions',
                 $this->circulation->ruleFor($user, $loan->copy?->book?->category_id)->max_extensions,
@@ -47,21 +49,21 @@ class MyLoanController extends Controller
         $fines = $user->fines()
             ->with('loan:id,code')
             ->latest('id')
-            ->limit(20)
-            ->get();
+            ->paginate(15, ['*'], 'fines_page')
+            ->withQueryString();
 
         return Inertia::render('My/History', [
             'active' => $active,
             'history' => $history,
             'fines' => $fines,
             'quotas' => [
-                'active' => $active->count(),
+                'active' => $active->total(),
                 'max' => max(1, $rule->max_books),
                 'days' => max(1, $rule->loan_days),
                 'extensions' => max(0, $rule->max_extensions),
             ],
             'unpaidFine' => $this->circulation->outstandingFineTotal($user),
-            'overdueCount' => $active->filter(fn (Loan $loan): bool => $loan->isOverdue())->count(),
+            'overdueCount' => $this->circulation->overdueLoanCount($user),
         ]);
     }
 

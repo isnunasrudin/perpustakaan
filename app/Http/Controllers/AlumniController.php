@@ -68,7 +68,7 @@ class AlumniController extends Controller
         return Inertia::render('Alumni/Show', [
             'alumnus' => $alumnus,
             'loans' => $loans,
-            'fines' => $alumnus->fines()->with('loan')->latest('id')->limit(20)->get(),
+            'fines' => $alumnus->fines()->with('loan')->latest('id')->paginate(15, ['*'], 'fines_page')->withQueryString(),
         ]);
     }
 
