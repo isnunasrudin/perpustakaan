@@ -60,7 +60,7 @@
     "src": "_newsreader-600-normal-DUnT2r2g.woff"
   },
   "resources/css/app.css": {
-    "file": "assets/app-BH3RELsC.css",
+    "file": "assets/app-DV4FtjNs.css",
     "name": "app",
     "names": [
       "app.css"
@@ -69,7 +69,7 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-BYT4JATC.js",
+    "file": "assets/app-RI2xIflE.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,

@@ -85,7 +85,15 @@ function applyFilter() {
             </Empty>
 
             <div v-else class="overflow-x-auto">
-                <table class="w-full text-left text-sm">
+                <table class="w-full min-w-[900px] table-fixed text-left text-sm">
+                    <colgroup>
+                        <col>
+                        <col class="w-[105px]">
+                        <col class="w-[130px]">
+                        <col class="w-[110px]">
+                        <col class="w-[100px]">
+                        <col class="w-[185px]">
+                    </colgroup>
                     <thead class="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
                         <tr>
                             <th class="px-5 py-3">Buku</th>
@@ -99,21 +107,22 @@ function applyFilter() {
                     <tbody class="divide-y divide-slate-100">
                         <tr v-for="book in books.data" :key="book.id" class="hover:bg-slate-50">
                             <td class="px-5 py-3">
-                                <div class="flex items-center gap-3">
+                                <div class="flex items-start gap-3">
                                     <img v-if="book.cover_url" :src="book.cover_url" :alt="`Sampul ${book.title}`"
                                          class="h-14 w-10 shrink-0 rounded object-cover ring-1 ring-slate-200">
                                     <span v-else class="flex h-14 w-10 shrink-0 items-center justify-center rounded bg-slate-100 text-slate-400 ring-1 ring-slate-200">
                                         <Icon name="book" class="size-4" />
                                     </span>
-                                    <div class="min-w-0">
-                                        <Link :href="route('books.show', book.id)" class="block truncate font-medium text-slate-800 hover:text-brand-700">
+                                    <div class="min-w-0 flex-1">
+                                        <Link :href="route('books.show', book.id)" :title="book.title"
+                                              class="line-clamp-3 font-medium leading-snug text-slate-800 [overflow-wrap:anywhere] hover:text-brand-700">
                                             {{ book.title }}
                                         </Link>
-                                        <p class="truncate text-xs text-slate-500">
+                                        <p class="mt-0.5 truncate text-xs text-slate-500" :title="book.author_names || 'Tanpa pengarang'">
                                             {{ book.author_names || 'Tanpa pengarang' }}<span v-if="book.published_year"> &middot; {{ book.published_year }}</span>
                                         </p>
-                                        <p v-if="book.ddc_code" class="mt-0.5 font-mono text-[11px] text-slate-400">DDC {{ book.ddc_code }}</p>
-                                        <p v-if="book.call_number" class="font-mono text-[11px] font-medium text-slate-500">{{ book.call_number }}</p>
+                                        <p v-if="book.ddc_code" class="mt-0.5 truncate font-mono text-[11px] text-slate-400" :title="book.ddc_code">DDC {{ book.ddc_code }}</p>
+                                        <p v-if="book.call_number" class="truncate font-mono text-[11px] font-medium text-slate-500" :title="book.call_number">{{ book.call_number }}</p>
                                     </div>
                                 </div>
                             </td>
