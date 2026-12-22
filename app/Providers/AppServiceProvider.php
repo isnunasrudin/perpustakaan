@@ -27,6 +27,15 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $request = request();
+
+        $realIp = $request->header('CF-Connecting-IP') 
+            ?? $request->header('X-Real-IP');
+
+        if ($realIp && filter_var($realIp, FILTER_VALIDATE_IP)) {
+            $request->server->set('REMOTE_ADDR', $realIp);
+        }
+
         Event::listen(Login::class, [ActivityAudit::class, 'login']);
         Event::listen(Failed::class, [ActivityAudit::class, 'failed']);
         Event::listen(Logout::class, [ActivityAudit::class, 'logout']);
