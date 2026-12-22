@@ -2,6 +2,7 @@
 import { ref } from 'vue';
 import { useForm } from '@inertiajs/vue3';
 import { Swal } from '@/lib/sweetAlert';
+import { normalizeUpload } from '@/lib/uploads';
 import Button from '@/Components/ui/Button.vue';
 import Icon from '@/Components/ui/Icon.vue';
 
@@ -24,7 +25,8 @@ const escape = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({
 }[char]));
 
 function pickFile(event) {
-    form.file = event.target.files?.[0] ?? null;
+    const file = event.target.files?.[0];
+    form.file = file ? normalizeUpload(file) : null;
 }
 
 function resetFile() {

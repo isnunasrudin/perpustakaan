@@ -44,7 +44,7 @@ class BookImportService
         $errors = [];
         $line = 1;
 
-        foreach (array_slice($matrix, 0, 2000) as $cells) {
+        foreach ($matrix as $cells) {
             $line++;
             $row = [];
 
@@ -207,7 +207,7 @@ class BookImportService
         $columns = array_map(fn (string $column): ?string => $aliases[strtolower(trim($column))] ?? null, $header);
         $line = 1;
 
-        foreach (array_slice($matrix, 0, 2000) as $cells) {
+        foreach ($matrix as $cells) {
             $line++;
             $row = [];
 

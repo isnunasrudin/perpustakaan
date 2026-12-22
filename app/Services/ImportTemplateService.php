@@ -116,7 +116,6 @@ class ImportTemplateService
             '• Kolom kolasi diisi satu kesatuan. Sistem memecah menjadi halaman pendahuluan, jumlah halaman, ilustrasi, catatan, ukuran, dan materi pendamping.',
             '• Duplikat dicek dari ISBN, atau judul + tahun terbit — baris duplikat dilewati.',
             '• Kolom jumlah_eksemplar membuat eksemplar otomatis dengan sumber Pembelian dan kode inventaris berurutan.',
-            '• Maksimal 2.000 baris per unggahan, ukuran berkas maksimal 10 MB.',
             '',
             'CONTOH PENGISIAN',
         ], $example, $headers);
@@ -193,7 +192,6 @@ class ImportTemplateService
             '• Username dan NIS/NIP harus unik. Baris duplikat akan dilewati.',
             '• Kata sandi awal = NIS/NIP (atau username bila NIS kosong), wajib diganti saat login pertama.',
             '• Untuk siswa, kelas wajib diisi. Untuk guru, isi jurusan/unit kerja.',
-            '• Maksimal 2.000 baris per unggahan, ukuran berkas maksimal 10 MB.',
             '',
             'CONTOH BARIS',
         ], $example, $headers);

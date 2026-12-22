@@ -209,7 +209,7 @@ class MemberController extends Controller
     public function preview(Request $request, SpreadsheetReader $reader): JsonResponse
     {
         $request->validate([
-            'file' => ['required', 'file', 'mimes:csv,txt,xlsx,xls', 'max:10240'],
+            'file' => ['required', 'file', 'mimes:csv,txt,xlsx,xls'],
         ], [
             'file.mimes' => 'Berkas harus berformat CSV, XLSX, atau XLS.',
         ]);
@@ -284,7 +284,7 @@ class MemberController extends Controller
     public function import(Request $request, SpreadsheetReader $reader): RedirectResponse
     {
         $request->validate([
-            'file' => ['required', 'file', 'mimes:csv,txt,xlsx,xls', 'max:10240'],
+            'file' => ['required', 'file', 'mimes:csv,txt,xlsx,xls'],
         ], [
             'file.mimes' => 'Berkas harus berformat CSV, XLSX, atau XLS.',
         ]);
@@ -468,7 +468,7 @@ class MemberController extends Controller
 
         $rows = [];
 
-        foreach (array_slice($matrix, 0, 2000) as $line) {
+        foreach ($matrix as $line) {
             $row = [];
 
             foreach ($columns as $position => $column) {

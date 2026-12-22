@@ -17,7 +17,9 @@ use App\Services\SubjectSuggestionService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -95,7 +97,7 @@ class BookController extends Controller
         $data['created_by'] = $request->user()->id;
 
         if ($request->hasFile('cover')) {
-            $data['cover_path'] = $request->file('cover')->store('covers', 'public');
+            $data['cover_path'] = $this->storeCover($request->file('cover'));
         }
 
         $authors = $this->authorNames($data);
@@ -120,7 +122,7 @@ class BookController extends Controller
     public function preview(Request $request, BookImportService $import): JsonResponse
     {
         $request->validate([
-            'file' => ['required', 'file', 'mimes:csv,txt,xlsx,xls', 'max:10240'],
+            'file' => ['required', 'file', 'mimes:csv,txt,xlsx,xls'],
         ], [
             'file.mimes' => 'Berkas harus berformat CSV, XLSX, atau XLS.',
         ]);
@@ -131,7 +133,7 @@ class BookController extends Controller
     public function import(Request $request, BookImportService $import): RedirectResponse
     {
         $request->validate([
-            'file' => ['required', 'file', 'mimes:csv,txt,xlsx,xls', 'max:10240'],
+            'file' => ['required', 'file', 'mimes:csv,txt,xlsx,xls'],
         ], [
             'file.mimes' => 'Berkas harus berformat CSV, XLSX, atau XLS.',
         ]);
@@ -187,12 +189,10 @@ class BookController extends Controller
     {
         $data = $this->validated($request, $book);
 
-        if ($request->hasFile('cover')) {
-            if ($book->cover_path) {
-                Storage::disk('public')->delete($book->cover_path);
-            }
+        $previousCover = $book->cover_path;
 
-            $data['cover_path'] = $request->file('cover')->store('covers', 'public');
+        if ($request->hasFile('cover')) {
+            $data['cover_path'] = $this->storeCover($request->file('cover'));
         }
 
         $authors = $this->authorNames($data);
@@ -201,6 +201,11 @@ class BookController extends Controller
         $data['publisher_id'] = $this->resolvePublisher($data);
 
         $book->update($data);
+
+        if (isset($data['cover_path']) && $previousCover) {
+            Storage::disk('public')->delete($previousCover);
+        }
+
         $this->syncAuthors($book, $authors);
 
         return redirect()->route('books.show', $book)
@@ -277,6 +282,19 @@ class BookController extends Controller
         $book->save();
     }
 
+    private function storeCover(UploadedFile $file): string
+    {
+        $name = Str::limit(Str::slug(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME)), 100, '');
+        $filename = ($name ?: 'sampul').'-'.Str::uuid().'.webp';
+        $path = $file->storeAs('covers', $filename, 'public');
+
+        if ($path === false) {
+            throw ValidationException::withMessages(['cover' => 'Sampul gagal disimpan. Silakan coba lagi.']);
+        }
+
+        return $path;
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -304,7 +322,7 @@ class BookController extends Controller
             'synopsis' => ['nullable', 'string', 'max:5000'],
             'edition' => ['nullable', 'string', 'max:50'],
             'series' => ['nullable', 'string', 'max:100'],
-            'cover' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'cover' => ['nullable', 'image', 'mimes:webp', 'dimensions:max_width=1600,max_height=1600'],
         ]);
 
         if (filled($data['ddc_code'] ?? null) && $data['ddc_code'] !== $book?->ddc_code) {

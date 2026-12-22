@@ -60,7 +60,6 @@ function applyFilter() {
                     Kolom <code class="rounded bg-slate-100 px-1 py-0.5 text-xs">kolasi</code> diisi satu kesatuan, sistem memecahnya otomatis.
                     <code class="rounded bg-slate-100 px-1 py-0.5 text-xs">jumlah_eksemplar</code> membuat eksemplar otomatis
                     (sumber Pembelian, kode inventaris berurutan). Baris contoh berawalan “Contoh:” diabaikan.
-                    Maksimal 2.000 baris.
                 </p>
             </template>
         </ImportPanel>

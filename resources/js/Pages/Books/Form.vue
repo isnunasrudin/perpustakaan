@@ -1,8 +1,9 @@
 <script setup>
 import { route } from 'ziggy-js';
-import { computed, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useForm } from '@inertiajs/vue3';
 import { callNumber } from '@/lib/callNumber';
+import { MAX_IMAGE_DIMENSION, optimizeImage } from '@/lib/uploads';
 import Button from '@/Components/ui/Button.vue';
 import Card from '@/Components/ui/Card.vue';
 import Input from '@/Components/ui/Input.vue';
@@ -26,6 +27,11 @@ const props = defineProps({
 
 const editing = Boolean(props.book);
 const preview = ref(props.book?.cover_url ?? null);
+const coverOptimizing = ref(false);
+const coverInput = ref(null);
+const coverOptimizationFailed = ref(false);
+let coverSelection = 0;
+let coverPreviewUrl = null;
 
 const collectionTypeOptions = computed(() =>
     props.collectionTypes.map((category) => ({
@@ -166,13 +172,66 @@ const callNumberChanged = computed(() =>
     editing && props.book?.call_number && props.book.call_number !== callNumberPreview.value,
 );
 
-function pickCover(event) {
-    const file = event.target.files?.[0] ?? null;
-    form.cover = file;
-    preview.value = file ? URL.createObjectURL(file) : (props.book?.cover_url ?? null);
+function clearCover() {
+    coverSelection++;
+    coverOptimizing.value = false;
+    coverOptimizationFailed.value = false;
+    form.cover = null;
+    form.clearErrors('cover');
+
+    if (coverPreviewUrl) {
+        URL.revokeObjectURL(coverPreviewUrl);
+        coverPreviewUrl = null;
+    }
+
+    preview.value = props.book?.cover_url ?? null;
 }
 
+async function pickCover(event) {
+    const file = event.target.files?.[0];
+    clearCover();
+
+    if (!file) {
+        return;
+    }
+
+    const selection = coverSelection;
+    coverOptimizing.value = true;
+
+    try {
+        const optimized = await optimizeImage(file);
+
+        if (selection !== coverSelection) {
+            return;
+        }
+
+        form.cover = optimized;
+        coverPreviewUrl = URL.createObjectURL(optimized);
+        preview.value = coverPreviewUrl;
+    } catch {
+        if (selection === coverSelection) {
+            coverOptimizationFailed.value = true;
+            form.setError('cover', 'Gambar gagal dioptimalkan. Pilih gambar lain atau hapus pilihan.');
+        }
+    } finally {
+        if (selection === coverSelection) {
+            coverOptimizing.value = false;
+        }
+    }
+}
+
+function removeCoverSelection() {
+    clearCover();
+    coverInput.value.value = '';
+}
+
+onBeforeUnmount(clearCover);
+
 function submit() {
+    if (coverOptimizing.value || coverOptimizationFailed.value || form.processing) {
+        return;
+    }
+
     if (editing) {
         form.transform((data) => ({ ...data, _method: 'put' }))
             .post(route('books.update', props.book.id), { forceFormData: true, preserveScroll: true });
@@ -322,9 +381,12 @@ function submit() {
                         <img v-if="preview" :src="preview" alt="Pratinjau sampul"
                              class="h-48 w-32 rounded-lg object-cover ring-1 ring-slate-200">
 
-                        <input type="file" accept="image/jpeg,image/png,image/webp" @change="pickCover"
+                        <input ref="coverInput" type="file" accept="image/jpeg,image/png,image/webp" :disabled="form.processing" @change="pickCover"
                                class="block w-full cursor-pointer rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-600 file:mr-3 file:rounded-md file:border-0 file:bg-slate-100 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-slate-700 hover:file:bg-slate-200">
-                        <p class="text-xs text-slate-500">JPG, PNG, atau WEBP. Maksimal 2 MB.</p>
+                        <p class="text-xs text-slate-500">JPG, PNG, atau WebP. Dioptimalkan otomatis ke WebP, maksimal {{ MAX_IMAGE_DIMENSION }} piksel pada sisi terpanjang.</p>
+                        <p v-if="coverOptimizing" class="text-xs text-slate-500" role="status">Mengoptimalkan gambar…</p>
+                        <button v-if="coverOptimizing || form.cover || coverOptimizationFailed" type="button" :disabled="form.processing"
+                                class="text-xs font-medium text-slate-600 underline" @click="removeCoverSelection">Hapus pilihan sampul</button>
                         <p v-if="form.errors.cover" class="text-sm text-rose-600">{{ form.errors.cover }}</p>
                     </div>
 
@@ -336,7 +398,7 @@ function submit() {
 
                 <div class="sticky bottom-0 z-10 -mx-6 -mb-6 flex flex-wrap items-center justify-end gap-2 border-t border-slate-200/80 bg-parchment/95 px-6 py-4 backdrop-blur lg:col-span-3">
                     <Button :href="editing ? route('books.show', book.id) : route('books.index')" variant="secondary">Batal</Button>
-                    <Button type="submit" :disabled="form.processing">{{ editing ? 'Simpan perubahan' : 'Simpan buku' }}</Button>
+                    <Button type="submit" :disabled="form.processing || coverOptimizing || coverOptimizationFailed">{{ editing ? 'Simpan perubahan' : 'Simpan buku' }}</Button>
                 </div>
             </form>
         </Card>
