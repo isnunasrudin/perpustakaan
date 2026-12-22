@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\Role;
 use App\Models\ActivityLog;
 use App\Models\Classroom;
 use App\Models\Major;
@@ -69,6 +70,31 @@ class ClassroomController extends Controller
 
         return redirect()->route('classrooms.index')
             ->with('status', 'Kelas "'.$classroom->name.'" berhasil ditambahkan.');
+    }
+
+    public function show(Request $request, Classroom $classroom): Response
+    {
+        $search = trim((string) $request->query('q', ''));
+
+        $students = $classroom->users()
+            ->where('role', Role::Siswa->value)
+            ->when($search !== '', function ($query) use ($search): void {
+                $query->where(function ($query) use ($search): void {
+                    $query->whereLike('name', "%{$search}%")
+                        ->orWhereLike('username', "%{$search}%")
+                        ->orWhereLike('nis_nip', "%{$search}%");
+                });
+            })
+            ->orderBy('name')
+            ->orderBy('id')
+            ->paginate(15, ['id', 'name', 'username', 'nis_nip', 'role', 'is_active'])
+            ->withQueryString();
+
+        return Inertia::render('Classrooms/Show', [
+            'classroom' => $classroom->load('major:id,name'),
+            'students' => $students,
+            'filters' => ['q' => $search],
+        ]);
     }
 
     public function edit(Classroom $classroom): Response

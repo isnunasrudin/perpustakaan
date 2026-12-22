@@ -212,6 +212,7 @@ async function destroy(classroom) {
                                     <Button variant="secondary" size="sm" :disabled="! canPromote(classroom)"
                                             :title="promotionHint(classroom)"
                                             @click="promote(classroom)">Naik Kelas</Button>
+                                    <Button :href="route('classrooms.show', classroom.id)" variant="ghost" size="sm">Daftar murid</Button>
                                     <Button :href="route('classrooms.edit', classroom.id)" variant="ghost" size="sm">Ubah</Button>
                                     <Button variant="ghost" size="sm" class="text-rose-600 hover:bg-rose-50 hover:text-rose-700"
                                             @click="destroy(classroom)">Hapus</Button>

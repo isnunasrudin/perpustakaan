@@ -58,8 +58,7 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
 
         Route::resource('kelas', ClassroomController::class)
             ->parameters(['kelas' => 'classroom'])
-            ->names('classrooms')
-            ->except('show');
+            ->names('classrooms');
 
         Route::resource('kategori', CategoryController::class)
             ->parameters(['kategori' => 'category'])
