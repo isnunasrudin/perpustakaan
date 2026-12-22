@@ -1,4 +1,5 @@
 <script setup>
+import ResourceLink from '@/Components/ui/ResourceLink.vue';
 import { route } from 'ziggy-js';
 import { confirmAction } from '@/lib/sweetAlert';
 import { router } from '@inertiajs/vue3';
@@ -36,9 +37,10 @@ async function markLost() {
 <template>
     <AppLayout :title="`Pinjaman ${loan.code}`">
         <PageHeader :title="`Pinjaman ${loan.code}`" :description="`${loan.copy?.book?.title} — ${loan.copy?.inventory_code}`">
+            <template #description><ResourceLink kind="book" :record="loan.copy?.book" /> — <ResourceLink kind="copy" :record="loan.copy" /></template>
             <template #actions>
                 <Button :href="route('loans.index')" variant="secondary">Daftar pinjaman</Button>
-                <Button v-if="loan.status === 'dipinjam'"
+                <Button v-if="loan.status === 'dipinjam' && loan.copy?.inventory_code"
                         :href="route('circulation.copy', { code: loan.copy?.inventory_code })">
                     Proses di meja sirkulasi
                 </Button>
@@ -51,18 +53,18 @@ async function markLost() {
                     <dl class="grid gap-x-6 gap-y-4 text-sm sm:grid-cols-2">
                         <div>
                             <dt class="text-slate-500">Anggota</dt>
-                            <dd class="font-medium text-slate-900">{{ loan.borrower?.name }}</dd>
-                            <dd class="text-xs text-slate-500">{{ loan.borrower?.username }}<span v-if="loan.borrower?.classroom"> &middot; {{ loan.borrower.classroom.name }}</span></dd>
+                            <dd class="font-medium text-slate-900"><ResourceLink kind="person" :record="loan.borrower" /></dd>
+                            <dd class="text-xs text-slate-500">{{ loan.borrower?.username }}<span v-if="loan.borrower?.classroom"> &middot; <ResourceLink kind="classroom" :record="loan.borrower.classroom" /></span></dd>
                         </div>
                         <div>
                             <dt class="text-slate-500">Eksemplar</dt>
-                            <dd class="font-medium text-slate-900">{{ loan.copy?.inventory_code }}</dd>
-                            <dd class="text-xs text-slate-500">{{ loan.copy?.book?.title }}</dd>
+                            <dd class="font-medium text-slate-900"><ResourceLink kind="copy" :record="loan.copy" /></dd>
+                            <dd class="text-xs text-slate-500"><ResourceLink kind="book" :record="loan.copy?.book" /></dd>
                         </div>
                         <div>
                             <dt class="text-slate-500">Tanggal pinjam</dt>
                             <dd class="font-medium text-slate-900">{{ tanggalWaktu(loan.borrowed_at) }}</dd>
-                            <dd class="text-xs text-slate-500">Petugas: {{ loan.borrowed_by?.name ?? '—' }}</dd>
+                            <dd class="text-xs text-slate-500">Petugas: <ResourceLink kind="person" :record="loan.borrowed_by" /></dd>
                         </div>
                         <div>
                             <dt class="text-slate-500">Jatuh tempo</dt>
@@ -74,7 +76,7 @@ async function markLost() {
                         <div>
                             <dt class="text-slate-500">Tanggal kembali</dt>
                             <dd class="font-medium text-slate-900">{{ tanggalWaktu(loan.returned_at) }}</dd>
-                            <dd class="text-xs text-slate-500">Petugas: {{ loan.returned_to?.name ?? '—' }}</dd>
+                            <dd class="text-xs text-slate-500">Petugas: <ResourceLink kind="person" :record="loan.returned_to" /></dd>
                         </div>
                         <div>
                             <dt class="text-slate-500">Status</dt>
@@ -98,7 +100,7 @@ async function markLost() {
                                     {{ tanggal(extension.previous_due_at, 'short') }} &rarr;
                                     <span class="font-medium">{{ tanggal(extension.new_due_at, 'short') }}</span>
                                 </p>
-                                <p class="text-xs text-slate-500">Oleh {{ extension.approved_by?.name ?? '—' }}</p>
+                                <p class="text-xs text-slate-500">Oleh <ResourceLink kind="person" :record="extension.approved_by" /></p>
                             </div>
                             <span class="text-xs text-slate-400">{{ tanggalWaktu(extension.created_at) }}</span>
                         </li>
@@ -111,7 +113,7 @@ async function markLost() {
                         <ul class="divide-y divide-slate-100">
                             <li v-for="fine in loan.fines" :key="fine.id" class="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm">
                                 <div class="min-w-0">
-                                    <p class="font-medium text-slate-800">{{ fine.type === 'terlambat' ? 'Keterlambatan' : (fine.type === 'rusak' ? 'Kerusakan' : 'Kehilangan') }} — {{ rupiah(fine.amount) }}</p>
+                                    <p class="font-medium text-slate-800">{{ fine.type === 'terlambat' ? 'Keterlambatan' : (fine.type === 'rusak' ? 'Kerusakan' : 'Kehilangan') }} — <ResourceLink kind="fine" :record="fine" :label="rupiah(fine.amount)" /></p>
                                     <p class="text-xs text-slate-500">
                                         Dibayar {{ rupiah(fine.paid_amount) }}
                                         <span v-if="fine.waived_reason"> &middot; dibebaskan: {{ fine.waived_reason }}</span>

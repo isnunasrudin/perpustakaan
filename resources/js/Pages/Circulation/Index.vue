@@ -1,4 +1,5 @@
 <script setup>
+import ResourceLink from '@/Components/ui/ResourceLink.vue';
 import { route } from 'ziggy-js';
 import { confirmAction } from '@/lib/sweetAlert';
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
@@ -471,38 +472,49 @@ onMounted(() => {
                           :title="view.memberCandidates.length === 1 ? '1 anggota ditemukan' : `${view.memberCandidates.length} anggota cocok`"
                           description="Pilih anggota untuk melanjutkan — tidak ada yang dipilih otomatis.">
                         <div class="grid gap-2 sm:grid-cols-2">
-                            <button v-for="candidate in view.memberCandidates" :key="candidate.id" type="button"
-                                    class="flex items-center justify-between gap-3 rounded-lg border border-slate-200 px-4 py-3 text-left transition hover:border-brand-300 hover:bg-brand-50/40"
-                                    @click="selectMember(candidate.username)">
-                                <span class="min-w-0">
-                                    <span class="block truncate text-sm font-medium text-slate-800">{{ candidate.name }}</span>
-                                    <span class="block truncate text-xs text-slate-500">
-                                        {{ candidate.username }}<span v-if="candidate.classroom"> &middot; {{ candidate.classroom.name }}</span>
+                            <div v-for="candidate in view.memberCandidates" :key="candidate.id"
+                                 class="rounded-lg border border-slate-200 px-4 py-3 transition hover:border-brand-300 hover:bg-brand-50/40">
+                                <button type="button" class="flex w-full items-center justify-between gap-3 text-left"
+                                        @click="selectMember(candidate.username)">
+                                    <span class="min-w-0">
+                                        <span class="block truncate text-sm font-medium text-slate-800">{{ candidate.name }}</span>
+                                        <span class="block truncate text-xs text-slate-500">{{ candidate.username }}</span>
                                     </span>
-                                </span>
-                                <Badge variant="info">{{ candidate.role_label }}</Badge>
-                            </button>
+                                    <Badge variant="info">{{ candidate.role_label }}</Badge>
+                                </button>
+                                <div class="mt-1 flex flex-wrap gap-2 text-xs">
+                                    <ResourceLink kind="person" :record="candidate" label="Data anggota" />
+                                    <ResourceLink v-if="candidate.classroom" kind="classroom" :record="candidate.classroom" />
+                                </div>
+                            </div>
                         </div>
                     </Card>
 
                     <Card v-if="mode === 'copy' && view.copyCandidates.length" title="Beberapa eksemplar cocok" description="Pilih eksemplar yang dimaksud.">
                         <div class="grid gap-2 sm:grid-cols-2">
-                            <button v-for="candidate in view.copyCandidates" :key="candidate.id" type="button"
-                                    class="flex items-center justify-between gap-3 rounded-lg border border-slate-200 px-4 py-3 text-left transition hover:border-brand-300 hover:bg-brand-50/40"
-                                    @click="selectCopy(candidate.inventory_code)">
-                                <span class="min-w-0">
-                                    <span class="block truncate font-mono text-sm font-semibold text-slate-800">{{ candidate.inventory_code }}</span>
-                                    <span class="block truncate text-xs text-slate-500">{{ candidate.book?.title }}</span>
-                                </span>
-                                <Badge :variant="candidate.status_variant">{{ candidate.status_label }}</Badge>
-                            </button>
+                            <div v-for="candidate in view.copyCandidates" :key="candidate.id"
+                                 class="rounded-lg border border-slate-200 px-4 py-3 transition hover:border-brand-300 hover:bg-brand-50/40">
+                                <button type="button" class="flex w-full items-center justify-between gap-3 text-left"
+                                        @click="selectCopy(candidate.inventory_code)">
+                                    <span class="min-w-0 truncate font-mono text-sm font-semibold text-slate-800">{{ candidate.inventory_code }}</span>
+                                    <Badge :variant="candidate.status_variant">{{ candidate.status_label }}</Badge>
+                                </button>
+                                <p v-if="candidate.book" class="mt-1 truncate text-xs"><ResourceLink kind="book" :record="candidate.book" /></p>
+                            </div>
                         </div>
                     </Card>
 
                     <!-- Panel anggota -->
                     <Card v-if="mode === 'member' && view.member" :padded="false"
                           :title="`Anggota: ${view.member.name}`"
-                          :description="[view.member.username, view.member.role_label, view.member.classroom?.name].filter(Boolean).join(' · ')">
+                          :description="[view.member.username, view.member.role_label].filter(Boolean).join(' · ')">
+                        <template #actions>
+                            <div class="flex flex-wrap gap-2 text-sm">
+                                <ResourceLink kind="person" :record="view.member" label="Data anggota" />
+                                <ResourceLink v-if="view.member.classroom" kind="classroom" :record="view.member.classroom" />
+                                <ResourceLink v-if="view.member.major" kind="major" :record="view.member.major" />
+                            </div>
+                        </template>
                         <div class="grid gap-4 border-b border-slate-200 px-5 py-4 sm:grid-cols-4">
                             <div>
                                 <p class="text-xs text-slate-500">Pinjaman aktif (total)</p>
@@ -539,9 +551,9 @@ onMounted(() => {
                                     </thead>
                                     <tbody class="divide-y divide-slate-100">
                                         <tr v-for="(item, index) in view.quotas.rules" :key="index">
-                                            <td class="py-1.5 pr-3 text-slate-700">{{ item.label }}</td>
+                                            <td class="py-1.5 pr-3 text-slate-700"><ResourceLink v-if="item.collection_type" kind="collectionType" :record="item.collection_type" :label="item.label" /><ResourceLink v-else-if="item.category" kind="ddc" :record="item.category" :label="item.label" /><span v-else>{{ item.label }}</span></td>
                                             <td class="py-1.5 pr-3 text-center" :class="item.used >= item.max ? 'font-semibold text-rose-600' : 'text-slate-600'">{{ item.used }}</td>
-                                            <td class="py-1.5 pr-3 text-center text-slate-600">{{ item.max }}</td>
+                                            <td class="py-1.5 pr-3 text-center text-slate-600"><ResourceLink kind="rule" :record="{ id: item.rule_id }" :label="item.max" /></td>
                                             <td class="py-1.5 pr-3 text-center text-slate-600">{{ item.days }}h</td>
                                             <td class="py-1.5 text-right text-slate-600">{{ rupiah(item.fine) }}</td>
                                         </tr>
@@ -577,9 +589,9 @@ onMounted(() => {
                                 <tbody class="divide-y divide-slate-100">
                                     <tr v-for="loan in view.activeLoans.data" :key="loan.id" class="hover:bg-slate-50">
                                         <td class="px-5 py-3">
-                                            <p class="font-medium text-slate-800">{{ loan.copy?.book?.title }}</p>
-                                            <p class="font-mono text-xs text-slate-500">{{ loan.copy?.inventory_code }}</p>
-                                            <p class="text-xs text-slate-400">{{ loan.code }}</p>
+                                            <p class="font-medium text-slate-800"><ResourceLink kind="book" :record="loan.copy?.book" /></p>
+                                            <p class="font-mono text-xs text-slate-500"><ResourceLink kind="copy" :record="loan.copy" /></p>
+                                            <p class="text-xs text-slate-400"><ResourceLink kind="loan" :record="loan" /></p>
                                         </td>
                                         <td class="px-5 py-3 text-slate-600">{{ tanggal(loan.due_at, 'short') }}</td>
                                         <td class="px-5 py-3">
@@ -626,7 +638,13 @@ onMounted(() => {
                     <!-- Panel eksemplar -->
                     <Card v-if="mode === 'copy' && view.copy" :padded="false"
                           :title="`Eksemplar: ${view.copy.inventory_code}`"
-                          :description="[view.copy.book?.title, view.copy.book?.collection_type?.name, view.copy.shelf_location ? `rak ${view.copy.shelf_location}` : null].filter(Boolean).join(' · ')">
+                          :description="view.copy.shelf_location ? `Rak ${view.copy.shelf_location}` : null">
+                        <template #actions>
+                            <div class="flex flex-wrap gap-2 text-sm">
+                                <ResourceLink kind="book" :record="view.copy.book" />
+                                <ResourceLink v-if="view.copy.book?.collection_type" kind="collectionType" :record="view.copy.book.collection_type" />
+                            </div>
+                        </template>
                         <div class="flex flex-wrap items-center gap-3 border-b border-slate-200 px-5 py-4">
                             <Badge :variant="view.copy.status_variant">{{ view.copy.status_label }}</Badge>
                             <span v-if="view.copy.price" class="text-sm text-slate-500">Harga buku {{ rupiah(view.copy.price) }}</span>
@@ -637,8 +655,8 @@ onMounted(() => {
                             <div class="rounded-lg bg-slate-50 p-4 text-sm">
                                 <p class="font-medium text-slate-800">Sedang dipinjam</p>
                                 <p class="mt-1 text-slate-600">
-                                    {{ view.activeLoan.borrower?.name }}
-                                    <span v-if="view.activeLoan.borrower?.classroom"> &middot; {{ view.activeLoan.borrower.classroom.name }}</span>
+                                    <ResourceLink kind="person" :record="view.activeLoan.borrower" />
+                                    <span v-if="view.activeLoan.borrower?.classroom"> &middot; <ResourceLink kind="classroom" :record="view.activeLoan.borrower.classroom" /></span>
                                     &middot; dipinjam {{ tanggal(view.activeLoan.borrowed_at, 'short') }}
                                 </p>
                                 <p class="mt-1 text-slate-600">

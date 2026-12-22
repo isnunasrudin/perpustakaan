@@ -43,6 +43,8 @@ class MemberCardController extends Controller
             'code' => $member->nis_nip ?: $member->username,
             'classroom' => $member->classroom?->name,
             'role_label' => $member->role->label(),
+            'role' => $member->role->value,
+            'classroom_id' => $member->classroom?->id,
             'barcode' => $this->barcode($generator, $member->nis_nip ?: $member->username),
         ]);
 

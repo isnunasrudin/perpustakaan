@@ -1,4 +1,5 @@
 <script setup>
+import ResourceLink from '@/Components/ui/ResourceLink.vue';
 import { computed } from 'vue';
 import { usePage } from '@inertiajs/vue3';
 import Button from '@/Components/ui/Button.vue';
@@ -33,7 +34,7 @@ function print() {
 
             <div class="mb-5 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600 shadow-sm">
                 {{ labels.from ?? 0 }}–{{ labels.to ?? 0 }} dari {{ labels.total }} label ·
-                {{ category?.code ?? '—' }} {{ category?.name ?? '' }} ·
+                <ResourceLink kind="ddc" :record="category">{{ category?.code ?? '—' }} {{ category?.name ?? '' }}</ResourceLink> ·
                 {{ app.school }}
                 <div class="mt-3"><Pagination :links="labels.links" /></div>
             </div>
@@ -43,14 +44,14 @@ function print() {
             <div v-for="label in labels.data" :key="label.id"
                  class="print-card rounded-lg border border-slate-300 bg-white px-3 py-2">
                 <p class="truncate text-[9px] font-semibold tracking-wide text-slate-500 uppercase">
-                    {{ category?.code ?? 'Koleksi' }}<span v-if="book.call_number"> · {{ book.call_number }}</span> · {{ book.gmd_label }} · {{ app.school }}
+                    <ResourceLink kind="ddc" :record="category" :label="category?.code ?? 'Koleksi'" class="print:text-inherit print:no-underline" /><span v-if="book.call_number"> · {{ book.call_number }}</span> · {{ book.gmd_label }} · {{ app.school }}
                 </p>
-                <p class="line-clamp-2 text-[10px] leading-tight text-slate-700">{{ book.title }}</p>
+                <p class="line-clamp-2 text-[10px] leading-tight text-slate-700"><ResourceLink kind="book" :record="book" class="print:text-inherit print:no-underline" /></p>
 
                 <div class="barcode mt-1" v-html="label.barcode"></div>
 
                 <div class="mt-0.5 flex items-center justify-between gap-2 text-[9px] text-slate-600">
-                    <span class="font-mono font-semibold text-slate-900">{{ label.code }}</span>
+                    <span class="font-mono font-semibold text-slate-900"><ResourceLink kind="copy" :record="{ inventory_code: label.code }" class="print:text-inherit print:no-underline" /></span>
                     <span>{{ label.shelf || '—' }}</span>
                 </div>
             </div>

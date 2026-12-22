@@ -1,4 +1,5 @@
 <script setup>
+import ResourceLink from '@/Components/ui/ResourceLink.vue';
 import { route } from 'ziggy-js';
 import { ref } from 'vue';
 import { router } from '@inertiajs/vue3';
@@ -32,7 +33,10 @@ function applyFilter() {
 <template>
     <AppLayout :title="`Kelas — ${classroom.name}`">
         <PageHeader :title="classroom.name"
-                    :description="[`Tingkat ${classroom.grade_level}`, classroom.major?.name].filter(Boolean).join(' · ')">
+                    :description="`Tingkat ${classroom.grade_level}`">
+            <template #description>
+                Tingkat {{ classroom.grade_level }}<template v-if="classroom.major"> · <ResourceLink kind="major" :record="classroom.major" /></template>
+            </template>
             <template #actions>
                 <Button :href="route('classrooms.index')" variant="secondary">Daftar kelas</Button>
                 <Button :href="route('classrooms.edit', classroom.id)">Ubah kelas</Button>
@@ -63,7 +67,7 @@ function applyFilter() {
                     <tbody class="divide-y divide-slate-100">
                         <tr v-for="student in students.data" :key="student.id" class="hover:bg-slate-50">
                             <td class="px-5 py-3">
-                                <p class="font-medium text-slate-800">{{ student.name }}</p>
+                                <p class="font-medium text-slate-800"><ResourceLink kind="person" :record="student" /></p>
                                 <p class="text-xs text-slate-500">{{ student.username }}</p>
                             </td>
                             <td class="px-5 py-3 font-mono text-xs text-slate-600">{{ student.nis_nip || '—' }}</td>

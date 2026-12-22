@@ -1,4 +1,5 @@
 <script setup>
+import ResourceLink from '@/Components/ui/ResourceLink.vue';
 import { route } from 'ziggy-js';
 import { confirmAction } from '@/lib/sweetAlert';
 import { reactive } from 'vue';
@@ -73,9 +74,9 @@ async function destroy(category) {
                     <tbody class="divide-y divide-slate-100">
                         <tr v-for="category in categories.data" :key="category.id" class="hover:bg-slate-50">
                             <td class="px-5 py-3 font-mono text-xs font-semibold text-slate-700">{{ category.code }}</td>
-                            <td class="px-5 py-3 text-slate-800">{{ category.name }}</td>
+                            <td class="px-5 py-3 text-slate-800"><ResourceLink kind="collectionType" :record="category" /></td>
                             <td class="px-5 py-3 text-slate-500">{{ category.description || '—' }}</td>
-                            <td class="px-5 py-3 text-slate-600">{{ category.books_count }}</td>
+                            <td class="px-5 py-3 text-slate-600"><ResourceLink :href="route('books.index', { collection_type_id: category.id })" :label="category.books_count" /></td>
                             <td class="px-5 py-3">
                                 <div class="flex items-center justify-end gap-2">
                                     <Button :href="route('categories.edit', category.id)" variant="ghost" size="sm">Ubah</Button>

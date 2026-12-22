@@ -1,4 +1,6 @@
 <script setup>
+import BookAuthors from '@/Components/BookAuthors.vue';
+import ResourceLink from '@/Components/ui/ResourceLink.vue';
 import { route } from 'ziggy-js';
 import { confirmAction } from '@/lib/sweetAlert';
 import { router } from '@inertiajs/vue3';
@@ -33,7 +35,8 @@ async function destroy() {
 
 <template>
     <AppLayout :title="book.title">
-        <PageHeader :title="book.title" :description="book.author_names || 'Tanpa pengarang'">
+        <PageHeader :title="book.title">
+            <template #description><BookAuthors :names="book.author_names" /></template>
             <template #actions>
                 <Button :href="route('books.index')" variant="secondary">Kembali</Button>
                 <Button :href="route('books.edit', book.id)" variant="secondary">Ubah data</Button>
@@ -54,15 +57,15 @@ async function destroy() {
                     <dl class="grid flex-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
                         <div>
                             <dt class="text-slate-500">Kelas DDC</dt>
-                            <dd class="font-medium text-slate-800">{{ book.category?.code }} — {{ book.category?.name }}</dd>
+                            <dd class="font-medium text-slate-800"><ResourceLink kind="ddc" :record="book.category">{{ book.category?.code }} — {{ book.category?.name }}</ResourceLink></dd>
                         </div>
                         <div>
                             <dt class="text-slate-500">Jenis koleksi</dt>
-                            <dd class="font-medium text-slate-800">{{ book.collection_type?.name || '—' }}</dd>
+                            <dd class="font-medium text-slate-800"><ResourceLink kind="collectionType" :record="book.collection_type" /></dd>
                         </div>
                         <div>
                             <dt class="text-slate-500">Tajuk subjek</dt>
-                            <dd class="font-medium text-slate-800">{{ book.subjects?.join('; ') || '—' }}</dd>
+                            <dd class="font-medium text-slate-800"><template v-if="book.subjects?.length"><template v-for="(subject, index) in book.subjects" :key="index"><span v-if="index">; </span><ResourceLink kind="subject" :record="{ name: subject }" /></template></template><span v-else>—</span></dd>
                         </div>
                         <div>
                             <dt class="text-slate-500">Kode DDC</dt>
@@ -79,7 +82,7 @@ async function destroy() {
                         <div>
                             <dt class="text-slate-500">Penerbit</dt>
                             <dd class="font-medium text-slate-800">
-                                {{ book.publisher_name || '—' }}<span v-if="book.publish_place">, {{ book.publish_place }}</span>
+                                <ResourceLink kind="publisher" :record="book.publisher" :label="book.publisher_name || '—'" /><span v-if="book.publish_place">, {{ book.publish_place }}</span>
                             </dd>
                         </div>
                         <div>
@@ -118,11 +121,11 @@ async function destroy() {
                     <dl class="grid grid-cols-2 gap-3">
                         <div class="rounded-xl border border-slate-200/80 bg-canvas px-4 py-3">
                             <dt class="text-[10px] font-semibold tracking-[0.14em] text-slate-500 uppercase">Eksemplar</dt>
-                            <dd class="font-display mt-2 text-3xl leading-none text-slate-900">{{ angka(book.copies_count) }}</dd>
+                            <dd class="font-display mt-2 text-3xl leading-none text-slate-900"><ResourceLink :href="route('copies.index', book.id)" :label="angka(book.copies_count)" /></dd>
                         </div>
                         <div class="rounded-xl border border-brand-200/70 bg-brand-50 px-4 py-3">
                             <dt class="text-[10px] font-semibold tracking-[0.14em] text-brand-700 uppercase">Tersedia</dt>
-                            <dd class="font-display mt-2 text-3xl leading-none text-brand-900">{{ angka(book.available_copies_count) }}</dd>
+                            <dd class="font-display mt-2 text-3xl leading-none text-brand-900"><ResourceLink :href="route('copies.index', { book: book.id, status: 'tersedia' })" :label="angka(book.available_copies_count)" /></dd>
                         </div>
                     </dl>
 
@@ -141,7 +144,7 @@ async function destroy() {
                     <ul v-if="copies.data.length" class="divide-y divide-slate-100">
                         <li v-for="copy in copies.data" :key="copy.id" class="flex items-center justify-between gap-3 px-5 py-2.5">
                             <div class="min-w-0">
-                                <p class="truncate font-mono text-xs font-semibold text-slate-700">{{ copy.inventory_code }}</p>
+                                <p class="truncate font-mono text-xs font-semibold text-slate-700"><ResourceLink kind="copy" :record="copy" /></p>
                                 <p class="truncate text-xs text-slate-500">{{ copy.shelf_location || 'Tanpa lokasi rak' }}</p>
                             </div>
                             <Badge :variant="copy.status_variant">{{ copy.status_label }}</Badge>

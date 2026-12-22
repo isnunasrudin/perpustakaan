@@ -1,4 +1,5 @@
 <script setup>
+import ResourceLink from '@/Components/ui/ResourceLink.vue';
 import { route } from 'ziggy-js';
 import { confirmAction } from '@/lib/sweetAlert';
 import { reactive } from 'vue';
@@ -85,6 +86,8 @@ async function destroy(copy) {
     <AppLayout :title="`Eksemplar — ${book.title}`">
         <PageHeader :title="`Eksemplar — ${book.title}`"
                     :description="`Kelas DDC ${book.category?.code ?? '—'} · ${counts.total ?? 0} eksemplar · ${counts.tersedia ?? 0} tersedia · ${counts.dipinjam ?? 0} dipinjam`">
+            <template #title>Eksemplar — <ResourceLink kind="book" :record="book" /></template>
+            <template #description>Kelas DDC <ResourceLink kind="ddc" :record="book.category" :label="book.category?.code" /> · {{ counts.total ?? 0 }} eksemplar · {{ counts.tersedia ?? 0 }} tersedia · {{ counts.dipinjam ?? 0 }} dipinjam</template>
             <template #actions>
                 <Button :href="route('print.labels', book.id)" variant="secondary">Cetak label</Button>
                 <Button :href="route('books.show', book.id)" variant="secondary">Detail buku</Button>
@@ -123,7 +126,7 @@ async function destroy(copy) {
                             <tbody class="divide-y divide-slate-100">
                                 <tr v-for="copy in copies.data" :key="copy.id" class="hover:bg-slate-50">
                                     <td class="px-5 py-3">
-                                        <p class="font-mono text-xs font-semibold text-slate-700">{{ copy.inventory_code }}</p>
+                                        <p class="font-mono text-xs font-semibold text-slate-700"><ResourceLink kind="copy" :record="copy" /></p>
                                         <p v-if="copy.condition_note" class="mt-0.5 text-xs text-amber-700">{{ copy.condition_note }}</p>
                                     </td>
                                     <td class="px-5 py-3 text-slate-600">{{ copy.shelf_location || '—' }}</td>

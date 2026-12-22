@@ -1,4 +1,5 @@
 <script setup>
+import ResourceLink from '@/Components/ui/ResourceLink.vue';
 import { route } from 'ziggy-js';
 import Badge from '@/Components/ui/Badge.vue';
 import Button from '@/Components/ui/Button.vue';
@@ -20,6 +21,9 @@ defineProps({
     <AppLayout :title="`Alumni — ${alumnus.name}`">
         <PageHeader :title="alumnus.name"
                     :description="[alumnus.nis_nip || alumnus.username, alumnus.classroom?.name || alumnus.classroom_name, alumnus.graduation_year ? `Lulus ${alumnus.graduation_year}` : null].filter(Boolean).join(' · ')">
+            <template #description>
+                {{ alumnus.nis_nip || alumnus.username }}<template v-if="alumnus.classroom || alumnus.classroom_name"> · <ResourceLink kind="classroom" :record="alumnus.classroom" :label="alumnus.classroom?.name || alumnus.classroom_name" /></template><template v-if="alumnus.graduation_year"> · Lulus {{ alumnus.graduation_year }}</template>
+            </template>
             <template #actions>
                 <Button :href="route('alumni.index')" variant="secondary">Daftar alumni</Button>
             </template>
@@ -38,11 +42,11 @@ defineProps({
                     </div>
                     <div class="flex justify-between gap-3">
                         <dt class="text-slate-500">Kelas</dt>
-                        <dd class="text-slate-800">{{ alumnus.classroom?.name || alumnus.classroom_name || '—' }}</dd>
+                        <dd class="text-slate-800"><ResourceLink kind="classroom" :record="alumnus.classroom" :label="alumnus.classroom?.name || alumnus.classroom_name || '—'" /></dd>
                     </div>
                     <div class="flex justify-between gap-3">
                         <dt class="text-slate-500">Jurusan</dt>
-                        <dd class="text-slate-800">{{ alumnus.major?.name || '—' }}</dd>
+                        <dd class="text-slate-800"><ResourceLink kind="major" :record="alumnus.major" /></dd>
                     </div>
                     <div class="flex justify-between gap-3">
                         <dt class="text-slate-500">Tahun lulus</dt>
@@ -81,8 +85,8 @@ defineProps({
                             </thead>
                             <tbody class="divide-y divide-slate-100">
                                 <tr v-for="loan in loans.data" :key="loan.id" class="hover:bg-slate-50">
-                                    <td class="px-5 py-3 font-mono text-xs text-slate-600">{{ loan.code }}</td>
-                                    <td class="px-5 py-3 text-slate-800">{{ loan.copy?.book?.title || '—' }}</td>
+                                    <td class="px-5 py-3 font-mono text-xs text-slate-600"><ResourceLink kind="loan" :record="loan" /></td>
+                                    <td class="px-5 py-3 text-slate-800"><ResourceLink kind="book" :record="loan.copy?.book" /></td>
                                     <td class="px-5 py-3 text-slate-600">{{ loan.borrowed_at ? tanggal(loan.borrowed_at) : '—' }}</td>
                                     <td class="px-5 py-3 text-slate-600">{{ loan.returned_at ? tanggal(loan.returned_at) : '—' }}</td>
                                     <td class="px-5 py-3"><Badge :variant="loan.status_variant">{{ loan.status_label }}</Badge></td>
@@ -102,11 +106,11 @@ defineProps({
                     <ul v-else class="divide-y divide-slate-100">
                         <li v-for="fine in fines.data" :key="fine.id" class="flex items-center justify-between gap-4 px-5 py-3 text-sm">
                             <div>
-                                <p class="text-slate-800">{{ fine.type?.label ?? fine.type }} · {{ fine.loan?.code || '—' }}</p>
+                                <p class="text-slate-800">{{ fine.type?.label ?? fine.type }} · <ResourceLink kind="loan" :record="fine.loan" /></p>
                                 <p class="text-xs text-slate-500">{{ fine.created_at ? tanggal(fine.created_at) : '' }}</p>
                             </div>
                             <div class="text-right">
-                                <p class="font-medium text-slate-800">{{ rupiah(fine.amount) }}</p>
+                                <p class="font-medium text-slate-800"><ResourceLink kind="fine" :record="fine" :label="rupiah(fine.amount)" /></p>
                                 <Badge :variant="fine.status_variant">{{ fine.status_label }}</Badge>
                             </div>
                         </li>

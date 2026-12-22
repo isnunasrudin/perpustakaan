@@ -1,4 +1,5 @@
 <script setup>
+import ResourceLink from '@/Components/ui/ResourceLink.vue';
 import { route } from 'ziggy-js';
 import { reactive, computed } from 'vue';
 import { router, Link, usePage } from '@inertiajs/vue3';
@@ -120,7 +121,7 @@ async function destroy(user) {
                     <tbody class="divide-y divide-slate-100">
                         <tr v-for="user in users.data" :key="user.id" class="hover:bg-slate-50">
                             <td class="px-5 py-3">
-                                <p class="font-medium text-slate-800">{{ user.name }} <span v-if="user.id === currentUser?.id" class="text-xs font-normal text-slate-500">(Anda)</span></p>
+                                <p class="font-medium text-slate-800"><ResourceLink :href="route('users.edit', user.id)" :label="user.name" /> <span v-if="user.id === currentUser?.id" class="text-xs font-normal text-slate-500">(Anda)</span></p>
                                 <p class="text-xs text-slate-500">{{ user.username }}<template v-if="user.email"> · {{ user.email }}</template></p>
                             </td>
                             <td class="px-5 py-3"><Badge :variant="roleBadges[user.role] ?? 'neutral'">{{ user.role_label }}</Badge></td>

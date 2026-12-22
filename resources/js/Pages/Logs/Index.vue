@@ -1,4 +1,6 @@
 <script setup>
+import { route } from 'ziggy-js';
+import ResourceLink from '@/Components/ui/ResourceLink.vue';
 import { computed, reactive } from 'vue';
 import { router } from '@inertiajs/vue3';
 import Badge from '@/Components/ui/Badge.vue';
@@ -84,7 +86,7 @@ function apply() {
                         <tr v-for="log in logs.data" :key="log.id" class="hover:bg-slate-50">
                             <td class="whitespace-nowrap px-5 py-3 text-slate-600">{{ tanggalWaktu(log.created_at) }}</td>
                             <td class="px-5 py-3">
-                                <p class="text-slate-800">{{ log.user?.name ?? (log.action === 'login_failed' ? 'Percobaan login' : (log.actor_username ? 'Pengguna' : (log.http_method ? 'Tamu' : 'Sistem'))) }}</p>
+                                <p class="text-slate-800"><ResourceLink v-if="log.user && !log.user.deleted_at" :href="route('users.edit', log.user.id)" :label="log.user.name" /><span v-else>{{ log.user?.name ?? (log.action === 'login_failed' ? 'Percobaan login' : (log.actor_username ? 'Pengguna' : (log.http_method ? 'Tamu' : 'Sistem'))) }}</span></p>
                                 <p class="text-xs text-slate-500">{{ log.actor_username ?? log.user?.username ?? '—' }}</p>
                             </td>
                             <td class="px-5 py-3">
@@ -95,7 +97,8 @@ function apply() {
                             <td class="px-5 py-3 text-slate-700">
                                 {{ log.description }}
                                 <p v-if="log.http_method || log.status_code || log.subject_id" class="mt-1 font-mono text-xs text-slate-500">
-                                    {{ [log.http_method, log.route_name, log.status_code ? `HTTP ${log.status_code}` : null, log.subject_id ? `${log.subject_type?.split('\\').pop() ?? 'Objek'} #${log.subject_id}` : null].filter(Boolean).join(' · ') }}
+                                    {{ [log.http_method, log.route_name, log.status_code ? `HTTP ${log.status_code}` : null].filter(Boolean).join(' · ') }}
+                                    <ResourceLink v-if="log.subject_id" :href="log.subject_url" :label="` ${log.subject_type?.split('\\').pop() ?? 'Objek'} #${log.subject_id}`" />
                                 </p>
                             </td>
                             <td class="px-5 py-3 font-mono text-xs text-slate-500">{{ log.ip || '—' }}</td>

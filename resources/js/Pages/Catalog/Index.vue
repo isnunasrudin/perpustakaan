@@ -1,4 +1,5 @@
 <script setup>
+import BookAuthors from '@/Components/BookAuthors.vue';
 import { computed, reactive, ref, watch } from 'vue';
 import { Link, router } from '@inertiajs/vue3';
 import Badge from '@/Components/ui/Badge.vue';
@@ -291,8 +292,8 @@ function categoryClass(category, index) {
         </Empty>
 
         <div v-else class="mt-5 grid gap-5 transition-opacity sm:grid-cols-2 lg:grid-cols-3" :class="pending ? 'opacity-60' : ''" :aria-busy="pending">
-            <Link v-for="book in books.data" :key="book.id" :href="route('catalog.show', book.id)"
-                  class="group flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-parchment shadow-[0_1px_2px_rgba(28,25,21,0.04)] transition duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] hover:-translate-y-1 hover:border-brand-300 hover:shadow-[0_20px_40px_-28px_rgba(28,25,21,0.5)] motion-reduce:transition-none motion-reduce:hover:translate-y-0">
+            <article v-for="book in books.data" :key="book.id"
+                  class="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-parchment shadow-[0_1px_2px_rgba(28,25,21,0.04)] transition duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] hover:-translate-y-1 hover:border-brand-300 hover:shadow-[0_20px_40px_-28px_rgba(28,25,21,0.5)] motion-reduce:transition-none motion-reduce:hover:translate-y-0">
                 <div v-if="book.cover_url" class="relative flex h-44 items-center justify-center overflow-hidden bg-gradient-to-br from-slate-100 to-canvas">
                     <img :src="book.cover_url" :alt="`Sampul ${book.title}`" loading="lazy"
                          class="h-full w-full object-contain p-3 transition duration-500 group-hover:scale-[1.03] motion-reduce:transition-none">
@@ -322,9 +323,9 @@ function categoryClass(category, index) {
 
                 <div class="flex flex-1 flex-col p-5">
                     <h2 class="font-display line-clamp-2 text-[19px] leading-snug text-balance text-slate-900 transition group-hover:text-brand-800">
-                        {{ book.title }}
+                        <Link :href="route('catalog.show', book.id)" class="after:absolute after:inset-0 after:z-10">{{ book.title }}</Link>
                     </h2>
-                    <p class="mt-1.5 truncate text-[13px] text-slate-600">{{ book.author_names || 'Tanpa pengarang' }}</p>
+                    <p class="relative z-20 mt-1.5 truncate text-[13px] text-slate-600"><BookAuthors :names="book.author_names" public-catalog /></p>
 
                     <div class="mt-3 flex items-center gap-2 text-xs text-slate-600">
                         <span>{{ book.published_year || 'Tanpa tahun' }}</span>
@@ -340,7 +341,7 @@ function categoryClass(category, index) {
                         </span>
                     </div>
                 </div>
-            </Link>
+            </article>
         </div>
 
         <div v-if="books.data.length" class="mt-8 flex justify-center">

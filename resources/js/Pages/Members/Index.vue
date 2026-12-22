@@ -1,4 +1,5 @@
 <script setup>
+import ResourceLink from '@/Components/ui/ResourceLink.vue';
 import { route } from 'ziggy-js';
 import { Swal, confirmAction } from '@/lib/sweetAlert';
 import { submitAlumniTransfer } from '@/lib/alumniTransfer';
@@ -186,14 +187,14 @@ async function destroy(member) {
                         <tbody class="divide-y divide-slate-100">
                             <tr v-for="member in members.data" :key="member.id" class="hover:bg-slate-50">
                                 <td class="px-5 py-3">
-                                    <p class="font-medium text-slate-800">{{ member.name }}</p>
+                                    <p class="font-medium text-slate-800"><ResourceLink kind="person" :record="member" /></p>
                                     <p class="text-xs text-slate-500">{{ member.username }}</p>
                                 </td>
                                 <td class="px-5 py-3 font-mono text-xs text-slate-600">{{ member.nis_nip || '—' }}</td>
                                 <td class="px-5 py-3">
                                     <Badge :variant="roleBadges[member.role] ?? 'neutral'">{{ member.role_label }}</Badge>
                                 </td>
-                                <td class="px-5 py-3 text-slate-600">{{ member.classroom?.name ?? member.major?.code ?? '—' }}</td>
+                                <td class="px-5 py-3 text-slate-600"><ResourceLink v-if="member.classroom" kind="classroom" :record="member.classroom" /><ResourceLink v-else kind="major" :record="member.major" :label="member.major?.code" /></td>
                                 <td class="px-5 py-3">
                                     <Badge :variant="member.is_active ? 'success' : 'neutral'">{{ member.is_active ? 'Aktif' : 'Nonaktif' }}</Badge>
                                 </td>

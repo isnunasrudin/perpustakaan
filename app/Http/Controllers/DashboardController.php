@@ -29,7 +29,7 @@ class DashboardController extends Controller
             ->join('books', 'book_copies.book_id', '=', 'books.id')
             ->whereNull('books.deleted_at')
             ->groupBy('books.id', 'books.title')
-            ->selectRaw('books.title as title, count(*) as total')
+            ->selectRaw('books.id as id, books.title as title, count(*) as total')
             ->orderByDesc('total')
             ->limit(8)
             ->get();
@@ -42,8 +42,8 @@ class DashboardController extends Controller
             ->leftJoin('book_copies', function ($join): void {
                 $join->on('book_copies.book_id', '=', 'books.id')->whereNull('book_copies.deleted_at');
             })
-            ->groupBy('categories.code')
-            ->selectRaw('categories.code as code, count(book_copies.id) as total')
+            ->groupBy('categories.id', 'categories.code')
+            ->selectRaw('categories.id as id, categories.code as code, count(book_copies.id) as total')
             ->orderBy('categories.code')
             ->get();
 
@@ -63,10 +63,12 @@ class DashboardController extends Controller
                 ],
                 'popular' => [
                     'labels' => $popular->pluck('title')->all(),
+                    'links' => $popular->map(fn ($book) => route('books.show', $book->id))->all(),
                     'values' => $popular->pluck('total')->map(fn ($value) => (int) $value)->all(),
                 ],
                 'categories' => [
                     'labels' => $categories->pluck('code')->all(),
+                    'links' => $categories->map(fn ($category) => route('books.index', ['category_id' => $category->id]))->all(),
                     'values' => $categories->pluck('total')->map(fn ($value) => (int) $value)->all(),
                 ],
             ],

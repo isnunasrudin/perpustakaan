@@ -1,4 +1,5 @@
 <script setup>
+import ResourceLink from '@/Components/ui/ResourceLink.vue';
 import { route } from 'ziggy-js';
 import { computed } from 'vue';
 import { useForm, usePage } from '@inertiajs/vue3';
@@ -52,7 +53,7 @@ function submit() {
                     </div>
                     <div class="flex justify-between gap-4">
                         <dt class="text-slate-500">Kelas / Unit</dt>
-                        <dd class="text-right font-medium text-slate-900">{{ user.classroom || user.major || '—' }}</dd>
+                        <dd class="text-right font-medium text-slate-900"><ResourceLink v-if="user.classroom" kind="classroom" :record="{ id: user.classroom_id, name: user.classroom }" /><ResourceLink v-else kind="major" :record="{ id: user.major_id, name: user.major || '—' }" /></dd>
                     </div>
                     <div class="flex justify-between gap-4">
                         <dt class="text-slate-500">Login terakhir</dt>

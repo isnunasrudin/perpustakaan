@@ -1,4 +1,5 @@
 <script setup>
+import ResourceLink from '@/Components/ui/ResourceLink.vue';
 import { route } from 'ziggy-js';
 import { confirmAction } from '@/lib/sweetAlert';
 import { submitAlumniTransfer } from '@/lib/alumniTransfer';
@@ -111,13 +112,13 @@ async function transferClass() {
                             <tbody class="divide-y divide-slate-100">
                                 <tr v-for="person in alumni.data" :key="person.id" class="hover:bg-slate-50">
                                     <td class="px-5 py-3">
-                                        <p class="font-medium text-slate-800">{{ person.name }}</p>
+                                        <p class="font-medium text-slate-800"><ResourceLink kind="person" :record="person" /></p>
                                         <p class="text-xs text-slate-500">{{ person.nis_nip || person.username || '—' }}</p>
                                     </td>
-                                    <td class="px-5 py-3 text-slate-600">{{ person.classroom?.name || person.classroom_name || '—' }}</td>
+                                    <td class="px-5 py-3 text-slate-600"><ResourceLink kind="classroom" :record="person.classroom" :label="person.classroom?.name || person.classroom_name || '—'" /></td>
                                     <td class="px-5 py-3 text-slate-600">{{ person.graduation_year || '—' }}</td>
                                     <td class="px-5 py-3">
-                                        <Badge :variant="person.loans_count ? 'info' : 'neutral'">{{ angka(person.loans_count) }} pinjaman</Badge>
+                                        <ResourceLink :href="route('alumni.show', person.id)"><Badge :variant="person.loans_count ? 'info' : 'neutral'">{{ angka(person.loans_count) }} pinjaman</Badge></ResourceLink>
                                     </td>
                                     <td class="px-5 py-3 text-slate-600">{{ person.transferred_at ? tanggal(person.transferred_at) : '—' }}</td>
                                     <td class="px-5 py-3 text-right">

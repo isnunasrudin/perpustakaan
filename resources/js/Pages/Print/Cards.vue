@@ -1,4 +1,5 @@
 <script setup>
+import ResourceLink from '@/Components/ui/ResourceLink.vue';
 import { computed, reactive } from 'vue';
 import { router, usePage } from '@inertiajs/vue3';
 import Button from '@/Components/ui/Button.vue';
@@ -83,9 +84,9 @@ function print() {
                 </div>
 
                 <div class="min-w-0">
-                    <p class="truncate text-sm font-semibold text-slate-900">{{ card.name }}</p>
+                    <p class="truncate text-sm font-semibold text-slate-900"><ResourceLink kind="person" :record="card" class="print:text-inherit print:no-underline" /></p>
                     <p class="truncate text-[11px] text-slate-600">
-                        {{ card.role_label }}<span v-if="card.classroom"> · {{ card.classroom }}</span>
+                        {{ card.role_label }}<span v-if="card.classroom"> · <ResourceLink kind="classroom" :record="{ id: card.classroom_id, name: card.classroom }" class="print:text-inherit print:no-underline" /></span>
                     </p>
                 </div>
 

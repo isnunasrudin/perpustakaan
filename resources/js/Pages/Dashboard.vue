@@ -1,4 +1,5 @@
 <script setup>
+import ResourceLink from '@/Components/ui/ResourceLink.vue';
 import { computed } from 'vue';
 import { route } from 'ziggy-js';
 import { usePage } from '@inertiajs/vue3';
@@ -62,8 +63,8 @@ const quickLinks = [
 
                 <ul class="mt-3 space-y-1 text-sm text-rose-900">
                     <li v-for="loan in overdueLoans" :key="loan.id" class="truncate">
-                        {{ loan.borrower?.name }} — {{ loan.copy?.book?.title }}
-                        <span class="font-mono text-xs text-rose-700">({{ loan.copy?.inventory_code }})</span>
+                        <ResourceLink kind="person" :record="loan.borrower" /> — <ResourceLink kind="book" :record="loan.copy?.book" />
+                        <span class="font-mono text-xs text-rose-700">(<ResourceLink kind="copy" :record="loan.copy" />)</span>
                     </li>
                 </ul>
             </section>
@@ -86,12 +87,12 @@ const quickLinks = [
                             label="Peminjaman" type="line" />
 
                 <ChartPanel title="Koleksi per kelas DDC" description="Jumlah eksemplar"
-                            :labels="charts.categories?.labels ?? []" :values="charts.categories?.values ?? []"
+                            :labels="charts.categories?.labels ?? []" :values="charts.categories?.values ?? []" :links="charts.categories?.links ?? []"
                             label="Eksemplar" type="doughnut" />
             </section>
 
             <ChartPanel title="8 buku paling sering dipinjam" description="Sepanjang waktu"
-                        :labels="charts.popular?.labels ?? []" :values="charts.popular?.values ?? []"
+                        :labels="charts.popular?.labels ?? []" :values="charts.popular?.values ?? []" :links="charts.popular?.links ?? []"
                         label="Peminjaman" type="bar" horizontal />
 
             <div class="grid gap-6 lg:grid-cols-3">

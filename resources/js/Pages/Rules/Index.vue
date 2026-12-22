@@ -1,4 +1,5 @@
 <script setup>
+import ResourceLink from '@/Components/ui/ResourceLink.vue';
 import { confirmAction } from '@/lib/sweetAlert';
 import { router } from '@inertiajs/vue3';
 import Badge from '@/Components/ui/Badge.vue';
@@ -69,8 +70,8 @@ async function destroy(rule) {
                                 <Badge :variant="rule.role === 'guru' ? 'warning' : 'info'">{{ rule.role_label }}</Badge>
                             </td>
                             <td class="px-5 py-3">
-                                <span v-if="rule.collection_type" class="text-slate-800">{{ rule.collection_type.code }} — {{ rule.collection_type.name }}</span>
-                                <span v-else-if="rule.category" class="text-slate-800">{{ rule.category.code }} — {{ rule.category.name }}</span>
+                                <span v-if="rule.collection_type" class="text-slate-800"><ResourceLink kind="collectionType" :record="rule.collection_type">{{ rule.collection_type.code }} — {{ rule.collection_type.name }}</ResourceLink></span>
+                                <span v-else-if="rule.category" class="text-slate-800"><ResourceLink kind="ddc" :record="rule.category">{{ rule.category.code }} — {{ rule.category.name }}</ResourceLink></span>
                                 <span v-else class="font-medium text-slate-900">Semua koleksi <span class="text-xs text-slate-500">(bawaan)</span></span>
                             </td>
                             <td class="px-5 py-3 text-center text-slate-700">{{ rule.max_books }}</td>

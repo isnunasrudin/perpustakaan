@@ -1,4 +1,5 @@
 <script setup>
+import ResourceLink from '@/Components/ui/ResourceLink.vue';
 import { route } from 'ziggy-js';
 import { reactive } from 'vue';
 import { router } from '@inertiajs/vue3';
@@ -90,12 +91,12 @@ function applyFilter() {
                     <tbody class="divide-y divide-slate-100">
                         <tr v-for="loan in loans.data" :key="loan.id" class="hover:bg-slate-50">
                             <td class="px-5 py-3">
-                                <p class="font-mono text-xs font-semibold text-slate-700">{{ loan.code }}</p>
-                                <p class="mt-0.5 text-sm text-slate-800">{{ loan.copy?.book?.title }}</p>
-                                <p class="font-mono text-xs text-slate-500">{{ loan.copy?.inventory_code }}</p>
+                                <p class="font-mono text-xs font-semibold text-slate-700"><ResourceLink kind="loan" :record="loan" /></p>
+                                <p class="mt-0.5 text-sm text-slate-800"><ResourceLink kind="book" :record="loan.copy?.book" /></p>
+                                <p class="font-mono text-xs text-slate-500"><ResourceLink kind="copy" :record="loan.copy" /></p>
                             </td>
                             <td class="px-5 py-3">
-                                <p class="text-slate-800">{{ loan.borrower?.name }}</p>
+                                <p class="text-slate-800"><ResourceLink kind="person" :record="loan.borrower" /></p>
                                 <p class="text-xs text-slate-500">{{ loan.borrower?.nis_nip || loan.borrower?.username }}</p>
                             </td>
                             <td class="px-5 py-3 text-slate-600">{{ tanggal(loan.borrowed_at, 'short') }}</td>

@@ -273,7 +273,7 @@ class CirculationService
     /**
      * Ringkasan aturan yang berlaku untuk anggota beserta pemakaiannya.
      *
-     * @return array<int, array{label: string, max: int, used: int, days: int, extensions: int, fine: int}>
+     * @return array<int, array{rule_id: int|null, collection_type: array|null, category: array|null, label: string, max: int, used: int, days: int, extensions: int, fine: int}>
      */
     public function ruleSummary(User $member): array
     {
@@ -301,6 +301,9 @@ class CirculationService
             $used = $this->activeCountForRule($member, $rule);
 
             return [
+                'rule_id' => $rule->id,
+                'collection_type' => $rule->collectionType?->only(['id', 'name']),
+                'category' => $rule->category?->only(['id', 'name']),
                 'label' => $rule->collectionType?->name ?? ($rule->category ? 'DDC '.$rule->category->code.' — '.$rule->category->name : 'Semua koleksi (bawaan)'),
                 'max' => max(1, $rule->max_books),
                 'used' => $used,

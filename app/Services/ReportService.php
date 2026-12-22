@@ -90,6 +90,7 @@ class ReportService
         $summaryQuery = clone $query;
 
         $rows = $this->rows($query, $perPage, fn (Loan $loan): array => [
+            '_resources' => $this->loanResources($loan),
             'code' => $loan->code,
             'borrowed_at' => formatTanggal($loan->borrowed_at, 'short'),
             'member' => $loan->borrower?->name ?? '—',
@@ -147,6 +148,10 @@ class ReportService
             $days = $loan->due_at->lt($end) ? (int) $loan->due_at->copy()->startOfDay()->diffInDays($end->copy()->startOfDay()) : 0;
 
             return [
+                '_resources' => [
+                    ...$this->loanResources($loan),
+                    'classroom' => ['kind' => 'classroom', 'record' => $loan->borrower?->classroom?->only('id')],
+                ],
                 'code' => $loan->code,
                 'member' => $loan->borrower?->name ?? '—',
                 'classroom' => $loan->borrower?->classroom?->name ?? ($loan->borrower?->classroom_name ?? '—'),
@@ -197,6 +202,7 @@ class ReportService
         $total = (int) DB::query()->fromSub($query, 'r')->sum('r.total');
 
         $rows = $this->rows($query, $perPage, fn (Book $book): array => [
+            '_resources' => ['title' => ['kind' => 'book', 'record' => $book->only('id')]],
             'title' => $book->title,
             'author' => $book->author_names ?: '—',
             'total' => $book->total.' kali',
@@ -235,7 +241,7 @@ class ReportService
                 $join->on('book_copies.book_id', '=', 'books.id')->whereNull('book_copies.deleted_at');
             })
             ->groupBy($table.'.id', $table.'.code', $table.'.name')
-            ->selectRaw("{$table}.code as code, {$table}.name as name,
+            ->selectRaw("{$table}.id as id, {$table}.code as code, {$table}.name as name,
                 count(distinct books.id) as titles,
                 count(book_copies.id) as copies,
                 sum(case when book_copies.status = 'tersedia' then 1 else 0 end) as available,
@@ -249,6 +255,11 @@ class ReportService
             ->first();
 
         $rows = $this->rows($query, $perPage, fn ($row): array => [
+            '_resources' => [
+                'code' => ['kind' => $byType ? 'collectionType' : 'ddc', 'record' => ['id' => $row->id]],
+                'name' => ['kind' => $byType ? 'collectionType' : 'ddc', 'record' => ['id' => $row->id]],
+                'titles' => ['href' => route('books.index', [$foreignKey => $row->id])],
+            ],
             'code' => $row->code,
             'name' => $row->name,
             'titles' => (int) $row->titles,
@@ -294,6 +305,12 @@ class ReportService
         $summaryQuery = clone $query;
 
         $rows = $this->rows($query, $perPage, fn (Fine $fine): array => [
+            '_resources' => [
+                'member' => ['kind' => 'person', 'record' => $fine->borrower?->only(['id', 'role', 'role_label'])],
+                'loan' => ['kind' => 'loan', 'record' => $fine->loan?->only('id')],
+                'amount' => ['kind' => 'fine', 'record' => $fine->only('id')],
+                'outstanding' => ['kind' => 'fine', 'record' => $fine->only('id')],
+            ],
             'created_at' => formatTanggal($fine->created_at, 'short'),
             'member' => $fine->borrower?->name ?? '—',
             'loan' => $fine->loan?->code ?? '—',
@@ -343,6 +360,10 @@ class ReportService
         $damaged = (clone $query)->where('status', CopyStatus::Rusak->value)->count();
         $lost = (clone $query)->where('status', CopyStatus::Hilang->value)->count();
         $rows = $this->rows($query, $perPage, fn (BookCopy $copy): array => [
+            '_resources' => [
+                'inventory_code' => ['kind' => 'copy', 'record' => $copy->only('inventory_code')],
+                'title' => ['kind' => 'book', 'record' => $copy->book?->only('id')],
+            ],
             'inventory_code' => $copy->inventory_code,
             'title' => $copy->book?->title ?? '—',
             'shelf_location' => $copy->shelf_location ?: '—',
@@ -371,12 +392,30 @@ class ReportService
     }
 
     /**
+     * @return array<string, array{kind: string, record: array<string, mixed>|null}>
+     */
+    private function loanResources(Loan $loan): array
+    {
+        return [
+            'code' => ['kind' => 'loan', 'record' => $loan->only('id')],
+            'member' => ['kind' => 'person', 'record' => $loan->borrower?->only(['id', 'role', 'role_label'])],
+            'title' => ['kind' => 'book', 'record' => $loan->copy?->book?->only('id')],
+            'inventory_code' => ['kind' => 'copy', 'record' => $loan->copy?->only('inventory_code')],
+        ];
+    }
+
+    /**
      * @return LengthAwarePaginator|array<int, array<string, mixed>>
      */
     private function rows(mixed $query, ?int $perPage, callable $map): mixed
     {
         if ($perPage === null) {
-            return $query->get()->map($map)->all();
+            return $query->get()->map(function ($model) use ($map): array {
+                $row = $map($model);
+                unset($row['_resources']);
+
+                return $row;
+            })->all();
         }
 
         return $query->paginate($perPage)->withQueryString()->through($map);

@@ -1,4 +1,6 @@
 <script setup>
+import ResourceLink from '@/Components/ui/ResourceLink.vue';
+import BookAuthors from '@/Components/BookAuthors.vue';
 import { computed } from 'vue';
 import { Link } from '@inertiajs/vue3';
 import Badge from '@/Components/ui/Badge.vue';
@@ -36,22 +38,22 @@ const details = computed(() => [
                 <span aria-hidden="true">←</span> Kembali ke katalog
             </Link>
             <p class="text-[11px] tracking-wide text-slate-400">
-                {{ book.category?.code }} &middot; {{ book.category?.name }}
+                <ResourceLink kind="ddc" :record="book.category" public-catalog>{{ book.category?.code }} &middot; {{ book.category?.name }}</ResourceLink>
             </p>
         </div>
 
         <header class="mb-7">
             <p class="text-[10px] font-semibold tracking-[0.2em] text-brand-600 uppercase">{{ book.gmd_label }}</p>
             <h1 class="font-display mt-2 max-w-3xl text-3xl leading-[1.1] text-slate-900 sm:text-4xl">{{ book.title }}</h1>
-            <p class="mt-2 text-base text-slate-600">{{ book.author_names || 'Tanpa pengarang' }}</p>
+            <p class="mt-2 text-base text-slate-600"><BookAuthors :names="book.author_names" public-catalog /></p>
 
             <div class="mt-4 flex flex-wrap items-center gap-2">
                 <Badge :variant="book.available_copies_count > 0 ? 'success' : 'warning'">
                     {{ book.available_copies_count > 0 ? `${book.available_copies_count} eksemplar tersedia` : 'Tidak ada eksemplar tersedia' }}
                 </Badge>
-                <Badge variant="neutral">{{ book.category?.code }} — {{ book.category?.name }}</Badge>
-                <Badge v-if="book.collection_type" variant="neutral">{{ book.collection_type.name }}</Badge>
-                <Badge v-for="subject in book.subjects ?? []" :key="subject" variant="neutral">{{ subject }}</Badge>
+                <ResourceLink kind="ddc" :record="book.category" public-catalog><Badge variant="neutral">{{ book.category?.code }} — {{ book.category?.name }}</Badge></ResourceLink>
+                <ResourceLink v-if="book.collection_type" kind="collectionType" :record="book.collection_type" public-catalog><Badge variant="neutral">{{ book.collection_type.name }}</Badge></ResourceLink>
+                <ResourceLink v-for="subject in book.subjects ?? []" :key="subject" kind="subject" :record="{ name: subject }" public-catalog><Badge variant="neutral">{{ subject }}</Badge></ResourceLink>
                 <Badge v-if="book.published_year" variant="neutral">{{ book.published_year }}</Badge>
             </div>
         </header>
@@ -118,7 +120,7 @@ const details = computed(() => [
                         <div v-for="(item, index) in details" :key="item.label"
                              :class="['flex flex-col gap-0.5 px-4 py-3', index % 2 === 0 ? 'sm:border-r sm:border-slate-100' : '', 'border-b border-slate-100 last:border-b-0']">
                             <dt class="text-[10px] font-medium tracking-[0.12em] text-slate-400 uppercase">{{ item.label }}</dt>
-                            <dd class="text-sm text-slate-800">{{ item.value }}</dd>
+                            <dd class="text-sm text-slate-800"><ResourceLink v-if="item.label === 'Penerbit'" kind="publisher" :record="{ name: item.value }" public-catalog /><span v-else>{{ item.value }}</span></dd>
                         </div>
                     </dl>
                 </section>
@@ -138,7 +140,7 @@ const details = computed(() => [
                         <ul v-else class="divide-y divide-slate-100">
                             <li v-for="copy in copies.data" :key="copy.id" class="flex items-center justify-between gap-3 px-5 py-3">
                                 <div class="min-w-0">
-                                    <p class="truncate font-mono text-xs font-semibold text-slate-700">{{ copy.inventory_code }}</p>
+                                    <p class="truncate font-mono text-xs font-semibold text-slate-700"><ResourceLink kind="copy" :record="copy" /></p>
                                     <p class="truncate text-[11px] text-slate-500">{{ copy.shelf_location || 'Tanpa lokasi rak' }}</p>
                                 </div>
                                 <Badge :variant="copy.status_variant">{{ copy.status_label }}</Badge>

@@ -1,4 +1,6 @@
 <script setup>
+import BookAuthors from '@/Components/BookAuthors.vue';
+import ResourceLink from '@/Components/ui/ResourceLink.vue';
 import { route } from 'ziggy-js';
 import { reactive } from 'vue';
 import { Link, router } from '@inertiajs/vue3';
@@ -123,18 +125,18 @@ function applyFilter() {
                                             {{ book.title }}
                                         </Link>
                                         <p class="mt-0.5 truncate text-xs text-slate-500" :title="book.author_names || 'Tanpa pengarang'">
-                                            {{ book.author_names || 'Tanpa pengarang' }}<span v-if="book.published_year"> &middot; {{ book.published_year }}</span>
+                                            <BookAuthors :names="book.author_names" /><span v-if="book.published_year"> &middot; {{ book.published_year }}</span>
                                         </p>
                                         <p v-if="book.ddc_code" class="mt-0.5 truncate font-mono text-[11px] text-slate-400" :title="book.ddc_code">DDC {{ book.ddc_code }}</p>
                                         <p v-if="book.call_number" class="truncate font-mono text-[11px] font-medium text-slate-500" :title="book.call_number">{{ book.call_number }}</p>
                                     </div>
                                 </div>
                             </td>
-                            <td class="px-5 py-3 text-slate-600"><Badge variant="neutral">{{ book.category?.code === 'UNK' ? '—' : book.category?.code }}</Badge><div class="mt-1 text-xs">{{ book.collection_type?.name || '—' }}</div></td>
+                            <td class="px-5 py-3 text-slate-600"><ResourceLink kind="ddc" :record="book.category"><Badge variant="neutral">{{ book.category?.code === 'UNK' ? '—' : book.category?.code }}</Badge></ResourceLink><div class="mt-1 text-xs"><ResourceLink kind="collectionType" :record="book.collection_type" /></div></td>
                             <td class="px-5 py-3 text-slate-600">{{ book.gmd_label }}</td>
-                            <td class="px-5 py-3 text-slate-600">{{ book.copies_count }}</td>
+                            <td class="px-5 py-3 text-slate-600"><ResourceLink :href="route('copies.index', book.id)" :label="book.copies_count" /></td>
                             <td class="px-5 py-3">
-                                <Badge :variant="book.available_copies_count > 0 ? 'success' : 'warning'">{{ book.available_copies_count }}</Badge>
+                                <ResourceLink :href="route('copies.index', { book: book.id, status: 'tersedia' })"><Badge :variant="book.available_copies_count > 0 ? 'success' : 'warning'">{{ book.available_copies_count }}</Badge></ResourceLink>
                             </td>
                             <td class="px-5 py-3">
                                 <div class="flex items-center justify-end gap-2">

@@ -1,4 +1,5 @@
 <script setup>
+import ResourceLink from '@/Components/ui/ResourceLink.vue';
 import { route } from 'ziggy-js';
 import { confirmAction } from '@/lib/sweetAlert';
 import { submitAlumniTransfer } from '@/lib/alumniTransfer';
@@ -189,10 +190,10 @@ async function destroy(classroom) {
                     </thead>
                     <tbody class="divide-y divide-slate-100">
                         <tr v-for="classroom in classrooms.data" :key="classroom.id" class="hover:bg-slate-50">
-                            <td class="px-5 py-3 font-medium text-slate-800">{{ classroom.name }}</td>
+                            <td class="px-5 py-3 font-medium text-slate-800"><ResourceLink kind="classroom" :record="classroom" /></td>
                             <td class="px-5 py-3 text-slate-600">{{ classroom.grade_level }}</td>
-                            <td class="px-5 py-3 text-slate-600">{{ classroom.major?.name ?? '—' }}</td>
-                            <td class="px-5 py-3 text-slate-600">{{ classroom.users_count }}</td>
+                            <td class="px-5 py-3 text-slate-600"><ResourceLink kind="major" :record="classroom.major" /></td>
+                            <td class="px-5 py-3 text-slate-600"><ResourceLink :href="route('members.index', { class_id: classroom.id })" :label="classroom.users_count" /></td>
                             <td class="px-5 py-3">
                                 <div class="w-52">
                                     <SearchSelect :model-value="promotionValue(classroom)"
@@ -202,6 +203,7 @@ async function destroy(classroom) {
                                                   search-placeholder="Cari kelas tujuan…"
                                                   teleport
                                                   @update:model-value="savePromotion(classroom, $event)" />
+                                    <ResourceLink v-if="classroom.promotion_target" kind="classroom" :record="classroom.promotion_target" class="mt-1 inline-block text-xs" />
                                 </div>
                             </td>
                             <td class="px-5 py-3">

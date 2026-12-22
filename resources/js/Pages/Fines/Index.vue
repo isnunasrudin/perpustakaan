@@ -1,4 +1,5 @@
 <script setup>
+import ResourceLink from '@/Components/ui/ResourceLink.vue';
 import { route } from 'ziggy-js';
 import { reactive } from 'vue';
 import { router } from '@inertiajs/vue3';
@@ -87,14 +88,14 @@ function applyFilter() {
                         </thead>
                         <tbody class="divide-y divide-slate-100">
                             <tr v-for="loan in accruing.data" :key="loan.id" class="hover:bg-slate-50">
-                                <td class="px-5 py-3 font-mono text-xs text-slate-600">{{ loan.code }}</td>
+                                <td class="px-5 py-3 font-mono text-xs text-slate-600"><ResourceLink kind="loan" :record="loan" /></td>
                                 <td class="px-5 py-3">
-                                    <p class="text-slate-800">{{ loan.member }}</p>
+                                    <p class="text-slate-800"><ResourceLink kind="person" :record="loan.borrower" :label="loan.member" /></p>
                                     <p class="text-xs text-slate-500">{{ loan.username }}</p>
                                 </td>
                                 <td class="px-5 py-3">
-                                    <p class="max-w-56 truncate text-slate-700">{{ loan.title }}</p>
-                                    <p class="font-mono text-xs text-slate-500">{{ loan.inventory_code }}</p>
+                                    <p class="max-w-56 truncate text-slate-700"><ResourceLink kind="book" :record="loan.book" :label="loan.title" /></p>
+                                    <p class="font-mono text-xs text-slate-500"><ResourceLink kind="copy" :record="{ inventory_code: loan.inventory_code }" /></p>
                                 </td>
                                 <td class="px-5 py-3 text-slate-600">{{ tanggal(loan.due_at, 'short') }}</td>
                                 <td class="px-5 py-3 text-center">
@@ -121,6 +122,7 @@ function applyFilter() {
 
         <div class="mb-3">
             <h2 class="text-lg font-semibold tracking-tight text-slate-900">Denda tercatat</h2>
+            <p v-if="props.filters.fine_id" class="mt-1 text-sm text-slate-600">Denda #{{ props.filters.fine_id }} · <ResourceLink :href="route('fines.index', { status: 'semua' })" label="Lihat semua denda" /></p>
             <p class="mt-1 text-sm text-slate-500">Denda yang sudah resmi tercatat dari pengembalian atau kehilangan.</p>
         </div>
 
@@ -178,9 +180,9 @@ function applyFilter() {
                     <tbody class="divide-y divide-slate-100">
                         <tr v-for="fine in fines.data" :key="fine.id" class="hover:bg-slate-50">
                             <td class="px-5 py-3">
-                                <p class="font-medium text-slate-800">{{ fine.user?.name }}</p>
-                                <p class="text-xs text-slate-500">{{ fine.loan?.code }}</p>
-                                <p class="text-xs text-slate-400">{{ fine.loan?.copy?.book?.title }}</p>
+                                <p class="font-medium text-slate-800"><ResourceLink kind="person" :record="fine.borrower" /></p>
+                                <p class="text-xs text-slate-500"><ResourceLink kind="loan" :record="fine.loan" /></p>
+                                <p class="text-xs text-slate-400"><ResourceLink kind="book" :record="fine.loan?.copy?.book" /></p>
                             </td>
                             <td class="px-5 py-3"><Badge :variant="fine.type === 'terlambat' ? 'warning' : (fine.type === 'rusak' ? 'info' : 'danger')">{{ fine.type === 'terlambat' ? 'Keterlambatan' : (fine.type === 'rusak' ? 'Kerusakan' : 'Kehilangan') }}</Badge></td>
                             <td class="px-5 py-3 font-medium text-slate-800">{{ rupiah(fine.amount) }}</td>
@@ -193,7 +195,7 @@ function applyFilter() {
                             </td>
                             <td class="px-5 py-3">
                                 <p v-if="fine.outstanding === 0" class="text-right text-xs text-slate-400">
-                                    {{ fine.processed_by?.name ?? '—' }}<br>
+                                    <ResourceLink kind="person" :record="fine.processed_by" /><br>
                                     {{ tanggal(fine.paid_at, 'short') }}
                                 </p>
                                 <FineActions v-else :fine="fine" />

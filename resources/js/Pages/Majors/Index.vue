@@ -1,4 +1,5 @@
 <script setup>
+import ResourceLink from '@/Components/ui/ResourceLink.vue';
 import { route } from 'ziggy-js';
 import { confirmAction } from '@/lib/sweetAlert';
 import { reactive } from 'vue';
@@ -75,8 +76,8 @@ async function destroy(major) {
                     <tbody class="divide-y divide-slate-100">
                         <tr v-for="major in majors.data" :key="major.id" class="hover:bg-slate-50">
                             <td class="px-5 py-3 font-mono text-xs font-semibold text-slate-700">{{ major.code }}</td>
-                            <td class="px-5 py-3 text-slate-800">{{ major.name }}</td>
-                            <td class="px-5 py-3 text-slate-600">{{ major.classrooms_count }}</td>
+                            <td class="px-5 py-3 text-slate-800"><ResourceLink kind="major" :record="major" /></td>
+                            <td class="px-5 py-3 text-slate-600"><ResourceLink :href="route('classrooms.index', { major_id: major.id, status: 'semua' })" :label="major.classrooms_count" /></td>
                             <td class="px-5 py-3">
                                 <Badge :variant="major.is_active ? 'success' : 'neutral'">{{ major.is_active ? 'Aktif' : 'Nonaktif' }}</Badge>
                             </td>

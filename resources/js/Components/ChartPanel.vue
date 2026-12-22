@@ -1,6 +1,8 @@
 <script setup>
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import Chart from 'chart.js/auto';
+import { router } from '@inertiajs/vue3';
+import ResourceLink from '@/Components/ui/ResourceLink.vue';
 import Card from '@/Components/ui/Card.vue';
 
 const props = defineProps({
@@ -9,6 +11,7 @@ const props = defineProps({
     type: { type: String, default: 'line' },
     labels: { type: Array, default: () => [] },
     values: { type: Array, default: () => [] },
+    links: { type: Array, default: () => [] },
     label: { type: String, default: 'Jumlah' },
     horizontal: { type: Boolean, default: false },
     tone: { type: String, default: 'brand' },
@@ -56,6 +59,13 @@ function config() {
         },
         options: {
             responsive: true,
+            onClick: (_event, elements) => {
+                const href = props.links[elements[0]?.index];
+                if (href) router.get(href);
+            },
+            onHover: (_event, elements, instance) => {
+                instance.canvas.style.cursor = props.links[elements[0]?.index] ? 'pointer' : 'default';
+            },
             maintainAspectRatio: false,
             indexAxis: props.horizontal ? 'y' : 'x',
             plugins: {
@@ -103,6 +113,9 @@ onBeforeUnmount(() => chart?.destroy());
     <Card :title="title" :description="description">
         <div class="h-64">
             <canvas ref="canvas" :aria-label="title" role="img"></canvas>
+        </div>
+        <div v-if="links.length" class="mt-4 flex flex-wrap gap-x-4 gap-y-2 border-t border-slate-100 pt-3 text-xs">
+            <ResourceLink v-for="(href, index) in links" :key="index" :href="href" :label="labels[index]" />
         </div>
     </Card>
 </template>

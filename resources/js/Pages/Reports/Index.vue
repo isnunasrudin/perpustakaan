@@ -1,4 +1,6 @@
 <script setup>
+import ResourceLink from '@/Components/ui/ResourceLink.vue';
+import BookAuthors from '@/Components/BookAuthors.vue';
 import { computed, reactive } from 'vue';
 import { router } from '@inertiajs/vue3';
 import Button from '@/Components/ui/Button.vue';
@@ -129,7 +131,9 @@ function useThisMonth() {
                     <tbody class="divide-y divide-slate-100">
                         <tr v-for="(row, index) in rows" :key="index" class="hover:bg-slate-50">
                             <td v-for="column in columns" :key="column.key" class="whitespace-nowrap px-5 py-3 text-slate-700">
-                                {{ row[column.key] }}
+                                <ResourceLink v-if="row._resources?.[column.key]" v-bind="row._resources[column.key]" :label="row[column.key]" />
+                                <BookAuthors v-else-if="column.key === 'author' && row[column.key] !== '—'" :names="row[column.key]" />
+                                <span v-else>{{ row[column.key] }}</span>
                             </td>
                         </tr>
                     </tbody>

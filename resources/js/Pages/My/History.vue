@@ -1,4 +1,5 @@
 <script setup>
+import ResourceLink from '@/Components/ui/ResourceLink.vue';
 import { router } from '@inertiajs/vue3';
 import Badge from '@/Components/ui/Badge.vue';
 import Button from '@/Components/ui/Button.vue';
@@ -66,10 +67,10 @@ function extend(loan) {
                         <tbody class="divide-y divide-slate-100">
                             <tr v-for="loan in active.data" :key="loan.id" class="hover:bg-slate-50">
                                 <td class="px-5 py-3">
-                                    <p class="font-medium text-slate-800">{{ loan.copy?.book?.title }}</p>
-                                    <p class="text-xs text-slate-500">{{ loan.code }}</p>
+                                    <p class="font-medium text-slate-800"><ResourceLink kind="book" :record="loan.copy?.book" /></p>
+                                    <p class="text-xs text-slate-500"><ResourceLink kind="loan" :record="loan" /></p>
                                 </td>
-                                <td class="px-5 py-3 font-mono text-xs text-slate-600">{{ loan.copy?.inventory_code }}</td>
+                                <td class="px-5 py-3 font-mono text-xs text-slate-600"><ResourceLink kind="copy" :record="loan.copy" /></td>
                                 <td class="px-5 py-3 text-slate-600">{{ tanggal(loan.due_at, 'short') }}</td>
                                 <td class="px-5 py-3">
                                     <Badge :variant="loan.is_overdue ? 'danger' : 'info'">
@@ -101,7 +102,7 @@ function extend(loan) {
                                 {{ fine.type === 'terlambat' ? 'Keterlambatan' : (fine.type === 'rusak' ? 'Kerusakan' : 'Kehilangan') }}
                                 — {{ rupiah(fine.amount) }}
                             </p>
-                            <p class="text-xs text-slate-500">{{ fine.loan?.code }} · {{ tanggal(fine.created_at, 'short') }}</p>
+                            <p class="text-xs text-slate-500"><ResourceLink kind="loan" :record="fine.loan" /> · {{ tanggal(fine.created_at, 'short') }}</p>
                         </div>
                         <div class="flex items-center gap-2">
                             <span class="text-xs text-slate-500">Sisa {{ rupiah(fine.outstanding) }}</span>
@@ -128,8 +129,8 @@ function extend(loan) {
                         <tbody class="divide-y divide-slate-100">
                             <tr v-for="loan in history.data" :key="loan.id" class="hover:bg-slate-50">
                                 <td class="px-5 py-3">
-                                    <p class="font-medium text-slate-800">{{ loan.copy?.book?.title }}</p>
-                                    <p class="font-mono text-xs text-slate-500">{{ loan.copy?.inventory_code }}</p>
+                                    <p class="font-medium text-slate-800"><ResourceLink kind="book" :record="loan.copy?.book" /></p>
+                                    <p class="font-mono text-xs text-slate-500"><ResourceLink kind="copy" :record="loan.copy" /></p>
                                 </td>
                                 <td class="px-5 py-3 text-slate-600">{{ tanggal(loan.borrowed_at, 'short') }}</td>
                                 <td class="px-5 py-3 text-slate-600">{{ tanggal(loan.returned_at, 'short') }}</td>

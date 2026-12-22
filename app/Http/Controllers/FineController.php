@@ -26,9 +26,11 @@ class FineController extends Controller
         $search = trim((string) $request->query('q', ''));
         $status = (string) $request->query('status', 'belum');
         $type = (string) $request->query('type', '');
+        $fineId = $request->integer('fine_id') ?: null;
 
         $fines = Fine::query()
             ->with(['borrower', 'loan.copy.book', 'processedBy'])
+            ->when($fineId, fn ($query) => $query->where('id', $fineId))
             ->when($status === 'belum', fn ($query) => $query->unpaid())
             ->when($status === 'lunas', fn ($query) => $query->whereColumn('paid_amount', '>=', 'amount'))
             ->when($type !== '', fn ($query) => $query->where('type', $type))
@@ -68,6 +70,8 @@ class FineController extends Controller
                     'id' => $loan->id,
                     'code' => $loan->code,
                     'member' => $loan->borrower?->name,
+                    'borrower' => $loan->borrower?->only(['id', 'name', 'role', 'role_label']),
+                    'book' => $loan->copy?->book?->only(['id', 'title']),
                     'username' => $loan->borrower?->username,
                     'title' => $loan->copy?->book?->title,
                     'inventory_code' => $loan->copy?->inventory_code,
@@ -103,7 +107,7 @@ class FineController extends Controller
             'accruingSummary' => $accruingSummary,
             'fines' => $fines,
             'summary' => $summary,
-            'filters' => ['q' => $search, 'status' => $status, 'type' => $type],
+            'filters' => ['q' => $search, 'status' => $status, 'type' => $type, 'fine_id' => $fineId],
             'types' => array_map(
                 fn (FineType $fineType): array => ['value' => $fineType->value, 'label' => $fineType->label()],
                 FineType::cases(),
