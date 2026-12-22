@@ -26,7 +26,7 @@ const form = useForm({
     max_books: props.rule?.max_books ?? 3,
     loan_days: props.rule?.loan_days ?? 7,
     max_extensions: props.rule?.max_extensions ?? 1,
-    fine_per_day: props.rule?.fine_per_day ?? 500,
+    fine_per_day: props.rule?.fine_per_day ?? 0,
     fine_max_percent: props.rule?.fine_max_percent ?? 100,
     is_active: props.rule?.is_active ?? true,
 });

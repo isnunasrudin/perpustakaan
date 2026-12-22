@@ -32,10 +32,10 @@ class LoanRule extends Model
      * @var array<string, array<string, int>>
      */
     public const FALLBACKS = [
-        'siswa' => ['max_books' => 3, 'loan_days' => 7, 'max_extensions' => 1, 'fine_per_day' => 500, 'fine_max_percent' => 100],
-        'guru' => ['max_books' => 6, 'loan_days' => 14, 'max_extensions' => 2, 'fine_per_day' => 1000, 'fine_max_percent' => 100],
-        'pustakawan' => ['max_books' => 6, 'loan_days' => 14, 'max_extensions' => 2, 'fine_per_day' => 1000, 'fine_max_percent' => 100],
-        'admin' => ['max_books' => 6, 'loan_days' => 14, 'max_extensions' => 2, 'fine_per_day' => 1000, 'fine_max_percent' => 100],
+        'siswa' => ['max_books' => 3, 'loan_days' => 7, 'max_extensions' => 1, 'fine_per_day' => 0, 'fine_max_percent' => 100],
+        'guru' => ['max_books' => 6, 'loan_days' => 14, 'max_extensions' => 2, 'fine_per_day' => 0, 'fine_max_percent' => 100],
+        'pustakawan' => ['max_books' => 6, 'loan_days' => 14, 'max_extensions' => 2, 'fine_per_day' => 0, 'fine_max_percent' => 100],
+        'admin' => ['max_books' => 6, 'loan_days' => 14, 'max_extensions' => 2, 'fine_per_day' => 0, 'fine_max_percent' => 100],
     ];
 
     /**
