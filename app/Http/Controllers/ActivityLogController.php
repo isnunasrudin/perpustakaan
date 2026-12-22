@@ -21,9 +21,15 @@ class ActivityLogController extends Controller
 
         $logs = ActivityLog::query()
             ->with('user:id,name,username')
-            ->when($search !== '', fn ($query) => $query->whereLike('description', "%{$search}%"))
+            ->when($search !== '', fn ($query) => $query->where(function ($query) use ($search): void {
+                $query->whereLike('description', "%{$search}%")
+                    ->orWhereLike('actor_username', "%{$search}%")
+                    ->orWhereLike('route_name', "%{$search}%")
+                    ->orWhereLike('ip', "%{$search}%")
+                    ->orWhereHas('user', fn ($user) => $user->whereLike('name', "%{$search}%"));
+            }))
             ->when($userId, fn ($query) => $query->where('user_id', $userId))
-            ->when(in_array($action, ['created', 'updated', 'deleted'], true), fn ($query) => $query->where('action', $action))
+            ->when(array_key_exists($action, ActivityLog::ACTIONS), fn ($query) => $query->where('action', $action))
             ->when($from, fn ($query) => $query->where('created_at', '>=', Carbon::parse($from)->startOfDay()))
             ->when($to, fn ($query) => $query->where('created_at', '<=', Carbon::parse($to)->endOfDay()))
             ->latest('id')
@@ -32,12 +38,8 @@ class ActivityLogController extends Controller
 
         return Inertia::render('Logs/Index', [
             'logs' => $logs,
-            'users' => User::query()->orderBy('name')->get(['id', 'name']),
-            'actions' => [
-                ['value' => 'created', 'label' => 'Menambah'],
-                ['value' => 'updated', 'label' => 'Mengubah'],
-                ['value' => 'deleted', 'label' => 'Menghapus'],
-            ],
+            'users' => User::withTrashed()->whereIn('id', ActivityLog::query()->whereNotNull('user_id')->select('user_id'))->orderBy('name')->get(['id', 'name', 'username']),
+            'actions' => collect(ActivityLog::ACTIONS)->map(fn (string $label, string $value): array => ['value' => $value, 'label' => $label])->values()->all(),
             'filters' => [
                 'q' => $search,
                 'user_id' => $userId,

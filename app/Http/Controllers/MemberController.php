@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Enums\Role;
-use App\Models\ActivityLog;
 use App\Models\Classroom;
 use App\Models\Fine;
 use App\Models\Loan;
@@ -93,8 +92,6 @@ class MemberController extends Controller
 
         $member = User::query()->create($data);
 
-        ActivityLog::record('created', $member, 'Menambah akun "'.$member->name.'"');
-
         return redirect()->route($this->indexRoute())
             ->with('status', 'Akun "'.$member->name.'" berhasil ditambahkan.'
                 .($generated ? ' Kata sandi awal: '.$data['password'].' (wajib diganti saat login pertama).' : ''));
@@ -144,8 +141,6 @@ class MemberController extends Controller
 
         $member->update($data);
 
-        ActivityLog::record('updated', $member, 'Mengubah data akun "'.$member->name.'"');
-
         return redirect()->route($this->indexRoute())
             ->with('status', 'Data akun "'.$member->name.'" berhasil diperbarui.'
                 .($temporaryPassword !== null ? ' Kata sandi sementara: '.$temporaryPassword.' (wajib diganti saat login berikutnya).' : ''));
@@ -165,7 +160,6 @@ class MemberController extends Controller
             return back()->withErrors(['member' => 'Akun memiliki riwayat pinjaman atau denda. Nonaktifkan akun untuk mempertahankan riwayat.']);
         }
 
-        ActivityLog::record('deleted', $member, 'Menghapus akun "'.$member->name.'"');
         $member->delete();
 
         return redirect()->route($this->indexRoute())
@@ -181,8 +175,6 @@ class MemberController extends Controller
         }
 
         $member->update(['is_active' => ! $member->is_active]);
-
-        ActivityLog::record('updated', $member, ($member->is_active ? 'Mengaktifkan' : 'Menonaktifkan').' akun "'.$member->name.'"');
 
         return back()->with('status', 'Akun "'.$member->name.'" kini '
             .($member->is_active ? 'aktif' : 'nonaktif').'.');
@@ -202,8 +194,6 @@ class MemberController extends Controller
             'password' => $password,
             'must_change_password' => true,
         ]);
-
-        ActivityLog::record('updated', $member, 'Mereset kata sandi "'.$member->name.'"');
 
         return back()->with('status', 'Kata sandi "'.$member->name.'" direset menjadi: '.$password
             .' (wajib diganti saat login berikutnya).');

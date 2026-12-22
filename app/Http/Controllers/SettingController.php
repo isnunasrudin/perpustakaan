@@ -103,9 +103,13 @@ class SettingController extends Controller
      */
     public function backup(): RedirectResponse
     {
-        Artisan::call('sip:backup');
+        $exitCode = Artisan::call('sip:backup');
 
         $output = trim(Artisan::output());
+
+        if ($exitCode !== 0) {
+            return back()->withErrors(['backup' => $output !== '' ? $output : 'Backup gagal.']);
+        }
 
         return back()->with('status', $output !== '' ? $output : 'Backup dijalankan.');
     }
@@ -169,14 +173,7 @@ class SettingController extends Controller
             );
         }
 
-        ActivityLog::query()->create([
-            'user_id' => $request->user()->id,
-            'action' => 'updated',
-            'subject_type' => Setting::class,
-            'subject_id' => null,
-            'description' => 'Mengubah pengaturan aplikasi',
-            'ip' => $request->ip(),
-        ]);
+        ActivityLog::writeEvent('updated', 'Mengubah pengaturan aplikasi', $request->user());
 
         return redirect()->route('settings.index')->with('status', 'Pengaturan berhasil disimpan.');
     }

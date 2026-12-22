@@ -2,8 +2,9 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Enums\Role;
+// use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Models\Concerns\LogsActivity;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -19,7 +20,26 @@ use Illuminate\Notifications\Notifiable;
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable, SoftDeletes;
+    use HasFactory, LogsActivity, Notifiable, SoftDeletes;
+
+    protected function shouldLogUpdate(): bool
+    {
+        return array_diff(array_keys($this->getChanges()), ['last_login_at', 'remember_token', 'updated_at']) !== [];
+    }
+
+    protected function activityDescription(string $action): string
+    {
+        $verb = match (true) {
+            $action === 'created' => 'Menambah',
+            $action === 'deleted' => 'Menghapus',
+            $action === 'restored' => 'Memulihkan',
+            $this->wasChanged('password') => 'Mengubah kata sandi',
+            $this->wasChanged('is_active') => $this->is_active ? 'Mengaktifkan' : 'Menonaktifkan',
+            default => 'Mengubah data',
+        };
+
+        return $verb.' akun "'.$this->name.'"';
+    }
 
     /**
      * @var array<int, string>

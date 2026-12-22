@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\FineType;
 use App\Enums\LoanStatus;
+use App\Models\Concerns\LogsActivity;
 use Database\Factories\LoanFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -20,7 +21,12 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
 class Loan extends Model
 {
     /** @use HasFactory<LoanFactory> */
-    use HasFactory;
+    use HasFactory, LogsActivity;
+
+    public function activityLabel(): string
+    {
+        return $this->code ?? '#'.$this->getKey();
+    }
 
     /**
      * @var array<int, string>

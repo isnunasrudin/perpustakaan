@@ -12,8 +12,20 @@ trait LogsActivity
     public static function bootLogsActivity(): void
     {
         static::created(fn (self $model) => ActivityLog::record('created', $model, $model->activityDescription('created')));
-        static::updated(fn (self $model) => ActivityLog::record('updated', $model, $model->activityDescription('updated')));
+        static::updated(function (self $model): void {
+            if ($model->shouldLogUpdate()) {
+                ActivityLog::record('updated', $model, $model->activityDescription('updated'));
+            }
+        });
         static::deleted(fn (self $model) => ActivityLog::record('deleted', $model, $model->activityDescription('deleted')));
+        if (method_exists(static::class, 'restored')) {
+            static::restored(fn (self $model) => ActivityLog::record('restored', $model, $model->activityDescription('restored')));
+        }
+    }
+
+    protected function shouldLogUpdate(): bool
+    {
+        return true;
     }
 
     /**
@@ -36,7 +48,12 @@ trait LogsActivity
             'CollectionType' => 'jenis koleksi',
             'Book' => 'buku',
             'BookCopy' => 'eksemplar',
-            'User' => 'anggota',
+            'User' => 'akun',
+            'Loan' => 'peminjaman',
+            'LoanExtension' => 'perpanjangan pinjaman',
+            'Fine' => 'denda',
+            'Alumnus' => 'alumni',
+            'LoanRule' => 'aturan pinjam',
             default => strtolower(class_basename($this)),
         };
     }
@@ -47,6 +64,7 @@ trait LogsActivity
             'created' => 'Menambah',
             'updated' => 'Mengubah',
             'deleted' => 'Menghapus',
+            'restored' => 'Memulihkan',
             default => ucfirst($action),
         };
 

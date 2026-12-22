@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\FineType;
+use App\Models\Concerns\LogsActivity;
 use Database\Factories\FineFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -18,7 +19,7 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
 class Fine extends Model
 {
     /** @use HasFactory<FineFactory> */
-    use HasFactory;
+    use HasFactory, LogsActivity;
 
     /**
      * @var array<int, string>

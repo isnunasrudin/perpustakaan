@@ -9,6 +9,7 @@ import Input from '@/Components/ui/Input.vue';
 import PageHeader from '@/Components/ui/PageHeader.vue';
 import Pagination from '@/Components/ui/Pagination.vue';
 import SearchSelect from '@/Components/ui/SearchSelect.vue';
+import Select from '@/Components/ui/Select.vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import { tanggalWaktu } from '@/lib/format';
 import { cleanParams } from '@/lib/url';
@@ -30,7 +31,8 @@ const filters = reactive({
     sampai: props.filters.sampai ?? '',
 });
 
-const variants = { created: 'success', updated: 'info', deleted: 'danger' };
+const variants = { created: 'success', updated: 'info', deleted: 'danger', restored: 'success', login: 'success', login_failed: 'danger', logout: 'info', access_denied: 'warning', request_failed: 'danger', password_changed: 'success', password_failed: 'danger', command: 'success', command_failed: 'danger', command_started: 'info' };
+const actionLabels = computed(() => Object.fromEntries(props.actions.map((action) => [action.value, action.label])));
 
 function apply() {
     router.get(route('logs.index'), cleanParams({ ...filters }), { preserveState: true, replace: true });
@@ -40,11 +42,11 @@ function apply() {
 <template>
     <AppLayout title="Log aktivitas">
         <PageHeader title="Log aktivitas"
-                    description="Jejak perubahan data oleh petugas. Berguna untuk menelusuri siapa mengubah atau menghapus data." />
+                    description="Riwayat autentikasi, akses, perubahan data, dan operasi sistem." />
 
         <Card class="mb-5">
             <form class="grid items-end gap-3 md:grid-cols-3 lg:grid-cols-6" @submit.prevent="apply">
-                <Input v-model="filters.q" name="q" label="Cari deskripsi" placeholder="cth. anggota, buku…" class="lg:col-span-2" />
+                <Input v-model="filters.q" name="q" label="Cari aktivitas" placeholder="Deskripsi, username, rute, IP…" class="lg:col-span-2" />
 
                 <SearchSelect v-model="filters.user_id" name="user_id" label="Pengguna" :options="userOptions"
                               placeholder="Semua pengguna" search-placeholder="Cari pengguna…" />
@@ -82,15 +84,20 @@ function apply() {
                         <tr v-for="log in logs.data" :key="log.id" class="hover:bg-slate-50">
                             <td class="whitespace-nowrap px-5 py-3 text-slate-600">{{ tanggalWaktu(log.created_at) }}</td>
                             <td class="px-5 py-3">
-                                <p class="text-slate-800">{{ log.user?.name ?? 'Sistem' }}</p>
-                                <p class="text-xs text-slate-500">{{ log.user?.username ?? '—' }}</p>
+                                <p class="text-slate-800">{{ log.user?.name ?? (log.action === 'login_failed' ? 'Percobaan login' : (log.actor_username ? 'Pengguna' : (log.http_method ? 'Tamu' : 'Sistem'))) }}</p>
+                                <p class="text-xs text-slate-500">{{ log.actor_username ?? log.user?.username ?? '—' }}</p>
                             </td>
                             <td class="px-5 py-3">
                                 <Badge :variant="variants[log.action] ?? 'neutral'">
-                                    {{ log.action === 'created' ? 'Menambah' : (log.action === 'updated' ? 'Mengubah' : 'Menghapus') }}
+                                    {{ actionLabels[log.action] ?? log.action }}
                                 </Badge>
                             </td>
-                            <td class="px-5 py-3 text-slate-700">{{ log.description }}</td>
+                            <td class="px-5 py-3 text-slate-700">
+                                {{ log.description }}
+                                <p v-if="log.http_method || log.status_code || log.subject_id" class="mt-1 font-mono text-xs text-slate-500">
+                                    {{ [log.http_method, log.route_name, log.status_code ? `HTTP ${log.status_code}` : null, log.subject_id ? `${log.subject_type?.split('\\').pop() ?? 'Objek'} #${log.subject_id}` : null].filter(Boolean).join(' · ') }}
+                                </p>
+                            </td>
                             <td class="px-5 py-3 font-mono text-xs text-slate-500">{{ log.ip || '—' }}</td>
                         </tr>
                     </tbody>
