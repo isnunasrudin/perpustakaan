@@ -84,7 +84,10 @@ class LoanRuleController extends Controller
     private function roleOptions(): array
     {
         return array_map(
-            fn (Role $role): array => ['value' => $role->value, 'label' => $role->label()],
+            fn (Role $role): array => [
+                'value' => $role->value,
+                'label' => $role === Role::Guru ? 'Guru / TU (termasuk Admin dan Pustakawan)' : $role->label(),
+            ],
             [Role::Siswa, Role::Guru],
         );
     }

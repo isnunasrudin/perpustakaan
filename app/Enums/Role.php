@@ -27,12 +27,19 @@ enum Role: string
         return in_array($this, [self::Admin, self::Pustakawan], true);
     }
 
+    public function loanRuleRole(): self
+    {
+        return $this->isStaff() ? self::Guru : $this;
+    }
+
     /**
      * Peran yang boleh meminjam buku.
      */
     public function canBorrow(): bool
     {
-        return $this !== self::Pustakawan;
+        return match ($this) {
+            self::Admin, self::Pustakawan, self::Guru, self::Siswa => true,
+        };
     }
 
     /**

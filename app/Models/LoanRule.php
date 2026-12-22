@@ -34,8 +34,6 @@ class LoanRule extends Model
     public const FALLBACKS = [
         'siswa' => ['max_books' => 3, 'loan_days' => 7, 'max_extensions' => 1, 'fine_per_day' => 0, 'fine_max_percent' => 100],
         'guru' => ['max_books' => 6, 'loan_days' => 14, 'max_extensions' => 2, 'fine_per_day' => 0, 'fine_max_percent' => 100],
-        'pustakawan' => ['max_books' => 6, 'loan_days' => 14, 'max_extensions' => 2, 'fine_per_day' => 0, 'fine_max_percent' => 100],
-        'admin' => ['max_books' => 6, 'loan_days' => 14, 'max_extensions' => 2, 'fine_per_day' => 0, 'fine_max_percent' => 100],
     ];
 
     /**
@@ -72,6 +70,7 @@ class LoanRule extends Model
     /** Aturan jenis koleksi didahulukan, lalu kelas DDC dan bawaan peran. */
     public static function for(Role $role, ?int $categoryId, ?int $collectionTypeId = null): self
     {
+        $role = $role->loanRuleRole();
         $rules = static::query()->where('role', $role->value)->active()->get();
         $byType = $collectionTypeId === null ? null : $rules->firstWhere('collection_type_id', $collectionTypeId);
         $byClass = $categoryId === null ? null : $rules->whereNull('collection_type_id')->firstWhere('category_id', $categoryId);
@@ -87,7 +86,8 @@ class LoanRule extends Model
 
     public static function fallback(Role $role): self
     {
-        $values = self::FALLBACKS[$role->value] ?? self::FALLBACKS['siswa'];
+        $role = $role->loanRuleRole();
+        $values = self::FALLBACKS[$role->value];
 
         return new self([
             'role' => $role,

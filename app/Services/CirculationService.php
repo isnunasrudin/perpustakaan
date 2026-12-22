@@ -277,16 +277,17 @@ class CirculationService
      */
     public function ruleSummary(User $member): array
     {
+        $role = $member->role->loanRuleRole();
         $rules = LoanRule::query()
             ->active()
-            ->where('role', $member->role->value)
+            ->where('role', $role->value)
             ->with(['category:id,code,name', 'collectionType:id,code,name'])
             ->get()
             ->sortBy(fn (LoanRule $rule) => $rule->category_id === null && $rule->collection_type_id === null ? 0 : 1)
             ->values();
 
         $specific = $rules->filter(fn (LoanRule $rule): bool => $rule->category_id !== null || $rule->collection_type_id !== null);
-        $default = $rules->first(fn (LoanRule $rule): bool => $rule->category_id === null && $rule->collection_type_id === null) ?? LoanRule::fallback($member->role);
+        $default = $rules->first(fn (LoanRule $rule): bool => $rule->category_id === null && $rule->collection_type_id === null) ?? LoanRule::fallback($role);
         $defaultRules = CollectionType::query()->whereNotIn('id', $specific->pluck('collection_type_id')->filter())->orderBy('code')->get()
             ->map(function (CollectionType $type) use ($default): LoanRule {
                 $rule = clone $default;
