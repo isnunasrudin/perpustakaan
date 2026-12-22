@@ -45,7 +45,8 @@ class BookController extends Controller
                 'copies',
                 fn ($query) => $query->where('status', CopyStatus::Tersedia->value),
             ))
-            ->latest()
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
             ->paginate(10)
             ->withQueryString();
 

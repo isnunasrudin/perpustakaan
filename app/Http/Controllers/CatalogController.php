@@ -36,7 +36,7 @@ class CatalogController extends Controller
             ))
             ->when($sort === 'judul', fn ($query) => $query->orderBy('title'))
             ->when($sort === 'tersedia', fn ($query) => $query->orderByDesc('available_copies_count')->orderBy('title'))
-            ->when($sort === 'terbaru', fn ($query) => $query->latest())
+            ->when($sort === 'terbaru', fn ($query) => $query->orderByDesc('created_at')->orderByDesc('id'))
             ->paginate(12)
             ->withQueryString();
 
