@@ -80,6 +80,7 @@ const form = useForm({
     series: props.book?.series ?? '',
     synopsis: props.book?.synopsis ?? '',
     cover: null,
+    remove_cover: false,
 });
 
 const subjectSuggestions = ref([]);
@@ -184,7 +185,7 @@ function clearCover() {
         coverPreviewUrl = null;
     }
 
-    preview.value = props.book?.cover_url ?? null;
+    preview.value = form.remove_cover ? null : (props.book?.cover_url ?? null);
 }
 
 async function pickCover(event) {
@@ -223,6 +224,16 @@ async function pickCover(event) {
 function removeCoverSelection() {
     clearCover();
     coverInput.value.value = '';
+}
+
+function removeExistingCover() {
+    form.remove_cover = true;
+    removeCoverSelection();
+}
+
+function restoreExistingCover() {
+    form.remove_cover = false;
+    removeCoverSelection();
 }
 
 onBeforeUnmount(clearCover);
@@ -387,7 +398,15 @@ function submit() {
                         <p v-if="coverOptimizing" class="text-xs text-slate-500" role="status">Mengoptimalkan gambar…</p>
                         <button v-if="coverOptimizing || form.cover || coverOptimizationFailed" type="button" :disabled="form.processing"
                                 class="text-xs font-medium text-slate-600 underline" @click="removeCoverSelection">Hapus pilihan sampul</button>
+                        <div v-if="book?.cover_path && !coverOptimizing && !form.cover && !coverOptimizationFailed">
+                            <template v-if="form.remove_cover">
+                                <p class="text-xs text-slate-500">Sampul akan dihapus setelah perubahan disimpan.</p>
+                                <Button size="sm" variant="secondary" :disabled="form.processing" @click="restoreExistingCover">Urungkan hapus sampul</Button>
+                            </template>
+                            <Button v-else size="sm" variant="danger" :disabled="form.processing" @click="removeExistingCover">Hapus sampul</Button>
+                        </div>
                         <p v-if="form.errors.cover" class="text-sm text-rose-600">{{ form.errors.cover }}</p>
+                        <p v-if="form.errors.remove_cover" class="text-sm text-rose-600">{{ form.errors.remove_cover }}</p>
                     </div>
 
                     <div class="rounded-lg bg-slate-50 p-3 text-xs text-slate-500">

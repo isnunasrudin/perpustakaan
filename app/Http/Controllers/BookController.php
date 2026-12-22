@@ -188,11 +188,14 @@ class BookController extends Controller
     public function update(Request $request, Book $book): RedirectResponse
     {
         $data = $this->validated($request, $book);
+        $request->validate(['remove_cover' => ['sometimes', 'boolean']]);
 
         $previousCover = $book->cover_path;
 
         if ($request->hasFile('cover')) {
             $data['cover_path'] = $this->storeCover($request->file('cover'));
+        } elseif ($request->boolean('remove_cover')) {
+            $data['cover_path'] = null;
         }
 
         $authors = $this->authorNames($data);
@@ -202,7 +205,8 @@ class BookController extends Controller
 
         $book->update($data);
 
-        if (isset($data['cover_path']) && $previousCover) {
+        if ($previousCover && $previousCover !== $book->cover_path
+            && ! Book::withTrashed()->where('cover_path', $previousCover)->exists()) {
             Storage::disk('public')->delete($previousCover);
         }
 
