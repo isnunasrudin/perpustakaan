@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Services\TurnstileVerifier;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -12,17 +13,33 @@ use Inertia\Response;
 
 class LoginController extends Controller
 {
-    public function create(): Response
+    public function create(TurnstileVerifier $turnstile): Response
     {
-        return Inertia::render('Auth/Login');
+        return Inertia::render('Auth/Login', [
+            'turnstileEnabled' => $turnstile->enabled(),
+            'turnstileSiteKey' => $turnstile->enabled() ? $turnstile->siteKey() : null,
+        ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, TurnstileVerifier $turnstile): RedirectResponse
     {
         $credentials = $request->validate([
             'username' => ['required', 'string', 'max:50'],
             'password' => ['required', 'string'],
         ]);
+
+        if ($turnstile->enabled()) {
+            $request->attributes->set('sip.audit.login_failure_reason', 'Verifikasi Cloudflare Turnstile gagal atau belum diselesaikan');
+            $data = $request->validate(['turnstile_token' => ['required', 'string', 'max:2048']], [
+                'turnstile_token.required' => 'Selesaikan verifikasi keamanan terlebih dahulu.',
+            ]);
+
+            if (! $turnstile->verify($data['turnstile_token'], $request->ip())) {
+                throw ValidationException::withMessages(['turnstile_token' => 'Verifikasi keamanan gagal. Silakan coba lagi.']);
+            }
+
+            $request->attributes->remove('sip.audit.login_failure_reason');
+        }
 
         $remember = $request->boolean('remember');
 

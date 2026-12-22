@@ -84,7 +84,7 @@ class ActivityAudit
         $name = $route?->getName() ?? 'rute tidak dikenal';
         if ($request->routeIs('login.store')) {
             if ($authentication === []) {
-                $this->write('login_failed', $status === 429 ? 'Autentikasi dibatasi: terlalu banyak percobaan' : 'Permintaan login gagal atau tidak diproses', null, null, $this->attemptedUsername($request), $status);
+                $this->write('login_failed', $status === 429 ? 'Autentikasi dibatasi: terlalu banyak percobaan' : $request->attributes->get('sip.audit.login_failure_reason', 'Permintaan login gagal atau tidak diproses'), null, null, $this->attemptedUsername($request), $status);
             }
 
             return;
