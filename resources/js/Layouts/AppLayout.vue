@@ -18,7 +18,9 @@ const app = computed(() => page.props.app ?? { name: 'SIP Perpus', school: '', a
 const nav = computed(() => page.props.nav ?? []);
 const user = computed(() => page.props.auth?.user ?? null);
 const flash = computed(() => page.props.flash ?? {});
-const errorList = computed(() => Object.values(page.props.errors ?? {}).flat());
+const errorList = computed(() => Object.entries(page.props.errors ?? {})
+    .filter(([field]) => field !== 'confirm_outstanding')
+    .flatMap(([, messages]) => messages));
 const importErrors = computed(() => flash.value.import_errors ?? []);
 
 const today = new Date().toLocaleDateString('id-ID', {

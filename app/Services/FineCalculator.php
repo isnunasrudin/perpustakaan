@@ -50,7 +50,10 @@ class FineCalculator
             return 0;
         }
 
-        return $this->capFor($loan, $days * $this->rateFor($loan));
+        $rate = $this->rateFor($loan);
+        $amount = $rate > intdiv(PHP_INT_MAX, $days) ? PHP_INT_MAX : $days * $rate;
+
+        return $this->capFor($loan, $amount);
     }
 
     /**
@@ -70,7 +73,9 @@ class FineCalculator
             return $amount;
         }
 
-        return min($amount, (int) floor($price * $percent / 100));
+        $cap = floor($price * $percent / 100);
+
+        return $cap >= $amount ? $amount : (int) $cap;
     }
 
     /**

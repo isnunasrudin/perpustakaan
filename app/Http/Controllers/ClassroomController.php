@@ -101,8 +101,10 @@ class ClassroomController extends Controller
         return back()->with('status', 'Arah naik kelas "'.$classroom->name.'" diperbarui.');
     }
 
-    public function promoteAll(AlumniService $alumni): RedirectResponse
+    public function promoteAll(Request $request, AlumniService $alumni): RedirectResponse
     {
+        $request->validate(['confirm_outstanding' => ['sometimes', 'boolean']]);
+
         $classes = Classroom::query()
             ->where('promotion_action', '!=', 'none')
             ->with('promotionTarget')
@@ -127,6 +129,15 @@ class ClassroomController extends Controller
         if ($snapshots === []) {
             return back()->withErrors(['promotion' => 'Belum ada kelas dengan arah naik kelas dan siswa.']);
         }
+
+        $graduateIds = collect($snapshots)
+            ->filter(fn (array $snapshot): bool => $snapshot['classroom']->promotion_action === 'graduate')
+            ->flatMap(fn (array $snapshot) => $snapshot['ids']);
+
+        $alumni->requireOutstandingConfirmation(
+            User::query()->whereIn('id', $graduateIds),
+            $request->boolean('confirm_outstanding'),
+        );
 
         $promoted = 0;
         $graduated = 0;
@@ -167,7 +178,7 @@ class ClassroomController extends Controller
                         $student,
                         (int) now()->year,
                         'Lulus dari '.$classroom->name.' (naik kelas massal)',
-                        allowActiveLoans: true,
+                        allowOutstanding: true,
                     );
                     $graduated++;
                 } catch (\Throwable $exception) {
@@ -194,8 +205,10 @@ class ClassroomController extends Controller
             ->with('import_errors', array_slice($errors, 0, 5));
     }
 
-    public function promote(Classroom $classroom, AlumniService $alumni): RedirectResponse
+    public function promote(Request $request, Classroom $classroom, AlumniService $alumni): RedirectResponse
     {
+        $request->validate(['confirm_outstanding' => ['sometimes', 'boolean']]);
+
         $classroom->load('promotionTarget');
 
         if ($classroom->promotion_action === 'none') {
@@ -233,6 +246,11 @@ class ClassroomController extends Controller
             return back()->with('status', $students->count().' siswa dinaikkan dari "'.$classroom->name.'" ke "'.$target->name.'".');
         }
 
+        $alumni->requireOutstandingConfirmation(
+            User::query()->whereIn('id', $students->pluck('id')),
+            $request->boolean('confirm_outstanding'),
+        );
+
         $moved = 0;
         $failed = [];
 
@@ -242,7 +260,7 @@ class ClassroomController extends Controller
                     $student,
                     (int) now()->year,
                     'Lulus dari '.$classroom->name,
-                    allowActiveLoans: true,
+                    allowOutstanding: true,
                 );
                 $moved++;
             } catch (\Throwable $exception) {

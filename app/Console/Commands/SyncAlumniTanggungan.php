@@ -77,7 +77,7 @@ class SyncAlumniTanggungan extends Command
                     $user,
                     $year,
                     'Sinkronisasi SLiMS — alumni dengan tanggungan',
-                    allowActiveLoans: true,
+                    allowOutstanding: true,
                     name: $name,
                 );
                 $moved++;

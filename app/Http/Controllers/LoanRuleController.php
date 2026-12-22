@@ -98,11 +98,11 @@ class LoanRuleController extends Controller
             'role' => ['required', Rule::in([Role::Siswa->value, Role::Guru->value])],
             'category_id' => ['nullable', 'integer', Rule::exists('categories', 'id')->whereIn('code', array_map('strval', array_keys(Category::DDC_CLASSES))), 'prohibits:collection_type_id'],
             'collection_type_id' => ['nullable', 'integer', 'exists:collection_types,id', 'prohibits:category_id'],
-            'max_books' => ['required', 'integer', 'min:1', 'max:20'],
-            'loan_days' => ['required', 'integer', 'min:1', 'max:180'],
-            'max_extensions' => ['required', 'integer', 'min:0', 'max:10'],
-            'fine_per_day' => ['required', 'integer', 'min:0', 'max:100000'],
-            'fine_max_percent' => ['required', 'integer', 'min:0', 'max:500'],
+            'max_books' => ['required', 'integer', 'min:1'],
+            'loan_days' => ['required', 'integer', 'min:1'],
+            'max_extensions' => ['required', 'integer', 'min:0'],
+            'fine_per_day' => ['required', 'integer', 'min:0'],
+            'fine_max_percent' => ['required', 'integer', 'min:0'],
             'is_active' => ['sometimes', 'boolean'],
         ]);
 

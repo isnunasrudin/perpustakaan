@@ -1,6 +1,7 @@
 <script setup>
 import { route } from 'ziggy-js';
 import { confirmAction } from '@/lib/sweetAlert';
+import { submitAlumniTransfer } from '@/lib/alumniTransfer';
 import { computed, reactive } from 'vue';
 import { router, useForm } from '@inertiajs/vue3';
 import Badge from '@/Components/ui/Badge.vue';
@@ -60,7 +61,12 @@ async function transferClass() {
     });
 
     if (confirmed) {
-        bulkForm.post(route('alumni.bulk'), { preserveScroll: true });
+        const data = { class_id: bulkForm.class_id, graduation_year: bulkForm.graduation_year };
+
+        submitAlumniTransfer((confirmed, onError) => {
+            bulkForm.transform(() => ({ ...data, confirm_outstanding: confirmed }))
+                .post(route('alumni.bulk'), { preserveScroll: true, onError });
+        });
     }
 }
 </script>
@@ -129,7 +135,7 @@ async function transferClass() {
             </div>
 
             <Card title="Transfer kelas ke alumni"
-                  description="Seluruh siswa pada kelas terpilih dipindahkan sekaligus. Anggota yang masih meminjam akan dilewati.">
+                  description="Seluruh siswa pada kelas terpilih dipindahkan sekaligus. Jika ada tanggungan, konfirmasi tambahan akan ditampilkan.">
                 <form class="space-y-4" @submit.prevent="transferClass">
                     <SearchSelect v-model="bulkForm.class_id" label="Kelas" :error="bulkForm.errors.class_id" required
                                   :options="classOptions" placeholder="Pilih kelas…" search-placeholder="Cari kelas…" />

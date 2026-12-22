@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Enums\Role;
-use App\Exceptions\CirculationException;
 use App\Models\Alumnus;
 use App\Models\Classroom;
 use App\Models\Loan;
@@ -79,17 +78,15 @@ class AlumniController extends Controller
         $data = $request->validate([
             'graduation_year' => ['nullable', 'integer', 'min:1990', 'max:2100'],
             'notes' => ['nullable', 'string', 'max:255'],
+            'confirm_outstanding' => ['sometimes', 'boolean'],
         ]);
 
-        try {
-            $alumnus = $this->service->transfer(
-                $member,
-                $data['graduation_year'] ?? null,
-                $data['notes'] ?? null,
-            );
-        } catch (CirculationException $exception) {
-            return back()->withErrors(['member' => $exception->getMessage()]);
-        }
+        $alumnus = $this->service->transfer(
+            $member,
+            $data['graduation_year'] ?? null,
+            $data['notes'] ?? null,
+            allowOutstanding: $request->boolean('confirm_outstanding'),
+        );
 
         return redirect()->route('alumni.show', $alumnus)
             ->with('status', 'Anggota "'.$alumnus->name.'" dipindahkan ke alumni. Riwayat pinjaman tetap tersimpan.');
@@ -100,17 +97,16 @@ class AlumniController extends Controller
         $data = $request->validate([
             'class_id' => ['required', 'integer', 'exists:classes,id'],
             'graduation_year' => ['nullable', 'integer', 'min:1990', 'max:2100'],
+            'confirm_outstanding' => ['sometimes', 'boolean'],
         ]);
 
         $classroom = Classroom::query()->findOrFail($data['class_id']);
-        $result = $this->service->transferClassroom($classroom, $data['graduation_year'] ?? null);
+        $transferred = $this->service->transferClassroom(
+            $classroom,
+            $data['graduation_year'] ?? null,
+            $request->boolean('confirm_outstanding'),
+        );
 
-        $message = $result['transferred'].' anggota dipindahkan ke alumni.';
-
-        if ($result['skipped'] > 0) {
-            $message .= ' '.$result['skipped'].' dilewati karena masih memiliki pinjaman aktif.';
-        }
-
-        return back()->with('status', $message);
+        return back()->with('status', $transferred.' anggota dipindahkan ke alumni.');
     }
 }

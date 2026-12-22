@@ -74,21 +74,21 @@ function submit() {
 
                 <div class="grid gap-4 sm:grid-cols-2">
                     <Input v-model="form.max_books" name="max_books" type="number" label="Maks. buku dipinjam"
-                           :error="form.errors.max_books" min="1" max="20" required
+                           :error="form.errors.max_books" min="1" required
                            hint="Batas jumlah eksemplar untuk lingkup ini." />
 
                     <Input v-model="form.loan_days" name="loan_days" type="number" label="Lama pinjam (hari)"
-                           :error="form.errors.loan_days" min="1" max="180" required />
+                           :error="form.errors.loan_days" min="1" required />
 
                     <Input v-model="form.max_extensions" name="max_extensions" type="number" label="Maks. perpanjangan"
-                           :error="form.errors.max_extensions" min="0" max="10" required hint="Isi 0 bila tidak boleh diperpanjang." />
+                           :error="form.errors.max_extensions" min="0" required hint="Isi 0 bila tidak boleh diperpanjang." />
 
                     <Input v-model="form.fine_per_day" name="fine_per_day" type="number" label="Denda per hari (Rp)"
-                           :error="form.errors.fine_per_day" min="0" max="100000" required />
+                           :error="form.errors.fine_per_day" min="0" required />
 
                     <Input v-model="form.fine_max_percent" name="fine_max_percent" type="number"
                            label="Batas denda (% harga buku)" :error="form.errors.fine_max_percent"
-                           min="0" max="500" required hint="Contoh 100 = denda tidak melebihi harga buku." />
+                           min="0" required hint="Contoh 100 = denda tidak melebihi harga buku." />
                 </div>
 
                 <Checkbox v-model="form.is_active" label="Aturan aktif" :error="form.errors.is_active" />

@@ -1,6 +1,7 @@
 <script setup>
 import { route } from 'ziggy-js';
 import { Swal, confirmAction } from '@/lib/sweetAlert';
+import { submitAlumniTransfer } from '@/lib/alumniTransfer';
 import { computed, reactive } from 'vue';
 import { router } from '@inertiajs/vue3';
 import Badge from '@/Components/ui/Badge.vue';
@@ -72,7 +73,12 @@ function openTransfer(member) {
             return;
         }
 
-        router.post(route('alumni.transfer', member.id), result.value, { preserveScroll: true });
+        submitAlumniTransfer((confirmed, onError) => {
+            router.post(route('alumni.transfer', member.id), {
+                ...result.value,
+                confirm_outstanding: confirmed,
+            }, { preserveScroll: true, onError });
+        });
     });
 }
 const classOptions = computed(() => props.classrooms.map((classroom) => ({ value: classroom.id, label: classroom.name })));

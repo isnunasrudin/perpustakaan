@@ -2,14 +2,14 @@
 
 namespace App\Services;
 
-use App\Enums\LoanStatus;
-use App\Exceptions\CirculationException;
 use App\Models\Alumnus;
 use App\Models\Classroom;
 use App\Models\Fine;
 use App\Models\Loan;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class AlumniService
 {
@@ -21,12 +21,10 @@ class AlumniService
         User $user,
         ?int $graduationYear = null,
         ?string $notes = null,
-        bool $allowActiveLoans = false,
+        bool $allowOutstanding = false,
         ?string $name = null,
     ): Alumnus {
-        if (! $allowActiveLoans && $user->loans()->where('status', LoanStatus::Dipinjam->value)->exists()) {
-            throw new CirculationException('Anggota "'.$user->name.'" masih memiliki pinjaman aktif. Kembalikan atau tandai hilang terlebih dahulu.');
-        }
+        $this->requireOutstandingConfirmation(User::query()->where('id', $user->getKey()), $allowOutstanding);
 
         return DB::transaction(function () use ($user, $graduationYear, $notes, $name): Alumnus {
             $attributes = [
@@ -53,30 +51,42 @@ class AlumniService
         });
     }
 
-    /**
-     * Pindahkan seluruh siswa pada satu kelas. Anggota yang masih meminjam
-     * dilewati dan dilaporkan.
-     *
-     * @return array{transferred: int, skipped: int}
-     */
-    public function transferClassroom(Classroom $classroom, ?int $graduationYear = null): array
+    public function requireOutstandingConfirmation(Builder $students, bool $confirmed): void
     {
-        $transferred = 0;
-        $skipped = 0;
+        if ($confirmed) {
+            return;
+        }
 
-        $classroom->users()
-            ->where('role', 'siswa')
-            ->orderBy('name')
-            ->each(function (User $user) use ($classroom, $graduationYear, &$transferred, &$skipped): void {
-                try {
-                    $this->transfer($user, $graduationYear, 'Lulus dari '.$classroom->name);
+        $count = $students->where(function (Builder $query): void {
+            $query->whereHas('loans', fn (Builder $loans) => $loans->active())
+                ->orWhereHas('fines', fn (Builder $fines) => $fines->unpaid());
+        })->count();
+
+        if ($count > 0) {
+            throw ValidationException::withMessages([
+                'confirm_outstanding' => $count.' siswa masih memiliki pinjaman aktif dan/atau denda belum lunas. Seluruh tanggungan akan tetap tercatat atas nama alumni dan dapat diselesaikan setelah kelulusan.',
+            ]);
+        }
+    }
+
+    public function transferClassroom(Classroom $classroom, ?int $graduationYear = null, bool $allowOutstanding = false): int
+    {
+        $students = User::query()->where('class_id', $classroom->id)->where('role', 'siswa');
+
+        return DB::transaction(function () use ($students, $classroom, $graduationYear, $allowOutstanding): int {
+            $this->requireOutstandingConfirmation(clone $students, $allowOutstanding);
+
+            $transferred = 0;
+
+            $students->chunkById(200, function ($members) use ($classroom, $graduationYear, $allowOutstanding, &$transferred): void {
+                foreach ($members as $member) {
+                    $this->transfer($member, $graduationYear, 'Lulus dari '.$classroom->name, allowOutstanding: $allowOutstanding);
                     $transferred++;
-                } catch (CirculationException) {
-                    $skipped++;
                 }
             });
 
-        return ['transferred' => $transferred, 'skipped' => $skipped];
+            return $transferred;
+        });
     }
 
     private function reassign(User $user, Alumnus $alumnus): void

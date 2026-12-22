@@ -1,6 +1,7 @@
 <script setup>
 import { route } from 'ziggy-js';
 import { confirmAction } from '@/lib/sweetAlert';
+import { submitAlumniTransfer } from '@/lib/alumniTransfer';
 import { computed, reactive } from 'vue';
 import { router } from '@inertiajs/vue3';
 import Badge from '@/Components/ui/Badge.vue';
@@ -100,7 +101,9 @@ async function promoteAll() {
     });
 
     if (confirmed) {
-        router.post(route('classrooms.promote-all'), {}, { preserveScroll: true });
+        submitAlumniTransfer((confirmed, onError) => {
+            router.post(route('classrooms.promote-all'), { confirm_outstanding: confirmed }, { preserveScroll: true, onError });
+        });
     }
 }
 
@@ -121,7 +124,9 @@ async function promote(classroom) {
     });
 
     if (confirmed) {
-        router.post(route('classrooms.promote', classroom.id), {}, { preserveScroll: true });
+        submitAlumniTransfer((confirmed, onError) => {
+            router.post(route('classrooms.promote', classroom.id), { confirm_outstanding: confirmed }, { preserveScroll: true, onError });
+        });
     }
 }
 
