@@ -1,8 +1,9 @@
 <script setup>
+import RowActions from '@/Components/ui/RowActions.vue';
+import RowAction from '@/Components/ui/RowAction.vue';
 import ResourceLink from '@/Components/ui/ResourceLink.vue';
 import { router } from '@inertiajs/vue3';
 import Badge from '@/Components/ui/Badge.vue';
-import Button from '@/Components/ui/Button.vue';
 import Card from '@/Components/ui/Card.vue';
 import Empty from '@/Components/ui/Empty.vue';
 import PageHeader from '@/Components/ui/PageHeader.vue';
@@ -61,7 +62,7 @@ function extend(loan) {
                                 <th class="px-5 py-3">Eksemplar</th>
                                 <th class="px-5 py-3">Jatuh tempo</th>
                                 <th class="px-5 py-3">Status</th>
-                                <th class="px-5 py-3 text-right">Aksi</th>
+                                <th class="px-5 py-3 text-right">Tindakan</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100">
@@ -78,10 +79,9 @@ function extend(loan) {
                                     </Badge>
                                 </td>
                                 <td class="px-5 py-3 text-right">
-                                    <Button v-if="! loan.is_overdue && loan.extensions_count < (loan.max_extensions ?? quotas.extensions)"
-                                            variant="secondary" size="sm" @click="extend(loan)">
-                                        Perpanjang
-                                    </Button>
+                                    <RowActions v-if="! loan.is_overdue && loan.extensions_count < (loan.max_extensions ?? quotas.extensions)">
+                                        <RowAction @click="extend(loan)">Perpanjang</RowAction>
+                                    </RowActions>
                                     <span v-else-if="loan.is_overdue" class="text-xs text-rose-600">Kembalikan segera</span>
                                     <span v-else class="text-xs text-slate-400">Batas perpanjangan</span>
                                 </td>

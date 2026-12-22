@@ -1,4 +1,6 @@
 <script setup>
+import RowActions from '@/Components/ui/RowActions.vue';
+import RowAction from '@/Components/ui/RowAction.vue';
 import ResourceLink from '@/Components/ui/ResourceLink.vue';
 import { route } from 'ziggy-js';
 import { confirmAction } from '@/lib/sweetAlert';
@@ -583,7 +585,7 @@ onMounted(() => {
                                         <th class="px-5 py-3">Eksemplar</th>
                                         <th class="px-5 py-3">Jatuh tempo</th>
                                         <th class="px-5 py-3">Status</th>
-                                        <th class="px-5 py-3 text-right">Aksi</th>
+                                        <th class="px-5 py-3 text-right">Tindakan</th>
                                     </tr>
                                 </thead>
                                 <tbody class="divide-y divide-slate-100">
@@ -600,12 +602,12 @@ onMounted(() => {
                                             </Badge>
                                         </td>
                                         <td class="px-5 py-3">
-                                            <div class="flex flex-wrap items-center justify-end gap-2">
-                                                <Button v-if="loan.extensions_count < (loan.max_extensions ?? 99)"
-                                                        variant="ghost" size="sm" @click="extend(loan)">Perpanjang</Button>
-                                                <span v-else class="text-xs text-slate-400">Batas perpanjangan</span>
-                                                <Button size="sm" @click="selectCopy(loan.copy.inventory_code)">Proses kembali</Button>
-                                            </div>
+                                            <RowActions>
+                                                <RowAction @click="selectCopy(loan.copy.inventory_code)">Proses kembali</RowAction>
+                                                <RowAction :disabled="loan.extensions_count >= (loan.max_extensions ?? 99)"
+                                                           :title="loan.extensions_count >= (loan.max_extensions ?? 99) ? 'Batas perpanjangan' : undefined"
+                                                           @click="extend(loan)">{{ loan.extensions_count >= (loan.max_extensions ?? 99) ? 'Batas perpanjangan tercapai' : 'Perpanjang' }}</RowAction>
+                                            </RowActions>
                                         </td>
                                     </tr>
                                 </tbody>

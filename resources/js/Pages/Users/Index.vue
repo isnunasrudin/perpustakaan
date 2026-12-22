@@ -1,12 +1,13 @@
 <script setup>
+import RowActions from '@/Components/ui/RowActions.vue';
+import RowAction from '@/Components/ui/RowAction.vue';
 import ResourceLink from '@/Components/ui/ResourceLink.vue';
 import { route } from 'ziggy-js';
 import { reactive, computed } from 'vue';
-import { router, Link, usePage } from '@inertiajs/vue3';
+import { router, usePage } from '@inertiajs/vue3';
 import Badge from '@/Components/ui/Badge.vue';
 import Button from '@/Components/ui/Button.vue';
 import Card from '@/Components/ui/Card.vue';
-import Dropdown from '@/Components/Dropdown.vue';
 import Empty from '@/Components/ui/Empty.vue';
 import Input from '@/Components/ui/Input.vue';
 import PageHeader from '@/Components/ui/PageHeader.vue';
@@ -115,7 +116,7 @@ async function destroy(user) {
                             <th class="px-5 py-3">Peran</th>
                             <th class="px-5 py-3">Status</th>
                             <th class="px-5 py-3">Login terakhir</th>
-                            <th class="px-5 py-3 text-right">Aksi</th>
+                            <th class="px-5 py-3 text-right">Tindakan</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
@@ -131,17 +132,14 @@ async function destroy(user) {
                             </td>
                             <td class="px-5 py-3 whitespace-nowrap text-slate-600">{{ tanggalWaktu(user.last_login_at) }}</td>
                             <td class="px-5 py-3">
-                                <div class="flex justify-end">
-                                    <Dropdown width="w-48">
-                                        <template #trigger="{ toggle }"><Button variant="ghost" size="sm" @click="toggle">Tindakan</Button></template>
-                                        <Link :href="route('users.edit', user.id)" class="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">Ubah data</Link>
-                                        <template v-if="user.id !== currentUser?.id">
-                                            <button type="button" class="block w-full px-4 py-2 text-left text-sm text-slate-700 hover:bg-slate-50" @click="resetPassword(user)">Reset sandi</button>
-                                            <button type="button" class="block w-full px-4 py-2 text-left text-sm text-slate-700 hover:bg-slate-50" @click="toggleActive(user)">{{ user.is_active ? 'Nonaktifkan' : 'Aktifkan' }}</button>
-                                            <button type="button" class="block w-full border-t border-slate-100 px-4 py-2 text-left text-sm text-rose-600 hover:bg-rose-50" @click="destroy(user)">Hapus</button>
-                                        </template>
-                                    </Dropdown>
-                                </div>
+                                <RowActions>
+                                    <RowAction :href="route('users.edit', user.id)">Ubah data</RowAction>
+                                    <template v-if="user.id !== currentUser?.id">
+                                        <RowAction @click="resetPassword(user)">Reset sandi</RowAction>
+                                        <RowAction @click="toggleActive(user)">{{ user.is_active ? 'Nonaktifkan' : 'Aktifkan' }}</RowAction>
+                                        <RowAction danger @click="destroy(user)">Hapus</RowAction>
+                                    </template>
+                                </RowActions>
                             </td>
                         </tr>
                     </tbody>

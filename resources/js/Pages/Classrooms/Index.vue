@@ -1,4 +1,6 @@
 <script setup>
+import RowActions from '@/Components/ui/RowActions.vue';
+import RowAction from '@/Components/ui/RowAction.vue';
 import ResourceLink from '@/Components/ui/ResourceLink.vue';
 import { route } from 'ziggy-js';
 import { confirmAction } from '@/lib/sweetAlert';
@@ -185,7 +187,7 @@ async function destroy(classroom) {
                             <th class="px-5 py-3">Anggota</th>
                             <th class="px-5 py-3">Arah naik kelas</th>
                             <th class="px-5 py-3">Status</th>
-                            <th class="px-5 py-3 text-right">Aksi</th>
+                            <th class="px-5 py-3 text-right">Tindakan</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
@@ -210,15 +212,13 @@ async function destroy(classroom) {
                                 <Badge :variant="classroom.is_active ? 'success' : 'neutral'">{{ classroom.is_active ? 'Aktif' : 'Nonaktif' }}</Badge>
                             </td>
                             <td class="px-5 py-3">
-                                <div class="flex flex-wrap items-center justify-end gap-2">
-                                    <Button variant="secondary" size="sm" :disabled="! canPromote(classroom)"
-                                            :title="promotionHint(classroom)"
-                                            @click="promote(classroom)">Naik Kelas</Button>
-                                    <Button :href="route('classrooms.show', classroom.id)" variant="ghost" size="sm">Daftar murid</Button>
-                                    <Button :href="route('classrooms.edit', classroom.id)" variant="ghost" size="sm">Ubah</Button>
-                                    <Button variant="ghost" size="sm" class="text-rose-600 hover:bg-rose-50 hover:text-rose-700"
-                                            @click="destroy(classroom)">Hapus</Button>
-                                </div>
+                                <RowActions>
+                                    <RowAction :href="route('classrooms.show', classroom.id)">Daftar murid</RowAction>
+                                    <RowAction :href="route('classrooms.edit', classroom.id)">Ubah data</RowAction>
+                                    <RowAction :disabled="! canPromote(classroom)" :title="promotionHint(classroom)"
+                                               @click="promote(classroom)">Naik kelas</RowAction>
+                                    <RowAction danger @click="destroy(classroom)">Hapus</RowAction>
+                                </RowActions>
                             </td>
                         </tr>
                     </tbody>

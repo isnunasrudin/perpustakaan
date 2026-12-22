@@ -4,6 +4,8 @@ import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 const props = defineProps({
     align: { type: String, default: 'right' },
     width: { type: String, default: 'w-48' },
+    closeOnClick: { type: Boolean, default: true },
+    focusOnOpen: { type: Boolean, default: false },
 });
 
 const open = ref(false);
@@ -34,16 +36,22 @@ function updatePosition() {
     position.value = { top, left };
 }
 
-function openMenu() {
+function openMenu(event) {
     open.value = true;
-    nextTick(updatePosition);
+    nextTick(() => {
+        updatePosition();
+
+        if (props.focusOnOpen && event?.detail === 0) {
+            menu.value?.querySelector('a[href], button:not([disabled]), input:not([disabled])')?.focus({ preventScroll: true });
+        }
+    });
 }
 
-function toggle() {
+function toggle(event) {
     if (open.value) {
         close();
     } else {
-        openMenu();
+        openMenu(event);
     }
 }
 
@@ -61,14 +69,25 @@ function onClick(event) {
 }
 
 function onKeydown(event) {
-    if (event.key === 'Escape') {
+    if (open.value && event.key === 'Escape') {
         close();
+        if (props.focusOnOpen) {
+            root.value?.querySelector('button')?.focus({ preventScroll: true });
+        }
     }
 }
 
-function onViewportChange() {
+function onViewportChange(event) {
+    if (event.type === 'scroll' && event.target instanceof Node && menu.value?.contains(event.target)) {
+        return;
+    }
+
     if (open.value) {
-        close();
+        if (event.type === 'resize' || !props.closeOnClick) {
+            updatePosition();
+        } else {
+            close();
+        }
     }
 }
 
@@ -95,10 +114,10 @@ onBeforeUnmount(() => {
             <div v-if="open" ref="menu"
                  :style="{ position: 'fixed', top: `${position.top}px`, left: `${position.left}px`, zIndex: 50 }"
                  :class="[
-                     'rounded-lg border border-slate-200 bg-white text-left shadow-lg',
+                     'max-h-[calc(100dvh-1rem)] max-w-[calc(100vw-1rem)] overflow-y-auto rounded-lg border border-slate-200 bg-white text-left shadow-lg',
                      width,
                  ]"
-                 @click="close">
+                 @click="closeOnClick && close()">
                 <slot :close="close" />
             </div>
         </Teleport>

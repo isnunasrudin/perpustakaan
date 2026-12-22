@@ -1,4 +1,6 @@
 <script setup>
+import RowActions from '@/Components/ui/RowActions.vue';
+import RowAction from '@/Components/ui/RowAction.vue';
 import BookAuthors from '@/Components/BookAuthors.vue';
 import ResourceLink from '@/Components/ui/ResourceLink.vue';
 import { route } from 'ziggy-js';
@@ -98,7 +100,7 @@ function applyFilter() {
                         <col class="w-[130px]">
                         <col class="w-[110px]">
                         <col class="w-[100px]">
-                        <col class="w-[185px]">
+                        <col class="w-[145px]">
                     </colgroup>
                     <thead class="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
                         <tr>
@@ -107,7 +109,7 @@ function applyFilter() {
                             <th class="px-5 py-3">GMD</th>
                             <th class="px-5 py-3">Eksemplar</th>
                             <th class="px-5 py-3">Tersedia</th>
-                            <th class="px-5 py-3 text-right">Aksi</th>
+                            <th class="px-5 py-3 text-right">Tindakan</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
@@ -139,10 +141,11 @@ function applyFilter() {
                                 <ResourceLink :href="route('copies.index', { book: book.id, status: 'tersedia' })"><Badge :variant="book.available_copies_count > 0 ? 'success' : 'warning'">{{ book.available_copies_count }}</Badge></ResourceLink>
                             </td>
                             <td class="px-5 py-3">
-                                <div class="flex items-center justify-end gap-2">
-                                    <Button :href="route('copies.index', book.id)" variant="ghost" size="sm">Eksemplar</Button>
-                                    <Button :href="route('books.edit', book.id)" variant="ghost" size="sm">Ubah</Button>
-                                </div>
+                                <RowActions>
+                                    <RowAction :href="route('books.show', book.id)">Lihat detail</RowAction>
+                                    <RowAction :href="route('copies.index', book.id)">Kelola eksemplar</RowAction>
+                                    <RowAction :href="route('books.edit', book.id)">Ubah data</RowAction>
+                                </RowActions>
                             </td>
                         </tr>
                     </tbody>

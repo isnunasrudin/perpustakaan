@@ -1,4 +1,6 @@
 <script setup>
+import RowActions from '@/Components/ui/RowActions.vue';
+import RowAction from '@/Components/ui/RowAction.vue';
 import ResourceLink from '@/Components/ui/ResourceLink.vue';
 import { route } from 'ziggy-js';
 import { confirmAction } from '@/lib/sweetAlert';
@@ -70,7 +72,7 @@ async function destroy(major) {
                             <th class="px-5 py-3">Nama jurusan</th>
                             <th class="px-5 py-3">Kelas</th>
                             <th class="px-5 py-3">Status</th>
-                            <th class="px-5 py-3 text-right">Aksi</th>
+                            <th class="px-5 py-3 text-right">Tindakan</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
@@ -82,11 +84,10 @@ async function destroy(major) {
                                 <Badge :variant="major.is_active ? 'success' : 'neutral'">{{ major.is_active ? 'Aktif' : 'Nonaktif' }}</Badge>
                             </td>
                             <td class="px-5 py-3">
-                                <div class="flex items-center justify-end gap-2">
-                                    <Button :href="route('majors.edit', major.id)" variant="ghost" size="sm">Ubah</Button>
-                                    <Button variant="ghost" size="sm" class="text-rose-600 hover:bg-rose-50 hover:text-rose-700"
-                                            @click="destroy(major)">Hapus</Button>
-                                </div>
+                                <RowActions>
+                                    <RowAction :href="route('majors.edit', major.id)">Ubah data</RowAction>
+                                    <RowAction danger @click="destroy(major)">Hapus</RowAction>
+                                </RowActions>
                             </td>
                         </tr>
                     </tbody>

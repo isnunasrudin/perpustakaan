@@ -1,4 +1,6 @@
 <script setup>
+import RowActions from '@/Components/ui/RowActions.vue';
+import RowAction from '@/Components/ui/RowAction.vue';
 import ResourceLink from '@/Components/ui/ResourceLink.vue';
 import { route } from 'ziggy-js';
 import { confirmAction } from '@/lib/sweetAlert';
@@ -68,7 +70,7 @@ async function destroy(category) {
                             <th class="px-5 py-3">Nama jenis koleksi</th>
                             <th class="px-5 py-3">Keterangan</th>
                             <th class="px-5 py-3">Judul buku</th>
-                            <th class="px-5 py-3 text-right">Aksi</th>
+                            <th class="px-5 py-3 text-right">Tindakan</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
@@ -78,11 +80,10 @@ async function destroy(category) {
                             <td class="px-5 py-3 text-slate-500">{{ category.description || '—' }}</td>
                             <td class="px-5 py-3 text-slate-600"><ResourceLink :href="route('books.index', { collection_type_id: category.id })" :label="category.books_count" /></td>
                             <td class="px-5 py-3">
-                                <div class="flex items-center justify-end gap-2">
-                                    <Button :href="route('categories.edit', category.id)" variant="ghost" size="sm">Ubah</Button>
-                                    <Button variant="ghost" size="sm" class="text-rose-600 hover:bg-rose-50 hover:text-rose-700"
-                                            @click="destroy(category)">Hapus</Button>
-                                </div>
+                                <RowActions>
+                                    <RowAction :href="route('categories.edit', category.id)">Ubah data</RowAction>
+                                    <RowAction danger @click="destroy(category)">Hapus</RowAction>
+                                </RowActions>
                             </td>
                         </tr>
                     </tbody>

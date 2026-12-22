@@ -1,4 +1,6 @@
 <script setup>
+import RowActions from '@/Components/ui/RowActions.vue';
+import RowAction from '@/Components/ui/RowAction.vue';
 import ResourceLink from '@/Components/ui/ResourceLink.vue';
 import { route } from 'ziggy-js';
 import { reactive } from 'vue';
@@ -85,7 +87,7 @@ function applyFilter() {
                             <th class="px-5 py-3">Pinjam</th>
                             <th class="px-5 py-3">Jatuh tempo</th>
                             <th class="px-5 py-3">Status</th>
-                            <th class="px-5 py-3 text-right">Aksi</th>
+                            <th class="px-5 py-3 text-right">Tindakan</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
@@ -107,7 +109,9 @@ function applyFilter() {
                                 <Badge v-else :variant="loan.status_variant">{{ loan.status_label }}</Badge>
                             </td>
                             <td class="px-5 py-3 text-right">
-                                <Button :href="route('loans.show', loan.id)" variant="ghost" size="sm">Detail</Button>
+                                <RowActions>
+                                    <RowAction :href="route('loans.show', loan.id)">Lihat detail</RowAction>
+                                </RowActions>
                             </td>
                         </tr>
                     </tbody>

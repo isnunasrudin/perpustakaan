@@ -1,4 +1,6 @@
 <script setup>
+import RowActions from '@/Components/ui/RowActions.vue';
+import RowAction from '@/Components/ui/RowAction.vue';
 import ResourceLink from '@/Components/ui/ResourceLink.vue';
 import { route } from 'ziggy-js';
 import { reactive } from 'vue';
@@ -83,7 +85,7 @@ function applyFilter() {
                                 <th class="px-5 py-3">Jatuh tempo</th>
                                 <th class="px-5 py-3 text-center">Terlambat</th>
                                 <th class="px-5 py-3">Estimasi</th>
-                                <th class="px-5 py-3 text-right">Aksi</th>
+                                <th class="px-5 py-3 text-right">Tindakan</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100">
@@ -106,8 +108,9 @@ function applyFilter() {
                                     <p class="text-xs text-slate-500">{{ rupiah(loan.rate) }}/hari</p>
                                 </td>
                                 <td class="px-5 py-3 text-right">
-                                    <Button :href="route('circulation.copy', { code: loan.inventory_code })"
-                                            variant="secondary" size="sm">Proses</Button>
+                                    <RowActions>
+                                        <RowAction :href="route('circulation.copy', { code: loan.inventory_code })">Proses</RowAction>
+                                    </RowActions>
                                 </td>
                             </tr>
                         </tbody>
@@ -174,7 +177,7 @@ function applyFilter() {
                             <th class="px-5 py-3">Denda</th>
                             <th class="px-5 py-3">Dibayar</th>
                             <th class="px-5 py-3">Status</th>
-                            <th class="px-5 py-3 text-right">Aksi</th>
+                            <th class="px-5 py-3 text-right">Tindakan</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">

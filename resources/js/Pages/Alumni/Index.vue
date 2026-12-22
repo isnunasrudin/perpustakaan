@@ -1,4 +1,6 @@
 <script setup>
+import RowActions from '@/Components/ui/RowActions.vue';
+import RowAction from '@/Components/ui/RowAction.vue';
 import ResourceLink from '@/Components/ui/ResourceLink.vue';
 import { route } from 'ziggy-js';
 import { confirmAction } from '@/lib/sweetAlert';
@@ -106,7 +108,7 @@ async function transferClass() {
                                     <th class="px-5 py-3">Tahun lulus</th>
                                     <th class="px-5 py-3">Riwayat</th>
                                     <th class="px-5 py-3">Dipindahkan</th>
-                                    <th class="px-5 py-3 text-right">Aksi</th>
+                                    <th class="px-5 py-3 text-right">Tindakan</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-slate-100">
@@ -122,7 +124,9 @@ async function transferClass() {
                                     </td>
                                     <td class="px-5 py-3 text-slate-600">{{ person.transferred_at ? tanggal(person.transferred_at) : '—' }}</td>
                                     <td class="px-5 py-3 text-right">
-                                        <Button :href="route('alumni.show', person.id)" variant="ghost" size="sm">Riwayat</Button>
+                                        <RowActions>
+                                            <RowAction :href="route('alumni.show', person.id)">Lihat riwayat</RowAction>
+                                        </RowActions>
                                     </td>
                                 </tr>
                             </tbody>

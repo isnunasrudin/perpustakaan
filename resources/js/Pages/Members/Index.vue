@@ -1,4 +1,6 @@
 <script setup>
+import RowActions from '@/Components/ui/RowActions.vue';
+import RowAction from '@/Components/ui/RowAction.vue';
 import ResourceLink from '@/Components/ui/ResourceLink.vue';
 import { route } from 'ziggy-js';
 import { Swal, confirmAction } from '@/lib/sweetAlert';
@@ -8,7 +10,6 @@ import { router } from '@inertiajs/vue3';
 import Badge from '@/Components/ui/Badge.vue';
 import Button from '@/Components/ui/Button.vue';
 import Card from '@/Components/ui/Card.vue';
-import Dropdown from '@/Components/Dropdown.vue';
 import Empty from '@/Components/ui/Empty.vue';
 import Icon from '@/Components/ui/Icon.vue';
 import ImportPanel from '@/Components/ImportPanel.vue';
@@ -181,7 +182,7 @@ async function destroy(member) {
                                 <th class="px-5 py-3">Peran</th>
                                 <th class="px-5 py-3">Kelas / Unit</th>
                                 <th class="px-5 py-3">Status</th>
-                                <th class="px-5 py-3 text-right">Aksi</th>
+                                <th class="px-5 py-3 text-right">Tindakan</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100">
@@ -199,31 +200,13 @@ async function destroy(member) {
                                     <Badge :variant="member.is_active ? 'success' : 'neutral'">{{ member.is_active ? 'Aktif' : 'Nonaktif' }}</Badge>
                                 </td>
                                 <td class="px-5 py-3">
-                                    <div class="flex justify-end">
-                                        <Dropdown width="w-48">
-                                            <template #trigger="{ toggle }">
-                                                <Button variant="ghost" size="sm" @click="toggle">Tindakan</Button>
-                                            </template>
-
-                                            <a :href="route('members.edit', member.id)"
-                                               class="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">Ubah data</a>
-
-                                            <button type="button" class="block w-full px-4 py-2 text-left text-sm text-slate-700 hover:bg-slate-50"
-                                                    @click="resetPassword(member)">Reset sandi</button>
-
-                                            <button v-if="member.role === 'siswa'" type="button"
-                                                    class="block w-full px-4 py-2 text-left text-sm text-slate-700 hover:bg-slate-50"
-                                                    @click="openTransfer(member)">Jadikan alumni</button>
-
-                                            <button type="button" class="block w-full px-4 py-2 text-left text-sm text-slate-700 hover:bg-slate-50"
-                                                    @click="toggleActive(member)">
-                                                {{ member.is_active ? 'Nonaktifkan' : 'Aktifkan' }}
-                                            </button>
-
-                                            <button type="button" class="block w-full border-t border-slate-100 px-4 py-2 text-left text-sm text-rose-600 hover:bg-rose-50"
-                                                    @click="destroy(member)">Hapus</button>
-                                        </Dropdown>
-                                    </div>
+                                    <RowActions>
+                                        <RowAction :href="route('members.edit', member.id)">Ubah data</RowAction>
+                                        <RowAction @click="resetPassword(member)">Reset sandi</RowAction>
+                                        <RowAction v-if="member.role === 'siswa'" @click="openTransfer(member)">Jadikan alumni</RowAction>
+                                        <RowAction @click="toggleActive(member)">{{ member.is_active ? 'Nonaktifkan' : 'Aktifkan' }}</RowAction>
+                                        <RowAction danger @click="destroy(member)">Hapus</RowAction>
+                                    </RowActions>
                                 </td>
                             </tr>
                         </tbody>
