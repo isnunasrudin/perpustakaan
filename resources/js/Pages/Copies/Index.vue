@@ -1,6 +1,5 @@
 <script setup>
-import RowActions from '@/Components/ui/RowActions.vue';
-import RowAction from '@/Components/ui/RowAction.vue';
+import CopyActions from '@/Components/CopyActions.vue';
 import ResourceLink from '@/Components/ui/ResourceLink.vue';
 import { route } from 'ziggy-js';
 import { confirmAction } from '@/lib/sweetAlert';
@@ -70,18 +69,6 @@ async function submitBulk() {
     });
 }
 
-async function destroy(copy) {
-    const confirmed = await confirmAction({
-        title: 'Hapus eksemplar?',
-        text: `Eksemplar ${copy.inventory_code} akan dihapus.`,
-        confirmButtonText: 'Hapus',
-        danger: true,
-    });
-
-    if (confirmed) {
-        router.delete(route('copies.destroy', { book: props.book.id, copy: copy.id }), { preserveScroll: true });
-    }
-}
 </script>
 
 <template>
@@ -135,10 +122,7 @@ async function destroy(copy) {
                                     <td class="px-5 py-3 text-slate-600">{{ copy.source_label }}</td>
                                     <td class="px-5 py-3"><Badge :variant="copy.status_variant">{{ copy.status_label }}</Badge></td>
                                     <td class="px-5 py-3">
-                                        <RowActions>
-                                            <RowAction :href="route('copies.edit', { book: book.id, copy: copy.id })">Ubah data</RowAction>
-                                            <RowAction danger @click="destroy(copy)">Hapus</RowAction>
-                                        </RowActions>
+                                        <CopyActions :copy="copy" :book-id="book.id" />
                                     </td>
                                 </tr>
                             </tbody>

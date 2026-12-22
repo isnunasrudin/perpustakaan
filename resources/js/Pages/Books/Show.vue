@@ -1,9 +1,9 @@
 <script setup>
 import BookAuthors from '@/Components/BookAuthors.vue';
+import BookActions from '@/Components/BookActions.vue';
+import CopyActions from '@/Components/CopyActions.vue';
 import ResourceLink from '@/Components/ui/ResourceLink.vue';
 import { route } from 'ziggy-js';
-import { confirmAction } from '@/lib/sweetAlert';
-import { router } from '@inertiajs/vue3';
 import Badge from '@/Components/ui/Badge.vue';
 import Button from '@/Components/ui/Button.vue';
 import Card from '@/Components/ui/Card.vue';
@@ -14,23 +14,11 @@ import Pagination from '@/Components/ui/Pagination.vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import { angka } from '@/lib/format';
 
-const props = defineProps({
+defineProps({
     book: { type: Object, required: true },
     copies: { type: Object, required: true },
 });
 
-async function destroy() {
-    const confirmed = await confirmAction({
-        title: 'Hapus buku?',
-        text: `"${props.book.title}" akan dihapus dari katalog.`,
-        confirmButtonText: 'Hapus',
-        danger: true,
-    });
-
-    if (confirmed) {
-        router.delete(route('books.destroy', props.book.id));
-    }
-}
 </script>
 
 <template>
@@ -39,8 +27,7 @@ async function destroy() {
             <template #description><BookAuthors :names="book.author_names" /></template>
             <template #actions>
                 <Button :href="route('books.index')" variant="secondary">Kembali</Button>
-                <Button :href="route('books.edit', book.id)" variant="secondary">Ubah data</Button>
-                <Button :href="route('copies.index', book.id)">Kelola eksemplar</Button>
+                <BookActions :book="book" :show-detail="false" />
             </template>
         </PageHeader>
 
@@ -129,8 +116,6 @@ async function destroy() {
                         </div>
                     </dl>
 
-                    <Button variant="ghost" size="sm" class="mt-4 w-full text-rose-600 hover:bg-rose-50 hover:text-rose-700"
-                            @click="destroy">Hapus buku</Button>
                 </Card>
 
                 <Card title="Daftar eksemplar" :padded="false">
@@ -147,7 +132,7 @@ async function destroy() {
                                 <p class="truncate font-mono text-xs font-semibold text-slate-700"><ResourceLink kind="copy" :record="copy" /></p>
                                 <p class="truncate text-xs text-slate-500">{{ copy.shelf_location || 'Tanpa lokasi rak' }}</p>
                             </div>
-                            <Badge :variant="copy.status_variant">{{ copy.status_label }}</Badge>
+                            <div class="flex shrink-0 items-center gap-2"><Badge :variant="copy.status_variant">{{ copy.status_label }}</Badge><CopyActions :copy="copy" :book-id="book.id" /></div>
                         </li>
                     </ul>
                     <div v-if="copies.total" class="space-y-2 border-t border-slate-200 px-5 py-3">

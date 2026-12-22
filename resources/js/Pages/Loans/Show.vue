@@ -1,4 +1,5 @@
 <script setup>
+import FineActions from '@/Components/FineActions.vue';
 import ResourceLink from '@/Components/ui/ResourceLink.vue';
 import { route } from 'ziggy-js';
 import { confirmAction } from '@/lib/sweetAlert';
@@ -122,6 +123,7 @@ async function markLost() {
                                 <div class="flex items-center gap-2">
                                     <span class="text-xs text-slate-500">Sisa {{ rupiah(fine.outstanding) }}</span>
                                     <Badge :variant="fine.status_variant">{{ fine.status_label }}</Badge>
+                                    <FineActions v-if="fine.outstanding > 0" :fine="fine" />
                                 </div>
                             </li>
                         </ul>
@@ -152,8 +154,8 @@ async function markLost() {
 
                 <Card v-if="loan.status === 'dipinjam'" title="Tindakan">
                     <div class="space-y-3">
-                        <Button variant="secondary" class="w-full" @click="extend">Perpanjang pinjaman</Button>
-                        <Button :href="route('circulation.copy', { code: loan.copy?.inventory_code })" class="w-full">
+                        <Button variant="secondary" class="w-full" :disabled="loan.is_overdue || loan.max_extensions == null || loan.extensions_count >= loan.max_extensions" @click="extend">Perpanjang pinjaman</Button>
+                        <Button v-if="loan.copy?.inventory_code" :href="route('circulation.copy', { code: loan.copy.inventory_code })" class="w-full">
                             Proses pengembalian
                         </Button>
                         <Button variant="ghost" class="w-full text-rose-600 hover:bg-rose-50 hover:text-rose-700" @click="markLost">

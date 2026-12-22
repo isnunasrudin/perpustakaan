@@ -69,6 +69,10 @@ class FineController extends Controller
                 return [
                     'id' => $loan->id,
                     'code' => $loan->code,
+                    'status' => $loan->status->value,
+                    'is_overdue' => $loan->isOverdue(),
+                    'extensions_count' => $loan->extensions_count,
+                    'copy' => $loan->copy?->only(['id', 'inventory_code']),
                     'member' => $loan->borrower?->name,
                     'borrower' => $loan->borrower?->only(['id', 'name', 'role', 'role_label']),
                     'book' => $loan->copy?->book?->only(['id', 'title']),

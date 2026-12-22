@@ -1,6 +1,5 @@
 <script setup>
-import RowActions from '@/Components/ui/RowActions.vue';
-import RowAction from '@/Components/ui/RowAction.vue';
+import LoanActions from '@/Components/LoanActions.vue';
 import ResourceLink from '@/Components/ui/ResourceLink.vue';
 import { route } from 'ziggy-js';
 import { confirmAction } from '@/lib/sweetAlert';
@@ -349,10 +348,6 @@ function submitReturn() {
     });
 }
 
-function extend(loan) {
-    router.post(route('circulation.extend', loan.id), {}, { preserveScroll: true, onSuccess: () => resetDesk() });
-}
-
 async function markLost() {
     const confirmed = await confirmAction({
         title: 'Tandai eksemplar hilang?',
@@ -602,12 +597,7 @@ onMounted(() => {
                                             </Badge>
                                         </td>
                                         <td class="px-5 py-3">
-                                            <RowActions>
-                                                <RowAction @click="selectCopy(loan.copy.inventory_code)">Proses kembali</RowAction>
-                                                <RowAction :disabled="loan.extensions_count >= (loan.max_extensions ?? 99)"
-                                                           :title="loan.extensions_count >= (loan.max_extensions ?? 99) ? 'Batas perpanjangan' : undefined"
-                                                           @click="extend(loan)">{{ loan.extensions_count >= (loan.max_extensions ?? 99) ? 'Batas perpanjangan tercapai' : 'Perpanjang' }}</RowAction>
-                                            </RowActions>
+                                            <LoanActions :loan="loan" :process-copy="selectCopy" :on-processed="resetDesk" />
                                         </td>
                                     </tr>
                                 </tbody>

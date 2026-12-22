@@ -1,6 +1,5 @@
 <script setup>
-import RowActions from '@/Components/ui/RowActions.vue';
-import RowAction from '@/Components/ui/RowAction.vue';
+import LoanActions from '@/Components/LoanActions.vue';
 import ResourceLink from '@/Components/ui/ResourceLink.vue';
 import { route } from 'ziggy-js';
 import { reactive } from 'vue';
@@ -109,9 +108,7 @@ function applyFilter() {
                                 <Badge v-else :variant="loan.status_variant">{{ loan.status_label }}</Badge>
                             </td>
                             <td class="px-5 py-3 text-right">
-                                <RowActions>
-                                    <RowAction :href="route('loans.show', loan.id)">Lihat detail</RowAction>
-                                </RowActions>
+                                <LoanActions :loan="loan" />
                             </td>
                         </tr>
                     </tbody>

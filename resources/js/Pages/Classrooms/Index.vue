@@ -165,9 +165,9 @@ async function destroy(classroom) {
                 <form class="flex flex-wrap items-center gap-2" @submit.prevent="applyFilter">
                     <Input v-model="filters.q" placeholder="Cari nama kelas…" aria-label="Cari kelas" class="w-40" />
                     <SearchSelect v-model="filters.major_id" aria-label="Filter jurusan" :options="majorOptions"
-                                  placeholder="Semua jurusan" search-placeholder="Cari jurusan…" class="w-44" teleport />
+                                  placeholder="Semua jurusan" search-placeholder="Cari jurusan…" class="w-44" />
                     <SearchSelect v-model="filters.status" aria-label="Filter status kelas" :options="statusOptions"
-                                  placeholder="Semua status" search-placeholder="Cari status…" class="w-36" teleport />
+                                  placeholder="Semua status" search-placeholder="Cari status…" class="w-36" />
                     <Button type="submit" variant="secondary" size="sm">Terapkan</Button>
                 </form>
             </template>
@@ -203,7 +203,6 @@ async function destroy(classroom) {
                                                   :aria-label="`Arah naik kelas ${classroom.name}`"
                                                   placeholder="Belum diatur"
                                                   search-placeholder="Cari kelas tujuan…"
-                                                  teleport
                                                   @update:model-value="savePromotion(classroom, $event)" />
                                     <ResourceLink v-if="classroom.promotion_target" kind="classroom" :record="classroom.promotion_target" class="mt-1 inline-block text-xs" />
                                 </div>

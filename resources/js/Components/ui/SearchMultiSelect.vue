@@ -1,5 +1,7 @@
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId } from 'vue';
+import { computed, nextTick, ref, useId } from 'vue';
+import SearchDropdown from '@/Components/ui/SearchDropdown.vue';
+import { scrollSearchOption } from '@/lib/searchDropdown';
 import Icon from '@/Components/ui/Icon.vue';
 
 defineOptions({ inheritAttrs: false });
@@ -28,6 +30,7 @@ const query = ref('');
 const open = ref(false);
 const activeIndex = ref(-1);
 const root = ref(null);
+const anchor = ref(null);
 const input = ref(null);
 
 const filtered = computed(() => {
@@ -50,6 +53,8 @@ const canCreate = computed(() => {
 });
 
 function show() {
+    if (open.value) return;
+
     open.value = true;
     activeIndex.value = visible.value.length > 0 ? 0 : -1;
 }
@@ -86,14 +91,20 @@ function onInput(event) {
     activeIndex.value = visible.value.length > 0 ? 0 : -1;
 }
 
+function scrollActiveOption() {
+    nextTick(() => scrollSearchOption(listId.value, activeIndex.value));
+}
+
 function onKeydown(event) {
     if (event.key === 'ArrowDown') {
         event.preventDefault();
         show();
         activeIndex.value = Math.min(activeIndex.value + 1, visible.value.length - 1);
+        scrollActiveOption();
     } else if (event.key === 'ArrowUp') {
         event.preventDefault();
-        activeIndex.value = Math.max(activeIndex.value - 1, 0);
+        activeIndex.value = visible.value.length ? Math.max(activeIndex.value - 1, 0) : -1;
+        scrollActiveOption();
     } else if (event.key === 'Enter') {
         event.preventDefault();
 
@@ -111,23 +122,14 @@ function onKeydown(event) {
     }
 }
 
-function onClickOutside(event) {
-    if (root.value && !root.value.contains(event.target)) {
-        hide();
-    }
-}
-
 defineExpose({ focus: () => input.value?.focus() });
-
-onMounted(() => document.addEventListener('pointerdown', onClickOutside));
-onBeforeUnmount(() => document.removeEventListener('pointerdown', onClickOutside));
 </script>
 
 <template>
     <div ref="root" class="relative">
         <label v-if="label" :for="fieldId" class="mb-1.5 block text-[13px] font-medium text-slate-700">{{ label }}</label>
 
-        <div :class="[
+        <div ref="anchor" :class="[
                  'flex min-h-11 w-full flex-wrap items-center gap-1.5 rounded-lg border bg-white px-2 py-1.5 transition',
                  errorText ? 'border-rose-400' : 'border-slate-300 hover:border-slate-400',
                  open ? 'border-brand-600 ring-4 ring-brand-500/15' : '',
@@ -143,20 +145,20 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onClickOutside
 
             <input :id="fieldId" ref="input" type="text" role="combobox" autocomplete="off"
                    :value="query" :placeholder="selected.length ? '' : (open ? searchPlaceholder : placeholder)"
-                   :aria-expanded="open" :aria-controls="listId"
+                   :aria-expanded="open" :aria-controls="listId" :aria-activedescendant="open && activeIndex >= 0 && visible[activeIndex] ? `${listId}-${activeIndex}` : undefined"
                    class="min-w-32 flex-1 border-0 bg-transparent p-0 text-sm text-slate-900 outline-none placeholder:text-slate-400 focus:outline-none focus-visible:outline-none"
-                   v-bind="$attrs" @focus="show" @input="onInput" @keydown="onKeydown">
+                   v-bind="$attrs" @focus="show" @click="show" @input="onInput" @keydown="onKeydown">
 
             <span class="flex items-center pr-1 text-slate-400">
                 <Icon name="chevron-down" :class="['size-4 transition-transform duration-200', open ? 'rotate-180 text-brand-600' : '']" />
             </span>
         </div>
 
-        <div v-if="open" class="absolute z-30 mt-2 w-full overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_18px_40px_-20px_rgba(28,25,21,0.35)]">
-            <ul :id="listId" role="listbox" class="max-h-60 overflow-y-auto p-1.5">
+        <SearchDropdown v-if="open" :anchor="anchor" :root="root" @dismiss="hide">
+            <ul :id="listId" role="listbox" class="min-h-0 flex-1 overflow-y-auto overscroll-contain p-1.5">
                 <li v-if="canCreate" role="option" :aria-selected="false"
                     class="flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-[13px] font-medium text-brand-800 transition hover:bg-brand-50"
-                    @pointerdown.prevent="add(query)">
+                    @mousedown.prevent @click="add(query)">
                     <span class="flex size-5 items-center justify-center rounded-full bg-brand-100 text-brand-700">+</span>
                     Tambah “{{ query.trim() }}”
                 </li>
@@ -165,20 +167,20 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onClickOutside
                     Tidak ada pilihan yang cocok.
                 </li>
 
-                <li v-for="(option, index) in visible" :key="option" role="option" :aria-selected="false"
+                <li v-for="(option, index) in visible" :id="`${listId}-${index}`" :key="option" role="option" :aria-selected="false"
                     :class="[
                         'cursor-pointer rounded-lg px-3 py-2 text-[13px] transition',
                         index === activeIndex ? 'bg-brand-50 text-brand-900' : 'text-slate-700 hover:bg-slate-50',
                     ]"
-                    @pointerdown.prevent="add(option)" @pointermove="activeIndex = index">
+                    @mousedown.prevent @click="add(option)" @pointermove="activeIndex = index">
                     {{ option }}
                 </li>
             </ul>
 
-            <p v-if="filtered.length > visible.length" class="border-t border-slate-100 px-3 py-2 text-[11px] text-slate-500">
+            <p v-if="filtered.length > visible.length" class="shrink-0 border-t border-slate-100 px-3 py-2 text-[11px] text-slate-500">
                 Menampilkan {{ visible.length }} dari {{ filtered.length }} — ketik untuk mempersempit.
             </p>
-        </div>
+        </SearchDropdown>
 
         <p v-if="hint" class="mt-1.5 text-xs leading-relaxed text-slate-500">{{ hint }}</p>
         <p v-if="errorText" class="mt-1.5 text-[13px] text-rose-600">{{ errorText }}</p>

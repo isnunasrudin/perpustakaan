@@ -1,6 +1,5 @@
 <script setup>
-import RowActions from '@/Components/ui/RowActions.vue';
-import RowAction from '@/Components/ui/RowAction.vue';
+import BookActions from '@/Components/BookActions.vue';
 import BookAuthors from '@/Components/BookAuthors.vue';
 import ResourceLink from '@/Components/ui/ResourceLink.vue';
 import { route } from 'ziggy-js';
@@ -141,11 +140,7 @@ function applyFilter() {
                                 <ResourceLink :href="route('copies.index', { book: book.id, status: 'tersedia' })"><Badge :variant="book.available_copies_count > 0 ? 'success' : 'warning'">{{ book.available_copies_count }}</Badge></ResourceLink>
                             </td>
                             <td class="px-5 py-3">
-                                <RowActions>
-                                    <RowAction :href="route('books.show', book.id)">Lihat detail</RowAction>
-                                    <RowAction :href="route('copies.index', book.id)">Kelola eksemplar</RowAction>
-                                    <RowAction :href="route('books.edit', book.id)">Ubah data</RowAction>
-                                </RowActions>
+                                <BookActions :book="book" />
                             </td>
                         </tr>
                     </tbody>

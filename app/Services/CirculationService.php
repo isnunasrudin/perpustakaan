@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\CopyStatus;
 use App\Enums\FineType;
 use App\Enums\LoanStatus;
+use App\Enums\Role;
 use App\Exceptions\CirculationException;
 use App\Models\BookCopy;
 use App\Models\CollectionType;
@@ -252,6 +253,17 @@ class CirculationService
     public function loanDays(User $member): int
     {
         return max(1, $this->defaultRule($member)->loan_days);
+    }
+
+    public function maxExtensionsForLoan(Loan $loan): int
+    {
+        $loan->loadMissing(['borrower', 'copy.book']);
+
+        return max(0, LoanRule::for(
+            $loan->borrower?->role ?? Role::Siswa,
+            $loan->copy?->book?->category_id,
+            $loan->copy?->book?->collection_type_id,
+        )->max_extensions);
     }
 
     public function maxExtensions(User $member): int

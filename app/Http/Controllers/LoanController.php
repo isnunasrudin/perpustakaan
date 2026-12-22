@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Loan;
+use App\Services\CirculationService;
 use App\Services\FineCalculator;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -12,7 +13,7 @@ class LoanController extends Controller
 {
     public function __construct(private readonly FineCalculator $fines) {}
 
-    public function index(Request $request): Response
+    public function index(Request $request, CirculationService $circulation): Response
     {
         $search = trim((string) $request->query('q', ''));
         $status = (string) $request->query('status', 'aktif');
@@ -37,7 +38,14 @@ class LoanController extends Controller
             ->orderByRaw("case when status = 'dipinjam' then 0 else 1 end")
             ->orderBy('due_at')
             ->paginate(15)
-            ->withQueryString();
+            ->withQueryString()
+            ->through(function (Loan $loan) use ($circulation): Loan {
+                if ($loan->isActive() && ! $loan->isOverdue()) {
+                    $loan->setAttribute('max_extensions', $circulation->maxExtensionsForLoan($loan));
+                }
+
+                return $loan;
+            });
 
         $summary = [
             'aktif' => Loan::query()->active()->count(),
@@ -53,7 +61,7 @@ class LoanController extends Controller
         ]);
     }
 
-    public function show(Loan $loan): Response
+    public function show(Loan $loan, CirculationService $circulation): Response
     {
         $loan->load([
             'borrower.classroom',
@@ -64,6 +72,10 @@ class LoanController extends Controller
             'extensions.approvedBy',
             'fines.processedBy',
         ]);
+
+        if ($loan->isActive() && ! $loan->isOverdue()) {
+            $loan->setAttribute('max_extensions', $circulation->maxExtensionsForLoan($loan));
+        }
 
         return Inertia::render('Loans/Show', [
             'loan' => $loan,

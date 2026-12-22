@@ -8,6 +8,7 @@ use App\Models\Classroom;
 use App\Models\Loan;
 use App\Models\User;
 use App\Services\AlumniService;
+use App\Services\CirculationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -53,16 +54,25 @@ class AlumniController extends Controller
         ]);
     }
 
-    public function show(Alumnus $alumnus): Response
+    public function show(Alumnus $alumnus, CirculationService $circulation): Response
     {
         $alumnus->load(['classroom', 'major']);
         $alumnus->loadCount(['loans', 'fines']);
 
         $loans = $alumnus->loans()
-            ->with('copy.book:id,title')
+            ->with('copy.book:id,title,category_id,collection_type_id')
             ->orderByDesc('borrowed_at')
             ->paginate(15, ['*'], 'loans_page')
-            ->withQueryString();
+            ->withQueryString()
+            ->through(function (Loan $loan) use ($alumnus, $circulation): Loan {
+                if ($loan->isActive() && ! $loan->isOverdue()) {
+                    $loan->setRelation('borrower', $alumnus);
+                    $loan->setAttribute('max_extensions', $circulation->maxExtensionsForLoan($loan));
+                    $loan->unsetRelation('borrower');
+                }
+
+                return $loan;
+            });
 
         return Inertia::render('Alumni/Show', [
             'alumnus' => $alumnus,

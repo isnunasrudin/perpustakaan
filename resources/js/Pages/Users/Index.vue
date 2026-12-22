@@ -1,6 +1,5 @@
 <script setup>
-import RowActions from '@/Components/ui/RowActions.vue';
-import RowAction from '@/Components/ui/RowAction.vue';
+import MemberActions from '@/Components/MemberActions.vue';
 import ResourceLink from '@/Components/ui/ResourceLink.vue';
 import { route } from 'ziggy-js';
 import { reactive, computed } from 'vue';
@@ -15,7 +14,6 @@ import Pagination from '@/Components/ui/Pagination.vue';
 import Select from '@/Components/ui/Select.vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import { cleanParams } from '@/lib/url';
-import { confirmAction } from '@/lib/sweetAlert';
 import { tanggalWaktu } from '@/lib/format';
 
 const props = defineProps({
@@ -38,47 +36,6 @@ function applyFilter() {
     router.get(route('users.index'), cleanParams(filters), { preserveState: true, replace: true });
 }
 
-async function resetPassword(user) {
-    const confirmed = await confirmAction({
-        title: 'Reset kata sandi?',
-        text: user.is_staff
-            ? `Kata sandi sementara baru akan dibuat untuk ${user.name}.`
-            : `Kata sandi ${user.name} akan direset ke NIS/NIP atau nama pengguna.`,
-        confirmButtonText: 'Reset',
-        icon: 'question',
-    });
-
-    if (confirmed) {
-        router.post(route('users.reset-password', user.id), {}, { preserveScroll: true });
-    }
-}
-
-async function toggleActive(user) {
-    const action = user.is_active ? 'Nonaktifkan' : 'Aktifkan';
-    const confirmed = await confirmAction({
-        title: `${action} akun?`,
-        text: user.is_active ? `${user.name} tidak dapat login sampai akun diaktifkan kembali.` : `${user.name} dapat login kembali.`,
-        confirmButtonText: action,
-        danger: user.is_active,
-    });
-
-    if (confirmed) {
-        router.patch(route('users.toggle-active', user.id), {}, { preserveScroll: true });
-    }
-}
-
-async function destroy(user) {
-    const confirmed = await confirmAction({
-        title: 'Hapus akun?',
-        text: `Akun ${user.name} akan dihapus. Akun dengan riwayat pinjaman atau denda hanya dapat dinonaktifkan.`,
-        confirmButtonText: 'Hapus',
-        danger: true,
-    });
-
-    if (confirmed) {
-        router.delete(route('users.destroy', user.id), { preserveScroll: true });
-    }
-}
 </script>
 
 <template>
@@ -132,14 +89,7 @@ async function destroy(user) {
                             </td>
                             <td class="px-5 py-3 whitespace-nowrap text-slate-600">{{ tanggalWaktu(user.last_login_at) }}</td>
                             <td class="px-5 py-3">
-                                <RowActions>
-                                    <RowAction :href="route('users.edit', user.id)">Ubah data</RowAction>
-                                    <template v-if="user.id !== currentUser?.id">
-                                        <RowAction @click="resetPassword(user)">Reset sandi</RowAction>
-                                        <RowAction @click="toggleActive(user)">{{ user.is_active ? 'Nonaktifkan' : 'Aktifkan' }}</RowAction>
-                                        <RowAction danger @click="destroy(user)">Hapus</RowAction>
-                                    </template>
-                                </RowActions>
+                                <MemberActions :member="user" resource="users" />
                             </td>
                         </tr>
                     </tbody>

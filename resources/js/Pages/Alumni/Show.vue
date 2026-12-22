@@ -1,4 +1,6 @@
 <script setup>
+import LoanActions from '@/Components/LoanActions.vue';
+import FineActions from '@/Components/FineActions.vue';
 import ResourceLink from '@/Components/ui/ResourceLink.vue';
 import { route } from 'ziggy-js';
 import Badge from '@/Components/ui/Badge.vue';
@@ -81,6 +83,7 @@ defineProps({
                                     <th class="px-5 py-3">Pinjam</th>
                                     <th class="px-5 py-3">Kembali</th>
                                     <th class="px-5 py-3">Status</th>
+                                    <th class="px-5 py-3 text-right">Tindakan</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-slate-100">
@@ -90,6 +93,7 @@ defineProps({
                                     <td class="px-5 py-3 text-slate-600">{{ loan.borrowed_at ? tanggal(loan.borrowed_at) : '—' }}</td>
                                     <td class="px-5 py-3 text-slate-600">{{ loan.returned_at ? tanggal(loan.returned_at) : '—' }}</td>
                                     <td class="px-5 py-3"><Badge :variant="loan.status_variant">{{ loan.status_label }}</Badge></td>
+                                    <td class="px-5 py-3 text-right"><LoanActions :loan="loan" /></td>
                                 </tr>
                             </tbody>
                         </table>
@@ -112,6 +116,7 @@ defineProps({
                             <div class="text-right">
                                 <p class="font-medium text-slate-800"><ResourceLink kind="fine" :record="fine" :label="rupiah(fine.amount)" /></p>
                                 <Badge :variant="fine.status_variant">{{ fine.status_label }}</Badge>
+                                <FineActions v-if="fine.outstanding > 0" :fine="fine" />
                             </div>
                         </li>
                     </ul>

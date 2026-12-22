@@ -1,17 +1,13 @@
 <script setup>
-import RowActions from '@/Components/ui/RowActions.vue';
-import RowAction from '@/Components/ui/RowAction.vue';
+import MemberActions from '@/Components/MemberActions.vue';
 import ResourceLink from '@/Components/ui/ResourceLink.vue';
 import { route } from 'ziggy-js';
-import { Swal, confirmAction } from '@/lib/sweetAlert';
-import { submitAlumniTransfer } from '@/lib/alumniTransfer';
 import { computed, reactive } from 'vue';
 import { router } from '@inertiajs/vue3';
 import Badge from '@/Components/ui/Badge.vue';
 import Button from '@/Components/ui/Button.vue';
 import Card from '@/Components/ui/Card.vue';
 import Empty from '@/Components/ui/Empty.vue';
-import Icon from '@/Components/ui/Icon.vue';
 import ImportPanel from '@/Components/ImportPanel.vue';
 import Input from '@/Components/ui/Input.vue';
 import PageHeader from '@/Components/ui/PageHeader.vue';
@@ -34,55 +30,6 @@ const filters = reactive({
     class_id: props.filters.class_id ?? '',
 });
 
-const currentYear = new Date().getFullYear();
-const yearOptions = Array.from({ length: 26 }, (_, index) => currentYear + 1 - index);
-function openTransfer(member) {
-    const escape = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;',
-    }[char]));
-
-    const yearOptionsHtml = yearOptions
-        .map((year) => `<option value="${year}" ${year === currentYear ? 'selected' : ''}>${year}</option>`)
-        .join('');
-
-    Swal.fire({
-        title: 'Jadikan alumni',
-        html: `
-            <p style="margin:0 0 12px;font-size:13px;color:#5c5446">
-                <strong style="color:#1c1915">${escape(member.name)}</strong><br>
-                ${escape(member.nis_nip || member.username)}
-            </p>
-            <label style="display:block;margin-bottom:4px;text-align:left;font-size:12px;font-weight:500;color:#453f34">Tahun lulus</label>
-            <select id="swal-year" class="swal2-select" style="width:100%;margin:0 0 12px">${yearOptionsHtml}</select>
-            <label style="display:block;margin-bottom:4px;text-align:left;font-size:12px;font-weight:500;color:#453f34">Catatan (opsional)</label>
-            <textarea id="swal-notes" class="swal2-textarea" placeholder="cth. lulus 2026" style="width:100%;margin:0"></textarea>
-            <p style="margin:12px 0 0;text-align:left;font-size:11px;line-height:1.6;color:#7b7262">
-                Akun login dihapus permanen. Riwayat pinjaman dan denda tetap tersimpan dan dapat dibuka di halaman alumni.
-            </p>`,
-        showCancelButton: true,
-        confirmButtonText: 'Pindahkan',
-        cancelButtonText: 'Batal',
-        focusConfirm: false,
-        reverseButtons: true,
-        confirmButtonColor: '#223f37',
-        cancelButtonColor: '#7b7262',
-        preConfirm: () => ({
-            graduation_year: Number(document.getElementById('swal-year').value),
-            notes: document.getElementById('swal-notes').value,
-        }),
-    }).then((result) => {
-        if (! result.isConfirmed) {
-            return;
-        }
-
-        submitAlumniTransfer((confirmed, onError) => {
-            router.post(route('alumni.transfer', member.id), {
-                ...result.value,
-                confirm_outstanding: confirmed,
-            }, { preserveScroll: true, onError });
-        });
-    });
-}
 const classOptions = computed(() => props.classrooms.map((classroom) => ({ value: classroom.id, label: classroom.name })));
 
 const roleBadges = {
@@ -96,35 +43,6 @@ function applyFilter() {
     router.get(route('members.index'), cleanParams(filters), { preserveState: true, replace: true });
 }
 
-async function resetPassword(member) {
-    const confirmed = await confirmAction({
-        title: 'Reset kata sandi?',
-        text: `Kata sandi ${member.name} akan direset ke NIS/NIP.`,
-        confirmButtonText: 'Reset',
-        icon: 'question',
-    });
-
-    if (confirmed) {
-        router.post(route('members.reset-password', member.id), {}, { preserveScroll: true });
-    }
-}
-
-function toggleActive(member) {
-    router.patch(route('members.toggle-active', member.id), {}, { preserveScroll: true });
-}
-
-async function destroy(member) {
-    const confirmed = await confirmAction({
-        title: 'Hapus anggota?',
-        text: `${member.name} akan dihapus.`,
-        confirmButtonText: 'Hapus',
-        danger: true,
-    });
-
-    if (confirmed) {
-        router.delete(route('members.destroy', member.id), { preserveScroll: true });
-    }
-}
 </script>
 
 <template>
@@ -200,13 +118,7 @@ async function destroy(member) {
                                     <Badge :variant="member.is_active ? 'success' : 'neutral'">{{ member.is_active ? 'Aktif' : 'Nonaktif' }}</Badge>
                                 </td>
                                 <td class="px-5 py-3">
-                                    <RowActions>
-                                        <RowAction :href="route('members.edit', member.id)">Ubah data</RowAction>
-                                        <RowAction @click="resetPassword(member)">Reset sandi</RowAction>
-                                        <RowAction v-if="member.role === 'siswa'" @click="openTransfer(member)">Jadikan alumni</RowAction>
-                                        <RowAction @click="toggleActive(member)">{{ member.is_active ? 'Nonaktifkan' : 'Aktifkan' }}</RowAction>
-                                        <RowAction danger @click="destroy(member)">Hapus</RowAction>
-                                    </RowActions>
+                                    <MemberActions :member="member" />
                                 </td>
                             </tr>
                         </tbody>
